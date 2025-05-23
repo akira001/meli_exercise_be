@@ -1,3 +1,4 @@
+MELI = "/meli"
 API = "/api"
 V1 = "/v1"
 AUTH = "/auth"

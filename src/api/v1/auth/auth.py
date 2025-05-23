@@ -6,7 +6,7 @@ from fastapi import HTTPException
 from src.api.v1.auth.schemas.auth_schemas import TokenResponse
 from src.core.constants.message_constants import ACCOUNT_DEACTIVATED, WRONG_OTP_ATTEMPT, \
     INVALID_PHONE_FORMAT, PHONE_NOT_FOUND, USER_NOT_FOUND, INVALID_REFRESH_TOKEN, \
-    REFRESHED_TOKEN_EXPIRED, INVALID_TOKE_TYPE
+    REFRESHED_TOKEN_EXPIRED, INVALID_TOKEN_TYPE
 from src.core.models.models import User
 import re
 from jwt import encode, decode, ExpiredSignatureError
@@ -73,7 +73,7 @@ def create_token(user) -> Tuple[str, str]:
         "phone": user.phone,
         "role": {
             "name": user.role.name,
-            "code": user.role.code
+            "id": user.role.id
         },
         "tenant": {
             "id": user.tenant.id,
@@ -97,7 +97,7 @@ def refresh_token(refresh_token_data: str, db: Session):
         access_exp = datetime.now(timezone.utc) + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
         decoded = decode(refresh_token_data, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
         if decoded.get("type") != "refresh":
-            raise HTTPException(status_code=400, detail=INVALID_TOKE_TYPE)
+            raise HTTPException(status_code=400, detail=INVALID_TOKEN_TYPE)
 
         user_id = decoded.get("user_id")
         user = db.query(User).filter(User.id == user_id).first()
@@ -110,7 +110,7 @@ def refresh_token(refresh_token_data: str, db: Session):
             "phone": user.phone,
             "role": {
                 "name": user.role.name,
-                "code": user.role.code
+                "id": user.role.id,
             },
             "tenant": {
                 "id": user.tenant.id,

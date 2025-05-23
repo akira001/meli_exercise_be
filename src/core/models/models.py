@@ -50,9 +50,8 @@ class User(Base):
 class Role(Base):
     __tablename__ = 'roles'
 
-    id: Mapped[str] = mapped_column(String(50), primary_key=True, default=lambda: str(uuid_pkg.uuid4()))
+    id: Mapped[str] = mapped_column(String(50), primary_key=True)
     name: Mapped[str] = mapped_column(String)
-    code: Mapped[str] = mapped_column(String)
     description: Mapped[str] = mapped_column(Text)
 
     users: Mapped[List["User"]] = relationship(back_populates="role")

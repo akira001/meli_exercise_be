@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
 from src.core.commons.response_commons import CommonResponse, Message
-from src.core.constants.path_constants import REQUEST_OTP, VERIFY_OTP, REFRESH, AUTH
+from src.core.constants.path_constants import REQUEST_OTP, VERIFY_OTP, REFRESH, AUTH, V1
 
 from src.api.v1.auth import auth
 from src.api.v1.auth.schemas.auth_schemas import OtpRequest, OtpVerify, RefreshRequest
@@ -10,7 +10,7 @@ from src.core.database import get_db
 from src.core.constants.message_constants import OTP_SENT_SUCCESSFULLY, OTP_VERIFIED_SUCCESSFULLY, \
     TOKEN_REFRESHED_SUCCESSFULLY
 
-router = APIRouter(prefix=AUTH, tags=["auth"])
+router = APIRouter(prefix=AUTH+V1, tags=["auth"])
 
 @router.post(REQUEST_OTP)
 def request_otp(payload: OtpRequest, db: Session = Depends(get_db)):
