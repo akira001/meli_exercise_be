@@ -9,18 +9,18 @@ class Settings(BaseSettings):
     REFRESH_TOKEN_EXPIRE_DAY: int = 3
     ALGORITHM: str = "HS256"
 
-    SECRET_KEY: str = os.getenv("SECRET_KEY", "mysecretkey")
+    SECRET_KEY: str = os.getenv("SECRET_KEY")
 
     model_config = SettingsConfigDict(
         env_file=".env",
         extra="ignore"
     )
 
-    POSTGRES_USER: str = os.getenv("POSTGRES_USER", "postgres")
-    POSTGRES_PASSWORD: str = os.getenv("POSTGRES_PASSWORD", "1234")
-    POSTGRES_SERVER: str = os.getenv("POSTGRES_SERVER", "localhost")
-    POSTGRES_PORT: int = os.getenv("POSTGRES_PORT", 5432)
-    POSTGRES_DB: str = os.getenv("POSTGRES_DB", "postgres")
+    POSTGRES_USER: str = os.getenv("POSTGRES_USER")
+    POSTGRES_PASSWORD: str = os.getenv("POSTGRES_PASSWORD")
+    POSTGRES_SERVER: str = os.getenv("POSTGRES_SERVER")
+    POSTGRES_PORT: int = os.getenv("POSTGRES_PORT")
+    POSTGRES_DB: str = os.getenv("POSTGRES_DB")
 
     @computed_field()
     @property

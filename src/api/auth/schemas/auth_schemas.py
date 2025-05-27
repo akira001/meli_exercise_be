@@ -3,6 +3,7 @@ from pydantic import BaseModel
 class OtpRequest(BaseModel):
     phone_number: str
     country_code: str
+    is_mobile: bool = False
 
 class OtpVerify(BaseModel):
     phone_number: str
@@ -15,3 +16,17 @@ class TokenResponse(BaseModel):
 
 class RefreshRequest(BaseModel):
     refresh_token: str
+
+class CurrentRole(BaseModel):
+    id: str
+    name: str
+
+class CurrentTenant(BaseModel):
+    id: str
+    name: str
+
+class CurrentUser(BaseModel):
+    user_id: str
+    phone: str
+    role: CurrentRole
+    tenant: CurrentTenant
