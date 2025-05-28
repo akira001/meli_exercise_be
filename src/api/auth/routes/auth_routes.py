@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, status, Header, Request
+from fastapi import APIRouter, Depends, status, Request
 from sqlalchemy.orm import Session
 
 from src.core.commons.response_commons import CommonResponse, Message
@@ -14,7 +14,7 @@ router = APIRouter(prefix=AUTH+V1, tags=["auth"])
 
 @router.post(REQUEST_OTP)
 def request_otp(otp_request: OtpRequest, request: Request, db: Session = Depends(get_db)):
-    auth.create_otp(otp_request.phone_number, otp_request.country_code, otp_request.is_mobile, request.state.tenant_id, db)
+    auth.create_otp(otp_request.phone_number, otp_request.country_code, otp_request.is_mobile, request.state.api_key, db)
     return CommonResponse(
         message=Message(description=OTP_SENT_SUCCESSFULLY, code=status.HTTP_200_OK),
         data=None,
@@ -23,7 +23,7 @@ def request_otp(otp_request: OtpRequest, request: Request, db: Session = Depends
 
 @router.post(VERIFY_OTP, response_model=CommonResponse)
 def verify_otp_and_login(otp_verify: OtpVerify, request: Request, db: Session = Depends(get_db)):
-    token_response = auth.verify_otp_and_login(otp_verify.phone_number, otp_verify.otp, request.state.tenant_id, db)
+    token_response = auth.verify_otp_and_login(otp_verify.phone_number, otp_verify.otp, request.state.api_key, db)
     return CommonResponse(
         message=Message(description=OTP_VERIFIED_SUCCESSFULLY, code=status.HTTP_200_OK),
         data=token_response,
@@ -31,8 +31,8 @@ def verify_otp_and_login(otp_verify: OtpVerify, request: Request, db: Session = 
     )
 
 @router.post(REFRESH, response_model=CommonResponse)
-def refresh_token(request: RefreshRequest, tenant_id: str = Header(...), db: Session = Depends(get_db)):
-    token_response = auth.refresh_token(request.refresh_token, tenant_id, db)
+def refresh_token(refresh_request: RefreshRequest, request: Request, db: Session = Depends(get_db)):
+    token_response = auth.refresh_token(refresh_request.refresh_token, request.state.api_key, db)
     return CommonResponse(
         message=Message(description=TOKEN_REFRESHED_SUCCESSFULLY, code=status.HTTP_200_OK),
         data=token_response,

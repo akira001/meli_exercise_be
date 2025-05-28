@@ -24,12 +24,11 @@ otp_store = {}
 banned_numbers = set()
 
 
-
-def create_otp(phone: str, country_code: str, is_mobile: bool, tenant_id: str, db: Session):
+def create_otp(phone: str, country_code: str, is_mobile: bool, api_key: str, db: Session):
     if not PHONE_PATTERN.match(phone):
         raise HTTPException(status_code=400, detail=INVALID_PHONE_FORMAT)
 
-    tenant = db.query(Tenant).filter(Tenant.id == tenant_id).first()
+    tenant = db.query(Tenant).filter(Tenant.id == api_key).first()
     if not tenant:
         raise HTTPException(status_code=404, detail=TENANT_NOT_FOUND)
 
@@ -63,7 +62,7 @@ def create_otp(phone: str, country_code: str, is_mobile: bool, tenant_id: str, d
     wrs_auth.sent_otp(phone, country_code, otp)
 
 
-def verify_otp_and_login(phone: str, otp: str, tenant_id: str, db: Session):
+def verify_otp_and_login(phone: str, otp: str, api_key: str, db: Session):
     if phone in banned_numbers:
         raise HTTPException(status_code=403, detail=ACCOUNT_DEACTIVATED.format(ATTEMPT=MAX_ATTEMPTS))
 
@@ -77,7 +76,7 @@ def verify_otp_and_login(phone: str, otp: str, tenant_id: str, db: Session):
         raise HTTPException(400, OTP_EXPIRED)
 
 
-    tenant: Tenant | None = db.query(Tenant).filter(Tenant.id == tenant_id).first()
+    tenant: Tenant | None = db.query(Tenant).filter(Tenant.id == api_key).first()
     if not tenant:
         raise HTTPException(status_code=404, detail=TENANT_NOT_FOUND)
 
@@ -101,7 +100,7 @@ def verify_otp_and_login(phone: str, otp: str, tenant_id: str, db: Session):
     banned_numbers.discard(phone)
     otp_store.pop(phone, None)
 
-    user_tenant = get_user_tenant(user.id, tenant.id, db)
+    user_tenant = get_user_tenant(user.id, api_key, db)
     access_token, refresh_token_data = create_token(user, tenant, user_tenant.role)
 
     return TokenResponse(access_token=access_token, refresh_token=refresh_token_data)
@@ -132,14 +131,14 @@ def create_token(user: User, tenant: Tenant, role: Role) -> Tuple[str, str]:
     return access_token, refresh_token_data
 
 
-def refresh_token(refresh_token_data: str, tenant_id: str, db: Session):
+def refresh_token(refresh_token_data: str, api_key: str, db: Session):
     try:
         access_exp = datetime.now(timezone.utc) + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
         decoded = decode(refresh_token_data, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
         if decoded.get("type") != "refresh":
             raise HTTPException(status_code=400, detail=INVALID_TOKEN_TYPE)
 
-        user_tenant = get_user_tenant(decoded.get("user_id"), tenant_id, db)
+        user_tenant = get_user_tenant(decoded.get("user_id"), api_key, db)
 
         if not user_tenant:
             raise HTTPException(status_code=404, detail=USER_NOT_FOUND)
