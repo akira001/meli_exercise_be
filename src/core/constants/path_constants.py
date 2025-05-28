@@ -1,0 +1,7 @@
+MELI = "/meli"
+API = "/api"
+V1 = "/v1"
+AUTH = "/auth"
+REQUEST_OTP = "/request-otp"
+VERIFY_OTP = "/verify-otp"
+REFRESH = "/refresh"

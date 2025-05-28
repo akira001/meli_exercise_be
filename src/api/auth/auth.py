@@ -1,0 +1,182 @@
+import random
+from typing import Tuple
+
+from sqlalchemy.orm import Session, joinedload
+from fastapi import HTTPException
+
+from src.api.auth.schemas.auth_schemas import TokenResponse, CurrentUser, CurrentRole, CurrentTenant
+from src.core.constants.message_constants import ACCOUNT_DEACTIVATED, WRONG_OTP_ATTEMPT, \
+    INVALID_PHONE_FORMAT, PHONE_NOT_FOUND, USER_NOT_FOUND, INVALID_REFRESH_TOKEN, \
+    REFRESHED_TOKEN_EXPIRED, INVALID_TOKEN_TYPE, TENANT_NOT_FOUND, OTP_EXPIRED, OTP_EXPIRED_NOT_FOUND
+from src.core.models.models import User, Role, UserTenant, Tenant
+import re
+from jwt import encode, decode, ExpiredSignatureError
+from datetime import datetime, timedelta, timezone
+from src.core.configs import settings
+from src.core.enums import enums
+from src.wrs.auth import wrs_auth
+
+PHONE_PATTERN = re.compile(r'^(?:\+?[1-9]\d{7,14}|0\d{8,10})$')
+MAX_ATTEMPTS = 3
+OTP_EXPIRY_SECONDS = 30
+otp_attempts = {}
+otp_store = {}
+banned_numbers = set()
+
+
+def create_otp(phone: str, country_code: str, is_mobile: bool, api_key: str, db: Session):
+    if not PHONE_PATTERN.match(phone):
+        raise HTTPException(status_code=400, detail=INVALID_PHONE_FORMAT)
+
+    tenant = db.query(Tenant).filter(Tenant.id == api_key).first()
+    if not tenant:
+        raise HTTPException(status_code=404, detail=TENANT_NOT_FOUND)
+
+    user = db.query(User).filter(User.phone == phone).first()
+    otp = str(random.randint(1000, 9999))
+    if not user:
+        if not is_mobile:
+            raise HTTPException(status_code=404, detail=PHONE_NOT_FOUND)
+
+        role = db.query(Role).filter(Role.name == enums.Role.USER.name).first()
+        user = User(phone=phone, otp=otp)
+        db.add(user)
+        db.flush()
+
+        user_tenant = UserTenant(
+            user_id=user.id,
+            tenant_id=str(tenant.id),
+            role_id=str(role.id)
+        )
+        db.add(user_tenant)
+        db.commit()
+        db.refresh(user)
+    else:
+        user.otp = otp
+        db.commit()
+
+    expires_at = datetime.now(timezone.utc) + timedelta(seconds=OTP_EXPIRY_SECONDS)
+
+    otp_store[phone] = (otp, expires_at)
+
+    wrs_auth.sent_otp(phone, country_code, otp)
+
+
+def verify_otp_and_login(phone: str, otp: str, api_key: str, db: Session):
+    if phone in banned_numbers:
+        raise HTTPException(status_code=403, detail=ACCOUNT_DEACTIVATED.format(ATTEMPT=MAX_ATTEMPTS))
+
+    record = otp_store.get(phone)
+    if not record:
+        raise HTTPException(400, OTP_EXPIRED_NOT_FOUND)
+
+    stored_otp, expires_at = record
+    if datetime.now(timezone.utc) > expires_at:
+        otp_store.pop(phone, None)
+        raise HTTPException(400, OTP_EXPIRED)
+
+
+    tenant: Tenant | None = db.query(Tenant).filter(Tenant.id == api_key).first()
+    if not tenant:
+        raise HTTPException(status_code=404, detail=TENANT_NOT_FOUND)
+
+    user: User | None = db.query(User).filter(User.phone == phone).first()
+    if not user:
+        raise HTTPException(status_code=404, detail=USER_NOT_FOUND)
+
+    count = otp_attempts.get(phone, 0)
+    if user.otp != otp:
+        count += 1
+        otp_attempts[phone] = count
+
+        if count < MAX_ATTEMPTS:
+            raise HTTPException(status_code=403,
+                                detail=WRONG_OTP_ATTEMPT.format(ATTEMPT=count, ATTEMPT_REMAINING=MAX_ATTEMPTS - count))
+
+        banned_numbers.add(phone)
+        raise HTTPException(status_code=403, detail=ACCOUNT_DEACTIVATED.format(ATTEMPT=MAX_ATTEMPTS))
+
+    otp_attempts.pop(phone, None)
+    banned_numbers.discard(phone)
+    otp_store.pop(phone, None)
+
+    user_tenant = get_user_tenant(user.id, api_key, db)
+    access_token, refresh_token_data = create_token(user, tenant, user_tenant.role)
+
+    return TokenResponse(access_token=access_token, refresh_token=refresh_token_data)
+
+
+def create_token(user: User, tenant: Tenant, role: Role) -> Tuple[str, str]:
+    access_exp = datetime.now(timezone.utc) + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
+    refresh_exp = datetime.now(timezone.utc) + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAY)
+
+    user_payload = get_user_payload(user, tenant, role)
+
+    access_payload = {
+        "user_id": user_payload.user_id,
+        "phone": user_payload.phone,
+        "role": user_payload.role.model_dump(),
+        "tenant": user_payload.tenant.model_dump(),
+        "exp": int(access_exp.timestamp())
+    }
+
+    refresh_payload = {
+        "user_id": str(user.id),
+        "type": "refresh",
+        "exp": int(refresh_exp.timestamp())
+    }
+
+    access_token = encode(access_payload, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
+    refresh_token_data = encode(refresh_payload, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
+    return access_token, refresh_token_data
+
+
+def refresh_token(refresh_token_data: str, api_key: str, db: Session):
+    try:
+        access_exp = datetime.now(timezone.utc) + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
+        decoded = decode(refresh_token_data, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
+        if decoded.get("type") != "refresh":
+            raise HTTPException(status_code=400, detail=INVALID_TOKEN_TYPE)
+
+        user_tenant = get_user_tenant(decoded.get("user_id"), api_key, db)
+
+        if not user_tenant:
+            raise HTTPException(status_code=404, detail=USER_NOT_FOUND)
+
+        user_payload = get_user_payload(user_tenant.user, user_tenant.tenant, user_tenant.role)
+
+        access_payload = {
+            "user_id": user_payload.user_id,
+            "phone": user_payload.phone,
+            "role": user_payload.role.model_dump(),
+            "tenant": user_payload.tenant.model_dump(),
+            "exp": int(access_exp.timestamp())
+        }
+
+        access_token = encode(access_payload, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
+        return TokenResponse(access_token=access_token, refresh_token=refresh_token_data)
+
+    except ExpiredSignatureError:
+        raise HTTPException(status_code=401, detail=REFRESHED_TOKEN_EXPIRED)
+    except Exception:
+        raise HTTPException(status_code=400, detail=INVALID_REFRESH_TOKEN)
+
+
+def get_user_payload(user: User, tenant: Tenant, role: Role) -> CurrentUser:
+    return CurrentUser(
+        user_id=user.id,
+        phone=user.phone,
+        role=CurrentRole(id=role.id, name=role.name),
+        tenant=CurrentTenant(id=tenant.id, name=tenant.name)
+    )
+
+
+def get_user_tenant(user_id: str, tenant_id: str, db: Session) -> UserTenant:
+    user_tenant: UserTenant | None = (db.query(UserTenant)
+                                      .options(joinedload(UserTenant.user), joinedload(UserTenant.tenant))
+                                      .filter(UserTenant.tenant_id == tenant_id, UserTenant.user_id == user_id)
+                                      .first())
+    if not user_tenant:
+        raise HTTPException(status_code=404, detail=USER_NOT_FOUND)
+
+    return user_tenant
