@@ -38,7 +38,7 @@ def create_otp(phone: str, country_code: str, is_mobile: bool, api_key: str, db:
         if not is_mobile:
             raise HTTPException(status_code=404, detail=PHONE_NOT_FOUND)
 
-        role = db.query(Role).filter(Role.name == enums.Role.USER.name).first()
+        role = db.query(Role).filter(Role.id == enums.Role.USER.name).first()
         user = User(phone=phone, otp=otp)
         db.add(user)
         db.flush()
