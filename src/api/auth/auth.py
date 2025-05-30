@@ -2,13 +2,14 @@ import random
 from typing import Tuple
 
 from sqlalchemy.orm import Session, joinedload
+from sqlalchemy import select
 from fastapi import HTTPException
 
 from src.api.auth.schemas.auth_schemas import TokenResponse, CurrentUser, CurrentRole, CurrentTenant
 from src.core.constants.message_constants import ACCOUNT_DEACTIVATED, WRONG_OTP_ATTEMPT, \
     INVALID_PHONE_FORMAT, PHONE_NOT_FOUND, USER_NOT_FOUND, INVALID_REFRESH_TOKEN, \
     REFRESHED_TOKEN_EXPIRED, INVALID_TOKEN_TYPE, TENANT_NOT_FOUND, OTP_EXPIRED, OTP_EXPIRED_NOT_FOUND
-from src.core.models.models import User, Role, UserTenant, Tenant
+from src.core.models.models import User, Role, UserTenant, Tenant, Permission, UserTenantPermission
 import re
 from jwt import encode, decode, ExpiredSignatureError
 from datetime import datetime, timedelta, timezone
@@ -28,7 +29,7 @@ def create_otp(phone: str, country_code: str, is_mobile: bool, api_key: str, db:
     if not PHONE_PATTERN.match(phone):
         raise HTTPException(status_code=400, detail=INVALID_PHONE_FORMAT)
 
-    tenant = db.query(Tenant).filter(Tenant.id == api_key).first()
+    tenant: Tenant | None = db.query(Tenant).filter(Tenant.id == api_key).first()
     if not tenant:
         raise HTTPException(status_code=404, detail=TENANT_NOT_FOUND)
 
@@ -49,6 +50,18 @@ def create_otp(phone: str, country_code: str, is_mobile: bool, api_key: str, db:
             role_id=str(role.id)
         )
         db.add(user_tenant)
+
+        user_tenant_permissions = []
+        permissions = get_permissions_basic_info_user(role, db)
+        for permission in permissions:
+            utp = UserTenantPermission(
+                user_id=user.id,
+                tenant_id=tenant.id,
+                permission_id=permission.id
+            )
+            user_tenant_permissions.append(utp)
+
+        db.add_all(user_tenant_permissions)
         db.commit()
         db.refresh(user)
     else:
@@ -180,3 +193,17 @@ def get_user_tenant(user_id: str, tenant_id: str, db: Session) -> UserTenant:
         raise HTTPException(status_code=404, detail=USER_NOT_FOUND)
 
     return user_tenant
+
+def get_permissions_basic_info_user(role, db):
+    permissions_stmt = (
+        select(Permission).where(
+            Permission.feature == enums.Feature.BASIC_INFORMATION.name,
+            Permission.action.in_([
+                enums.Action.CREATE.name,
+                enums.Action.READ.name,
+                enums.Action.UPDATE.name
+            ]),
+            Permission.role_id == role.id
+        )
+    )
+    return db.execute(permissions_stmt).scalars().all()
