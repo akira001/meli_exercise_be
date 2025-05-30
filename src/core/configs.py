@@ -10,6 +10,8 @@ class Settings(BaseSettings):
     ALGORITHM: str = "HS256"
 
     SECRET_KEY: str = os.getenv("SECRET_KEY")
+    WRS_CLIENT_KEY: str = os.getenv("WRS_CLIENT_KEY")
+    WRS_CLIENT_SECRET: str = os.getenv("WRS_CLIENT_SECRET")
 
     model_config = SettingsConfigDict(
         env_file=".env",
