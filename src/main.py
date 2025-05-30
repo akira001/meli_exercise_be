@@ -4,7 +4,7 @@ from src.core.constants.path_constants import API, MELI
 from src.core.middleware import TenantValidationMiddleware
 
 
-app = FastAPI()
+app = FastAPI(docs_url="/api/docs", openapi_url="/api/docs/openapi.json")
 
 app.add_middleware(TenantValidationMiddleware)
 
