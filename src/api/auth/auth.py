@@ -34,9 +34,9 @@ def create_otp(phone: str, country_code: str, is_mobile: bool, api_key: str, db:
         raise HTTPException(status_code=404, detail=TENANT_NOT_FOUND)
 
     user = db.query(User).filter(User.phone == phone).first()
-    otp = str(random.randint(1000, 9999))
+    otp = "1234"
     if not settings.IS_SANDBOX:
-        otp = "1234"
+        otp = str(random.randint(1000, 9999))
 
     if not user:
         if not is_mobile:
@@ -75,7 +75,7 @@ def create_otp(phone: str, country_code: str, is_mobile: bool, api_key: str, db:
 
     otp_store[phone] = (otp, expires_at)
 
-    if settings.IS_SANDBOX:
+    if not settings.IS_SANDBOX:
         wrs_auth.sent_otp(phone, country_code, otp)
 
 
@@ -117,11 +117,13 @@ def verify_otp_and_login(phone: str, otp: str, api_key: str, db: Session):
     banned_numbers.discard(phone)
     otp_store.pop(phone, None)
 
+    user_tenant = get_user_tenant(user.id, api_key, db)
+
     is_has_basic_info = True
-    if not user.user_name and not user.birth_year and not user.gender:
+    if (not user.user_name or not user_tenant.birth_year or not user_tenant.gender
+            or not user_tenant.height or not user_tenant.height):
         is_has_basic_info = False
 
-    user_tenant = get_user_tenant(user.id, api_key, db)
     access_token, refresh_token_data = create_token(user, tenant, user_tenant.role)
 
     return TokenResponse(access_token=access_token, refresh_token=refresh_token_data, is_has_basic_info=is_has_basic_info)

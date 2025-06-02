@@ -21,8 +21,6 @@ class User(Base):
     id: Mapped[str] = mapped_column(String(50), primary_key=True, default=lambda: str(uuid_pkg.uuid4()))
     phone: Mapped[str] = mapped_column(String(32), unique=True, nullable=False)
     user_name: Mapped[str] = mapped_column(String)
-    birth_year: Mapped[int] = mapped_column(Integer)
-    gender: Mapped[str] = mapped_column(String)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     otp: Mapped[str] = mapped_column(String(4))
     user_id_recommendation: Mapped[str] = mapped_column(String(50))
@@ -39,6 +37,8 @@ class UserTenant(Base):
     user_id: Mapped[str] = mapped_column(String(50), ForeignKey('users.id'))
     tenant_id: Mapped[str] = mapped_column(String(50), ForeignKey('tenants.id'))
     role_id: Mapped[str] = mapped_column(String(50), ForeignKey('roles.id'), nullable=False)
+    birth_year: Mapped[int] = mapped_column(Integer)
+    gender: Mapped[str] = mapped_column(String)
     height: Mapped[float] = mapped_column(Float)
     weight: Mapped[float] = mapped_column(Float)
 

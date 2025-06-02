@@ -16,8 +16,6 @@ def save_basic_information(basic_info_request: BasicInformation, api_key: str, c
         raise HTTPException(status_code=404, detail=USER_NOT_FOUND)
 
     user.user_name = basic_info_request.name
-    user.birth_year = basic_info_request.birth_year
-    user.gender = basic_info_request.gender
 
     user_tenant: UserTenant | None = db.query(UserTenant).filter(
         UserTenant.user_id == current_user.user_id,
@@ -26,6 +24,8 @@ def save_basic_information(basic_info_request: BasicInformation, api_key: str, c
     if not user_tenant:
         raise HTTPException(status_code=404, detail=USER_NOT_FOUND)
 
+    user_tenant.birth_year = basic_info_request.birth_year
+    user_tenant.gender = basic_info_request.gender
     user_tenant.height = basic_info_request.height
     user_tenant.weight = basic_info_request.weight
 
