@@ -12,6 +12,7 @@ class Settings(BaseSettings):
     SECRET_KEY: str = os.getenv("SECRET_KEY")
     WRS_CLIENT_KEY: str = os.getenv("WRS_CLIENT_KEY")
     WRS_CLIENT_SECRET: str = os.getenv("WRS_CLIENT_SECRET")
+    IS_SANDBOX: bool = os.getenv("IS_SANDBOX")
 
     model_config = SettingsConfigDict(
         env_file=".env",

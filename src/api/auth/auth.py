@@ -25,7 +25,7 @@ otp_store = {}
 banned_numbers = set()
 
 
-def create_otp(phone: str, country_code: str, is_mobile: bool, api_key: str, is_sandbox: bool, db: Session):
+def create_otp(phone: str, country_code: str, is_mobile: bool, api_key: str, db: Session):
     if not PHONE_PATTERN.match(phone):
         raise HTTPException(status_code=400, detail=INVALID_PHONE_FORMAT)
 
@@ -35,7 +35,7 @@ def create_otp(phone: str, country_code: str, is_mobile: bool, api_key: str, is_
 
     user = db.query(User).filter(User.phone == phone).first()
     otp = str(random.randint(1000, 9999))
-    if not is_sandbox:
+    if not settings.IS_SANDBOX:
         otp = "1234"
 
     if not user:
@@ -75,7 +75,7 @@ def create_otp(phone: str, country_code: str, is_mobile: bool, api_key: str, is_
 
     otp_store[phone] = (otp, expires_at)
 
-    if is_sandbox:
+    if settings.IS_SANDBOX:
         wrs_auth.sent_otp(phone, country_code, otp)
 
 

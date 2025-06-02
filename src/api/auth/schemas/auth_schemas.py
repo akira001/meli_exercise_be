@@ -4,7 +4,6 @@ class OtpRequest(BaseModel):
     phone_number: str
     country_code: str
     is_mobile: bool = False
-    is_sandbox: bool = False
 
 class OtpVerify(BaseModel):
     phone_number: str
