@@ -4,6 +4,7 @@ class OtpRequest(BaseModel):
     phone_number: str
     country_code: str
     is_mobile: bool = False
+    is_sandbox: bool = False
 
 class OtpVerify(BaseModel):
     phone_number: str
@@ -13,6 +14,7 @@ class TokenResponse(BaseModel):
     access_token: str
     refresh_token: str
     token_type: str = "bearer"
+    is_has_basic_info: bool = False
 
 class RefreshRequest(BaseModel):
     refresh_token: str
