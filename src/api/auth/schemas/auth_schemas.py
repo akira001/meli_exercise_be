@@ -14,6 +14,7 @@ class TokenResponse(BaseModel):
     refresh_token: str
     token_type: str = "bearer"
     is_has_basic_info: bool = False
+    wrs_access_token: str
 
 class RefreshRequest(BaseModel):
     refresh_token: str

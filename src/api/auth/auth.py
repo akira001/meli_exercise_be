@@ -119,14 +119,11 @@ def verify_otp_and_login(phone: str, otp: str, api_key: str, db: Session):
 
     user_tenant = get_user_tenant(user.id, api_key, db)
 
-    is_has_basic_info = True
-    if (not user.user_name or not user_tenant.birth_year or not user_tenant.gender
-            or not user_tenant.height or not user_tenant.height):
-        is_has_basic_info = False
+    is_has_basic_info = check_basic_info_exists(user, user_tenant)
 
     access_token, refresh_token_data = create_token(user, tenant, user_tenant.role)
 
-    return TokenResponse(access_token=access_token, refresh_token=refresh_token_data, is_has_basic_info=is_has_basic_info)
+    return TokenResponse(access_token=access_token, refresh_token=refresh_token_data, is_has_basic_info=is_has_basic_info, wrs_access_token=wrs_auth.get_wrs_access_token())
 
 
 def create_token(user: User, tenant: Tenant, role: Role) -> Tuple[str, str]:
@@ -176,8 +173,11 @@ def refresh_token(refresh_token_data: str, api_key: str, db: Session):
             "exp": int(access_exp.timestamp())
         }
 
+        is_has_basic_info = check_basic_info_exists(user_tenant.user, user_tenant)
+
         access_token = encode(access_payload, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
-        return TokenResponse(access_token=access_token, refresh_token=refresh_token_data)
+        return TokenResponse(access_token=access_token, refresh_token=refresh_token_data,
+                             is_has_basic_info=is_has_basic_info, wrs_access_token=wrs_auth.get_wrs_access_token())
 
     except ExpiredSignatureError:
         raise HTTPException(status_code=401, detail=REFRESHED_TOKEN_EXPIRED)
@@ -217,3 +217,11 @@ def get_permissions_basic_info_user(role, db):
         )
     )
     return db.execute(permissions_stmt).scalars().all()
+
+def check_basic_info_exists(user, user_tenant):
+    is_has_basic_info = True
+    if (not user.user_name or not user_tenant.birth_year or not user_tenant.gender
+            or not user_tenant.height or not user_tenant.height):
+        is_has_basic_info = False
+
+    return is_has_basic_info
