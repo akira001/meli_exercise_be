@@ -126,7 +126,7 @@ def verify_otp_and_login(phone: str, otp: str, api_key: str, db: Session):
 
     access_token, refresh_token_data = create_token(user, tenant, user_tenant.role)
 
-    return TokenResponse(access_token=access_token, refresh_token=refresh_token_data, is_has_basic_info=is_has_basic_info)
+    return TokenResponse(access_token=access_token, refresh_token=refresh_token_data, is_has_basic_info=is_has_basic_info, wrs_access_token=wrs_auth.get_wrs_access_token())
 
 
 def create_token(user: User, tenant: Tenant, role: Role) -> Tuple[str, str]:
