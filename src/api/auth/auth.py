@@ -110,7 +110,7 @@ def verify_otp_and_login(phone: str, otp: str, api_key: str, db: Session):
             raise HTTPException(status_code=403,
                                 detail=WRONG_OTP_ATTEMPT.format(ATTEMPT=count, ATTEMPT_REMAINING=MAX_ATTEMPTS - count))
 
-        banned_numbers.add(phone)
+        # banned_numbers.add(phone)
         raise HTTPException(status_code=403, detail=ACCOUNT_DEACTIVATED.format(ATTEMPT=MAX_ATTEMPTS))
 
     otp_attempts.pop(phone, None)
