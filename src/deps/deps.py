@@ -1,49 +1,72 @@
+import jwt
 from fastapi import Depends, HTTPException
-from fastapi.security import OAuth2PasswordBearer, HTTPBearer, HTTPAuthorizationCredentials
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from src.api.auth.schemas.auth_schemas import CurrentUser
 from src.core.configs import settings
-import jwt
+from src.core.constants.message_constants import INVALID_TOKEN, PERMISSION_DENIED
 from src.core.database import get_db
-
-from src.core.constants.message_constants import INVALID_TOKEN, OPERATION_NOT_PERMITTED, PERMISSION_DENIED
-from src.core.models.models import UserTenantPermission, Permission
+from src.core.models.models import Permission, UserTenantPermission
 
 security_scheme = HTTPBearer()
 
 
-def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security_scheme)):
+def get_current_user(
+    credentials: HTTPAuthorizationCredentials = Depends(security_scheme),
+):
     try:
-        decoded_token = jwt.decode(credentials.credentials, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
+        decoded_token = jwt.decode(
+            credentials.credentials,
+            settings.SECRET_KEY,
+            algorithms=[settings.ALGORITHM],
+        )
         return CurrentUser(**decoded_token)
     except:
         raise HTTPException(status_code=401, detail=INVALID_TOKEN)
 
 
 def require_permission(feature: str, action: str):
-    def dependency(db: Session = Depends(get_db)
-                   , current_user: CurrentUser = Depends(get_current_user)):
+    def dependency(
+        db: Session = Depends(get_db),
+        current_user: CurrentUser = Depends(get_current_user),
+    ):
         if not user_has_permission(feature, action, db, current_user):
-            raise HTTPException(status_code=403, detail=PERMISSION_DENIED.format(feature=feature, action=action))
+            raise HTTPException(
+                status_code=403,
+                detail=PERMISSION_DENIED.format(feature=feature, action=action),
+            )
         return current_user
 
     return dependency
 
 
-def user_has_permission(feature: str, action: str, db: Session = Depends(get_db),
-                        current_user: CurrentUser = Depends(get_current_user)):
-    permission = db.query(Permission.id).filter(
-        Permission.feature == feature,
-        Permission.action == action,
-        Permission.role_id == current_user.role.id
-    ).scalar()
+def user_has_permission(
+    feature: str,
+    action: str,
+    db: Session = Depends(get_db),
+    current_user: CurrentUser = Depends(get_current_user),
+):
+    permission = (
+        db.query(Permission.id)
+        .filter(
+            Permission.feature == feature,
+            Permission.action == action,
+            Permission.role_id == current_user.role.id,
+        )
+        .scalar()
+    )
 
     if not permission:
         return False
 
-    return db.query(UserTenantPermission).filter(
-        UserTenantPermission.user_id == current_user.user_id,
-        UserTenantPermission.tenant_id == current_user.tenant.id,
-        UserTenantPermission.permission_id == permission
-    ).first() is not None
+    return (
+        db.query(UserTenantPermission)
+        .filter(
+            UserTenantPermission.user_id == current_user.user_id,
+            UserTenantPermission.tenant_id == current_user.tenant.id,
+            UserTenantPermission.permission_id == permission,
+        )
+        .first()
+        is not None
+    )

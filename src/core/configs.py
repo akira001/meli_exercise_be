@@ -1,11 +1,12 @@
 import os
 
+from pydantic import computed_field
 from pydantic_core import MultiHostUrl
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from pydantic import  computed_field
+
 
 class Settings(BaseSettings):
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 100
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 5
     REFRESH_TOKEN_EXPIRE_DAY: int = 3
     ALGORITHM: str = "HS256"
 
@@ -14,10 +15,7 @@ class Settings(BaseSettings):
     WRS_CLIENT_SECRET: str = os.getenv("WRS_CLIENT_SECRET")
     IS_SANDBOX: bool = os.getenv("IS_SANDBOX")
 
-    model_config = SettingsConfigDict(
-        env_file=".env",
-        extra="ignore"
-    )
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     POSTGRES_USER: str = os.getenv("POSTGRES_USER")
     POSTGRES_PASSWORD: str = os.getenv("POSTGRES_PASSWORD")
@@ -35,7 +33,8 @@ class Settings(BaseSettings):
             host=self.POSTGRES_SERVER,
             port=self.POSTGRES_PORT,
             path=self.POSTGRES_DB,
-            # query="sslmode=require",
+            query="sslmode=require",
         )
+
 
 settings = Settings()
