@@ -33,5 +33,6 @@ class CurrentUser(BaseModel):
     user_id: str
     user_uuid: Optional[str] = None
     phone: str
+    gender: Optional[str] = None
     role: CurrentRole
     tenant: CurrentTenant

@@ -4,7 +4,7 @@ from starlette import status
 
 from src.api.v1.exercise.schemas.exercise_schemas import BasicInformation
 from src.core.commons.response_commons import CommonResponse, Message
-from src.core.constants.message_constants import BASIC_INFO_SUCCESSFULLY
+from src.core.commons.message_commons import BASIC_INFO_SUCCESSFULLY
 from src.core.constants.path_constants import EXERCISE, BASIC_INFORMATION, V1
 from src.core.database import get_db
 from src.deps.deps import require_permission

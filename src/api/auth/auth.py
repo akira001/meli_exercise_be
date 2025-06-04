@@ -3,12 +3,14 @@ from typing import Tuple
 
 from sqlalchemy.orm import Session, joinedload
 from sqlalchemy import select
-from fastapi import HTTPException
 
 from src.api.auth.schemas.auth_schemas import TokenResponse, CurrentUser, CurrentRole, CurrentTenant
-from src.core.constants.message_constants import ACCOUNT_DEACTIVATED, WRONG_OTP_ATTEMPT, \
-    INVALID_PHONE_FORMAT, PHONE_NOT_FOUND, USER_NOT_FOUND, INVALID_REFRESH_TOKEN, \
-    REFRESHED_TOKEN_EXPIRED, INVALID_TOKEN_TYPE, TENANT_NOT_FOUND, OTP_EXPIRED, OTP_EXPIRED_NOT_FOUND
+from src.core.exception.application_exceptions import NoDataException, ValidationException, AccountDeactivatedException, \
+    WrongOtpException, NotFoundException, InvalidRefreshTokenException, RefreshTokenExpiredException
+from src.core.commons.message_commons import INVALID_REFRESH_TOKEN, \
+    REFRESHED_TOKEN_EXPIRED
+from src.core.commons.error_message_commons import INVALID_PHONE_FORMAT, INVALID_TOKEN_TYPE, PHONE_NOT_FOUND, \
+    USER_NOT_FOUND, ACCOUNT_DEACTIVATED, WRONG_OTP_ATTEMPT, TENANT_NOT_FOUND, OTP_EXPIRED_NOT_FOUND, OTP_EXPIRED
 from src.core.models.models import User, Role, UserTenant, Tenant, Permission, UserTenantPermission
 import re
 from jwt import encode, decode, ExpiredSignatureError
@@ -27,11 +29,11 @@ banned_numbers = set()
 
 def create_otp(phone: str, country_code: str, is_mobile: bool, api_key: str, db: Session):
     if not PHONE_PATTERN.match(phone):
-        raise HTTPException(status_code=400, detail=INVALID_PHONE_FORMAT)
+        raise ValidationException(INVALID_PHONE_FORMAT)
 
     tenant: Tenant | None = db.query(Tenant).filter(Tenant.id == api_key).first()
     if not tenant:
-        raise HTTPException(status_code=404, detail=TENANT_NOT_FOUND)
+        raise NotFoundException(TENANT_NOT_FOUND)
 
     user = db.query(User).filter(User.phone == phone).first()
     otp = "1234"
@@ -40,7 +42,7 @@ def create_otp(phone: str, country_code: str, is_mobile: bool, api_key: str, db:
 
     if not user:
         if not is_mobile:
-            raise HTTPException(status_code=404, detail=PHONE_NOT_FOUND)
+            raise NotFoundException(PHONE_NOT_FOUND)
 
         role = db.query(Role).filter(Role.id == enums.Role.USER.name).first()
         user = User(phone=phone, otp=otp)
@@ -81,25 +83,25 @@ def create_otp(phone: str, country_code: str, is_mobile: bool, api_key: str, db:
 
 def verify_otp_and_login(phone: str, otp: str, api_key: str, db: Session):
     if phone in banned_numbers:
-        raise HTTPException(status_code=403, detail=ACCOUNT_DEACTIVATED.format(ATTEMPT=MAX_ATTEMPTS))
+        raise AccountDeactivatedException(ACCOUNT_DEACTIVATED.format(ATTEMPT=MAX_ATTEMPTS))
 
     record = otp_store.get(phone)
     if not record:
-        raise HTTPException(400, OTP_EXPIRED_NOT_FOUND)
+        raise NoDataException(OTP_EXPIRED_NOT_FOUND)
 
     stored_otp, expires_at = record
     if datetime.now(timezone.utc) > expires_at:
         otp_store.pop(phone, None)
-        raise HTTPException(400, OTP_EXPIRED)
+        raise NoDataException(OTP_EXPIRED)
 
 
     tenant: Tenant | None = db.query(Tenant).filter(Tenant.id == api_key).first()
     if not tenant:
-        raise HTTPException(status_code=404, detail=TENANT_NOT_FOUND)
+        raise NotFoundException(TENANT_NOT_FOUND)
 
     user: User | None = db.query(User).filter(User.phone == phone).first()
     if not user:
-        raise HTTPException(status_code=404, detail=USER_NOT_FOUND)
+        raise NotFoundException(USER_NOT_FOUND)
 
     count = otp_attempts.get(phone, 0)
     if user.otp != otp:
@@ -107,11 +109,10 @@ def verify_otp_and_login(phone: str, otp: str, api_key: str, db: Session):
         otp_attempts[phone] = count
 
         if count < MAX_ATTEMPTS:
-            raise HTTPException(status_code=403,
-                                detail=WRONG_OTP_ATTEMPT.format(ATTEMPT=count, ATTEMPT_REMAINING=MAX_ATTEMPTS - count))
+            raise WrongOtpException(WRONG_OTP_ATTEMPT.format(ATTEMPT=count, ATTEMPT_REMAINING=MAX_ATTEMPTS - count))
 
         # banned_numbers.add(phone)
-        raise HTTPException(status_code=403, detail=ACCOUNT_DEACTIVATED.format(ATTEMPT=MAX_ATTEMPTS))
+        raise AccountDeactivatedException(ACCOUNT_DEACTIVATED.format(ATTEMPT=MAX_ATTEMPTS))
 
     otp_attempts.pop(phone, None)
     banned_numbers.discard(phone)
@@ -121,21 +122,22 @@ def verify_otp_and_login(phone: str, otp: str, api_key: str, db: Session):
 
     is_has_basic_info = check_basic_info_exists(user, user_tenant)
 
-    access_token, refresh_token_data = create_token(user, tenant, user_tenant.role)
+    access_token, refresh_token_data = create_token(user, tenant, user_tenant.role, user_tenant)
 
     return TokenResponse(access_token=access_token, refresh_token=refresh_token_data, is_has_basic_info=is_has_basic_info, wrs_access_token=wrs_auth.get_wrs_access_token())
 
 
-def create_token(user: User, tenant: Tenant, role: Role) -> Tuple[str, str]:
+def create_token(user: User, tenant: Tenant, role: Role, user_tenant: UserTenant) -> Tuple[str, str]:
     access_exp = datetime.now(timezone.utc) + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
     refresh_exp = datetime.now(timezone.utc) + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAY)
 
-    user_payload = get_user_payload(user, tenant, role)
+    user_payload = get_user_payload(user, tenant, role, user_tenant)
 
     access_payload = {
         "user_id": user_payload.user_id,
         "phone": user_payload.phone,
         "user_uuid": user_payload.user_uuid,
+        "gender": user_payload.gender,
         "role": user_payload.role.model_dump(),
         "tenant": user_payload.tenant.model_dump(),
         "exp": int(access_exp.timestamp())
@@ -157,19 +159,20 @@ def refresh_token(refresh_token_data: str, api_key: str, db: Session):
         access_exp = datetime.now(timezone.utc) + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
         decoded = decode(refresh_token_data, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
         if decoded.get("type") != "refresh":
-            raise HTTPException(status_code=400, detail=INVALID_TOKEN_TYPE)
+            raise InvalidRefreshTokenException(INVALID_TOKEN_TYPE)
 
         user_tenant = get_user_tenant(decoded.get("user_id"), api_key, db)
 
         if not user_tenant:
-            raise HTTPException(status_code=404, detail=USER_NOT_FOUND)
+            raise NotFoundException(USER_NOT_FOUND)
 
-        user_payload = get_user_payload(user_tenant.user, user_tenant.tenant, user_tenant.role)
+        user_payload = get_user_payload(user_tenant.user, user_tenant.tenant, user_tenant.role, user_tenant)
 
         access_payload = {
             "user_id": user_payload.user_id,
             "phone": user_payload.phone,
             "user_uuid": user_payload.user_uuid,
+            "gender": user_payload.gender,
             "role": user_payload.role.model_dump(),
             "tenant": user_payload.tenant.model_dump(),
             "exp": int(access_exp.timestamp())
@@ -182,16 +185,17 @@ def refresh_token(refresh_token_data: str, api_key: str, db: Session):
                              is_has_basic_info=is_has_basic_info, wrs_access_token=wrs_auth.get_wrs_access_token())
 
     except ExpiredSignatureError:
-        raise HTTPException(status_code=401, detail=REFRESHED_TOKEN_EXPIRED)
+        raise RefreshTokenExpiredException(REFRESHED_TOKEN_EXPIRED)
     except Exception:
-        raise HTTPException(status_code=400, detail=INVALID_REFRESH_TOKEN)
+        raise InvalidRefreshTokenException(INVALID_REFRESH_TOKEN)
 
 
-def get_user_payload(user: User, tenant: Tenant, role: Role) -> CurrentUser:
+def get_user_payload(user: User, tenant: Tenant, role: Role, user_tenant: UserTenant) -> CurrentUser:
     return CurrentUser(
         user_id=user.id,
         phone=user.phone,
         user_uuid=user.user_id_recommendation,
+        gender= user_tenant.gender,
         role=CurrentRole(id=role.id, name=role.name),
         tenant=CurrentTenant(id=tenant.id, name=tenant.name)
     )
@@ -203,7 +207,7 @@ def get_user_tenant(user_id: str, tenant_id: str, db: Session) -> UserTenant:
                                       .filter(UserTenant.tenant_id == tenant_id, UserTenant.user_id == user_id)
                                       .first())
     if not user_tenant:
-        raise HTTPException(status_code=404, detail=USER_NOT_FOUND)
+        raise NotFoundException(USER_NOT_FOUND)
 
     return user_tenant
 
