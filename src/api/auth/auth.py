@@ -121,21 +121,22 @@ def verify_otp_and_login(phone: str, otp: str, api_key: str, db: Session):
 
     is_has_basic_info = check_basic_info_exists(user, user_tenant)
 
-    access_token, refresh_token_data = create_token(user, tenant, user_tenant.role)
+    access_token, refresh_token_data = create_token(user, tenant, user_tenant.role, user_tenant)
 
     return TokenResponse(access_token=access_token, refresh_token=refresh_token_data, is_has_basic_info=is_has_basic_info, wrs_access_token=wrs_auth.get_wrs_access_token())
 
 
-def create_token(user: User, tenant: Tenant, role: Role) -> Tuple[str, str]:
+def create_token(user: User, tenant: Tenant, role: Role, user_tenant: UserTenant) -> Tuple[str, str]:
     access_exp = datetime.now(timezone.utc) + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
     refresh_exp = datetime.now(timezone.utc) + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAY)
 
-    user_payload = get_user_payload(user, tenant, role)
+    user_payload = get_user_payload(user, tenant, role, user_tenant)
 
     access_payload = {
         "user_id": user_payload.user_id,
         "phone": user_payload.phone,
         "user_uuid": user_payload.user_uuid,
+        "gender": user_payload.gender,
         "role": user_payload.role.model_dump(),
         "tenant": user_payload.tenant.model_dump(),
         "exp": int(access_exp.timestamp())
@@ -164,12 +165,13 @@ def refresh_token(refresh_token_data: str, api_key: str, db: Session):
         if not user_tenant:
             raise HTTPException(status_code=404, detail=USER_NOT_FOUND)
 
-        user_payload = get_user_payload(user_tenant.user, user_tenant.tenant, user_tenant.role)
+        user_payload = get_user_payload(user_tenant.user, user_tenant.tenant, user_tenant.role, user_tenant)
 
         access_payload = {
             "user_id": user_payload.user_id,
             "phone": user_payload.phone,
             "user_uuid": user_payload.user_uuid,
+            "gender": user_payload.gender,
             "role": user_payload.role.model_dump(),
             "tenant": user_payload.tenant.model_dump(),
             "exp": int(access_exp.timestamp())
@@ -187,11 +189,12 @@ def refresh_token(refresh_token_data: str, api_key: str, db: Session):
         raise HTTPException(status_code=400, detail=INVALID_REFRESH_TOKEN)
 
 
-def get_user_payload(user: User, tenant: Tenant, role: Role) -> CurrentUser:
+def get_user_payload(user: User, tenant: Tenant, role: Role, user_tenant: UserTenant) -> CurrentUser:
     return CurrentUser(
         user_id=user.id,
         phone=user.phone,
         user_uuid=user.user_id_recommendation,
+        gender= user_tenant.gender,
         role=CurrentRole(id=role.id, name=role.name),
         tenant=CurrentTenant(id=tenant.id, name=tenant.name)
     )
