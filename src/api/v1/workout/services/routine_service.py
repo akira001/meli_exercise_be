@@ -5,7 +5,7 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 from src.api.auth.schemas.auth_schemas import CurrentUser
 from src.wrs.api import routine as external_service
-from src.core.constants.message_constants import MISSING_SENT_BASIC_INFO
+from src.core.commons.error_message_commons import MISSING_SENT_BASIC_INFO
 
 from src.api.v1.workout.schemas.routine_schema import RoutineItem
 from src.api.v1.workout.services import init_user_uuid

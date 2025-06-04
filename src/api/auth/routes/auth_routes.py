@@ -7,7 +7,7 @@ from src.core.constants.path_constants import REQUEST_OTP, VERIFY_OTP, REFRESH, 
 from src.api.auth import auth
 from src.api.auth.schemas.auth_schemas import OtpRequest, OtpVerify, RefreshRequest
 from src.core.database import get_db
-from src.core.constants.message_constants import OTP_SENT_SUCCESSFULLY, OTP_VERIFIED_SUCCESSFULLY, \
+from src.core.commons.message_commons import OTP_SENT_SUCCESSFULLY, OTP_VERIFIED_SUCCESSFULLY, \
     TOKEN_REFRESHED_SUCCESSFULLY
 
 router = APIRouter(prefix=AUTH+V1, tags=["auth"])

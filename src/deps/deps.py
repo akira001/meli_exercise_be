@@ -1,13 +1,15 @@
-from fastapi import Depends, HTTPException
-from fastapi.security import OAuth2PasswordBearer, HTTPBearer, HTTPAuthorizationCredentials
+from fastapi import Depends
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
 
 from src.api.auth.schemas.auth_schemas import CurrentUser
+
+from src.core.exception.application_exceptions import AuthenticationException, PermissionDeniedException
 from src.core.configs import settings
 import jwt
 from src.core.database import get_db
 
-from src.core.constants.message_constants import INVALID_TOKEN, OPERATION_NOT_PERMITTED, PERMISSION_DENIED
+from src.core.commons.message_commons import PERMISSION_DENIED
 from src.core.models.models import UserTenantPermission, Permission
 
 security_scheme = HTTPBearer()
@@ -18,14 +20,14 @@ def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(securit
         decoded_token = jwt.decode(credentials.credentials, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
         return CurrentUser(**decoded_token)
     except:
-        raise HTTPException(status_code=401, detail=INVALID_TOKEN)
+        raise AuthenticationException()
 
 
 def require_permission(feature: str, action: str):
     def dependency(db: Session = Depends(get_db)
                    , current_user: CurrentUser = Depends(get_current_user)):
         if not user_has_permission(feature, action, db, current_user):
-            raise HTTPException(status_code=403, detail=PERMISSION_DENIED.format(feature=feature, action=action))
+            raise PermissionDeniedException(PERMISSION_DENIED.format(feature=feature, action=action))
         return current_user
 
     return dependency

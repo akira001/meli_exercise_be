@@ -2,13 +2,15 @@ from fastapi import FastAPI
 from src.api.auth.routes import auth_routes
 from src.api.v1.exercise.routes import exercise_routes
 from src.api.v1.workout.routes import workout_route, bodypart_route, sign_cookies_route, routine_route
+from src.core.exception.exception_handler import register_exception_handlers
 from src.core.constants.path_constants import API, MELI
 from src.core.middleware import TenantValidationMiddleware
-
 
 app = FastAPI(docs_url="/api/docs", openapi_url="/api/docs/openapi.json")
 
 app.add_middleware(TenantValidationMiddleware)
+
+register_exception_handlers(app)
 
 app.include_router(auth_routes.router, prefix=API+MELI)
 app.include_router(exercise_routes.router, prefix=API+MELI)
