@@ -1,25 +1,55 @@
 import random
+import re
+from datetime import datetime, timedelta, timezone
 from typing import Tuple
 
-from sqlalchemy.orm import Session, joinedload
+from jwt import ExpiredSignatureError, decode, encode
 from sqlalchemy import select
+from sqlalchemy.orm import Session, joinedload
 
-from src.api.auth.schemas.auth_schemas import TokenResponse, CurrentUser, CurrentRole, CurrentTenant
-from src.core.exception.application_exceptions import NoDataException, ValidationException, AccountDeactivatedException, \
-    WrongOtpException, NotFoundException, InvalidRefreshTokenException, RefreshTokenExpiredException
-from src.core.commons.message_commons import INVALID_REFRESH_TOKEN, \
-    REFRESHED_TOKEN_EXPIRED
-from src.core.commons.error_message_commons import INVALID_PHONE_FORMAT, INVALID_TOKEN_TYPE, PHONE_NOT_FOUND, \
-    USER_NOT_FOUND, ACCOUNT_DEACTIVATED, WRONG_OTP_ATTEMPT, TENANT_NOT_FOUND, OTP_EXPIRED_NOT_FOUND, OTP_EXPIRED
-from src.core.models.models import User, Role, UserTenant, Tenant, Permission, UserTenantPermission
-import re
-from jwt import encode, decode, ExpiredSignatureError
-from datetime import datetime, timedelta, timezone
+from src.api.auth.schemas.auth_schemas import (
+    CurrentRole,
+    CurrentTenant,
+    CurrentUser,
+    TokenResponse,
+)
+from src.core.commons.error_message_commons import (
+    ACCOUNT_DEACTIVATED,
+    INVALID_PHONE_FORMAT,
+    INVALID_TOKEN_TYPE,
+    OTP_EXPIRED,
+    OTP_EXPIRED_NOT_FOUND,
+    PHONE_NOT_FOUND,
+    TENANT_NOT_FOUND,
+    USER_NOT_FOUND,
+    WRONG_OTP_ATTEMPT,
+)
+from src.core.commons.message_commons import (
+    INVALID_REFRESH_TOKEN,
+    REFRESHED_TOKEN_EXPIRED,
+)
 from src.core.configs import settings
 from src.core.enums import enums
+from src.core.exception.application_exceptions import (
+    AccountDeactivatedException,
+    InvalidRefreshTokenException,
+    NoDataException,
+    NotFoundException,
+    RefreshTokenExpiredException,
+    ValidationException,
+    WrongOtpException,
+)
+from src.core.models.models import (
+    Permission,
+    Role,
+    Tenant,
+    User,
+    UserTenant,
+    UserTenantPermission,
+)
 from src.wrs.api import wrs_auth
 
-PHONE_PATTERN = re.compile(r'^(?:\+?[1-9]\d{7,14}|0\d{8,10})$')
+PHONE_PATTERN = re.compile(r"^(?:\+?[1-9]\d{7,14}|0\d{8,10})$")
 MAX_ATTEMPTS = 3
 OTP_EXPIRY_SECONDS = 30
 otp_attempts = {}
@@ -27,7 +57,9 @@ otp_store = {}
 banned_numbers = set()
 
 
-def create_otp(phone: str, country_code: str, is_mobile: bool, api_key: str, db: Session):
+def create_otp(
+    phone: str, country_code: str, is_mobile: bool, api_key: str, db: Session
+):
     if not PHONE_PATTERN.match(phone):
         raise ValidationException(INVALID_PHONE_FORMAT)
 
@@ -50,9 +82,7 @@ def create_otp(phone: str, country_code: str, is_mobile: bool, api_key: str, db:
         db.flush()
 
         user_tenant = UserTenant(
-            user_id=user.id,
-            tenant_id=str(tenant.id),
-            role_id=str(role.id)
+            user_id=user.id, tenant_id=str(tenant.id), role_id=str(role.id)
         )
         db.add(user_tenant)
 
@@ -60,9 +90,7 @@ def create_otp(phone: str, country_code: str, is_mobile: bool, api_key: str, db:
         permissions = get_permissions_basic_info_user(role, db)
         for permission in permissions:
             utp = UserTenantPermission(
-                user_id=user.id,
-                tenant_id=tenant.id,
-                permission_id=permission.id
+                user_id=user.id, tenant_id=tenant.id, permission_id=permission.id
             )
             user_tenant_permissions.append(utp)
 
@@ -83,7 +111,9 @@ def create_otp(phone: str, country_code: str, is_mobile: bool, api_key: str, db:
 
 def verify_otp_and_login(phone: str, otp: str, api_key: str, db: Session):
     if phone in banned_numbers:
-        raise AccountDeactivatedException(ACCOUNT_DEACTIVATED.format(ATTEMPT=MAX_ATTEMPTS))
+        raise AccountDeactivatedException(
+            ACCOUNT_DEACTIVATED.format(ATTEMPT=MAX_ATTEMPTS)
+        )
 
     record = otp_store.get(phone)
     if not record:
@@ -93,7 +123,6 @@ def verify_otp_and_login(phone: str, otp: str, api_key: str, db: Session):
     if datetime.now(timezone.utc) > expires_at:
         otp_store.pop(phone, None)
         raise NoDataException(OTP_EXPIRED)
-
 
     tenant: Tenant | None = db.query(Tenant).filter(Tenant.id == api_key).first()
     if not tenant:
@@ -109,10 +138,16 @@ def verify_otp_and_login(phone: str, otp: str, api_key: str, db: Session):
         otp_attempts[phone] = count
 
         if count < MAX_ATTEMPTS:
-            raise WrongOtpException(WRONG_OTP_ATTEMPT.format(ATTEMPT=count, ATTEMPT_REMAINING=MAX_ATTEMPTS - count))
+            raise WrongOtpException(
+                WRONG_OTP_ATTEMPT.format(
+                    ATTEMPT=count, ATTEMPT_REMAINING=MAX_ATTEMPTS - count
+                )
+            )
 
         # banned_numbers.add(phone)
-        raise AccountDeactivatedException(ACCOUNT_DEACTIVATED.format(ATTEMPT=MAX_ATTEMPTS))
+        raise AccountDeactivatedException(
+            ACCOUNT_DEACTIVATED.format(ATTEMPT=MAX_ATTEMPTS)
+        )
 
     otp_attempts.pop(phone, None)
     banned_numbers.discard(phone)
@@ -122,42 +157,62 @@ def verify_otp_and_login(phone: str, otp: str, api_key: str, db: Session):
 
     is_has_basic_info = check_basic_info_exists(user, user_tenant)
 
-    access_token, refresh_token_data = create_token(user, tenant, user_tenant.role, user_tenant)
+    access_token, refresh_token_data = create_token(
+        user, tenant, user_tenant.role, user_tenant
+    )
 
-    return TokenResponse(access_token=access_token, refresh_token=refresh_token_data, is_has_basic_info=is_has_basic_info, wrs_access_token=wrs_auth.get_wrs_access_token())
+    return TokenResponse(
+        access_token=access_token,
+        refresh_token=refresh_token_data,
+        is_has_basic_info=is_has_basic_info,
+    )
 
 
-def create_token(user: User, tenant: Tenant, role: Role, user_tenant: UserTenant) -> Tuple[str, str]:
-    access_exp = datetime.now(timezone.utc) + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
-    refresh_exp = datetime.now(timezone.utc) + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAY)
+def create_token(
+    user: User, tenant: Tenant, role: Role, user_tenant: UserTenant
+) -> Tuple[str, str]:
+    access_exp = datetime.now(timezone.utc) + timedelta(
+        minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES
+    )
+    refresh_exp = datetime.now(timezone.utc) + timedelta(
+        days=settings.REFRESH_TOKEN_EXPIRE_DAY
+    )
 
     user_payload = get_user_payload(user, tenant, role, user_tenant)
 
     access_payload = {
-        "user_id": user_payload.user_id,
+        "userId": user_payload.user_id,
         "phone": user_payload.phone,
-        "user_uuid": user_payload.user_uuid,
+        "userUuid": user_payload.user_uuid,
         "gender": user_payload.gender,
         "role": user_payload.role.model_dump(),
         "tenant": user_payload.tenant.model_dump(),
-        "exp": int(access_exp.timestamp())
+        "exp": int(access_exp.timestamp()),
     }
 
     refresh_payload = {
-        "user_id": str(user.id),
+        "userId": str(user.id),
         "type": "refresh",
-        "exp": int(refresh_exp.timestamp())
+        "exp": int(refresh_exp.timestamp()),
     }
 
-    access_token = encode(access_payload, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
-    refresh_token_data = encode(refresh_payload, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
+    access_token = encode(
+        access_payload, settings.SECRET_KEY, algorithm=settings.ALGORITHM
+    )
+    refresh_token_data = encode(
+        refresh_payload, settings.SECRET_KEY, algorithm=settings.ALGORITHM
+    )
     return access_token, refresh_token_data
 
 
 def refresh_token(refresh_token_data: str, api_key: str, db: Session):
     try:
-        access_exp = datetime.now(timezone.utc) + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
-        decoded = decode(refresh_token_data, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
+        access_exp = datetime.now(timezone.utc) + timedelta(
+            minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES
+        )
+        decoded = decode(
+            refresh_token_data, settings.SECRET_KEY, algorithms=[settings.ALGORITHM]
+        )
         if decoded.get("type") != "refresh":
             raise InvalidRefreshTokenException(INVALID_TOKEN_TYPE)
 
@@ -166,23 +221,30 @@ def refresh_token(refresh_token_data: str, api_key: str, db: Session):
         if not user_tenant:
             raise NotFoundException(USER_NOT_FOUND)
 
-        user_payload = get_user_payload(user_tenant.user, user_tenant.tenant, user_tenant.role, user_tenant)
+        user_payload = get_user_payload(
+            user_tenant.user, user_tenant.tenant, user_tenant.role, user_tenant
+        )
 
         access_payload = {
-            "user_id": user_payload.user_id,
+            "userId": user_payload.user_id,
             "phone": user_payload.phone,
-            "user_uuid": user_payload.user_uuid,
+            "userUuid": user_payload.user_uuid,
             "gender": user_payload.gender,
             "role": user_payload.role.model_dump(),
             "tenant": user_payload.tenant.model_dump(),
-            "exp": int(access_exp.timestamp())
+            "exp": int(access_exp.timestamp()),
         }
 
         is_has_basic_info = check_basic_info_exists(user_tenant.user, user_tenant)
 
-        access_token = encode(access_payload, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
-        return TokenResponse(access_token=access_token, refresh_token=refresh_token_data,
-                             is_has_basic_info=is_has_basic_info, wrs_access_token=wrs_auth.get_wrs_access_token())
+        access_token = encode(
+            access_payload, settings.SECRET_KEY, algorithm=settings.ALGORITHM
+        )
+        return TokenResponse(
+            access_token=access_token,
+            refresh_token=refresh_token_data,
+            is_has_basic_info=is_has_basic_info,
+        )
 
     except ExpiredSignatureError:
         raise RefreshTokenExpiredException(REFRESHED_TOKEN_EXPIRED)
@@ -190,48 +252,54 @@ def refresh_token(refresh_token_data: str, api_key: str, db: Session):
         raise InvalidRefreshTokenException(INVALID_REFRESH_TOKEN)
 
 
-def get_user_payload(user: User, tenant: Tenant, role: Role, user_tenant: UserTenant) -> CurrentUser:
+def get_user_payload(
+    user: User, tenant: Tenant, role: Role, user_tenant: UserTenant
+) -> CurrentUser:
     return CurrentUser(
         user_id=user.id,
         phone=user.phone,
         user_uuid=user.user_id_recommendation,
-        gender= user_tenant.gender,
+        gender=user_tenant.gender,
         role=CurrentRole(id=role.id, name=role.name),
-        tenant=CurrentTenant(id=tenant.id, name=tenant.name)
+        tenant=CurrentTenant(id=tenant.id, name=tenant.name),
     )
 
 
 def get_user_tenant(user_id: str, tenant_id: str, db: Session) -> UserTenant:
-    user_tenant: UserTenant | None = (db.query(UserTenant)
-                                      .options(joinedload(UserTenant.user), joinedload(UserTenant.tenant))
-                                      .filter(UserTenant.tenant_id == tenant_id, UserTenant.user_id == user_id)
-                                      .first())
+    user_tenant: UserTenant | None = (
+        db.query(UserTenant)
+        .options(joinedload(UserTenant.user), joinedload(UserTenant.tenant))
+        .filter(UserTenant.tenant_id == tenant_id, UserTenant.user_id == user_id)
+        .first()
+    )
     if not user_tenant:
         raise NotFoundException(USER_NOT_FOUND)
 
     return user_tenant
 
+
 def get_permissions_basic_info_user(role, db):
-    permissions_stmt = (
-        select(Permission).where(
-            Permission.feature.in_([
-                 enums.Feature.WORKOUT.name
-                ,enums.Feature.BASIC_INFORMATION.name
-            ]),
-            Permission.action.in_([
-                enums.Action.CREATE.name,
-                enums.Action.READ.name,
-                enums.Action.UPDATE.name
-            ]),
-            Permission.role_id == role.id
-        )
+    permissions_stmt = select(Permission).where(
+        Permission.feature.in_(
+            [enums.Feature.WORKOUT.name, enums.Feature.BASIC_INFORMATION.name]
+        ),
+        Permission.action.in_(
+            [enums.Action.CREATE.name, enums.Action.READ.name, enums.Action.UPDATE.name]
+        ),
+        Permission.role_id == role.id,
     )
     return db.execute(permissions_stmt).scalars().all()
 
+
 def check_basic_info_exists(user, user_tenant):
     is_has_basic_info = True
-    if (not user.user_name or not user_tenant.birth_year or not user_tenant.gender
-            or not user_tenant.height or not user_tenant.height):
+    if (
+        not user.user_name
+        or not user_tenant.birth_year
+        or not user_tenant.gender
+        or not user_tenant.height
+        or not user_tenant.height
+    ):
         is_has_basic_info = False
 
     return is_has_basic_info

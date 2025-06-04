@@ -1,13 +1,14 @@
 from typing import Optional
 
-from pydantic import BaseModel
+from src.core.commons.camel_case_model import CamelCaseModel
 
 
-class WRSTokenResponse(BaseModel):
+class WRSTokenResponse(CamelCaseModel):
     accessToken: str
     refreshToken: Optional[str]
 
-class WRSTokenData(BaseModel):
+
+class WRSTokenData(CamelCaseModel):
     clientSecret: str
     iat: int
     exp: int

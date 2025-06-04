@@ -1,15 +1,17 @@
 import datetime
 
-from pydantic import BaseModel
+from src.core.commons.camel_case_model import CamelCaseModel
 
-class UserBasicInfoWRS(BaseModel):
+
+class UserBasicInfoWRS(CamelCaseModel):
     userUuid: str
     gender: str
     birthyear: int
     height: float
     weight: float
 
-class ClientUser(BaseModel):
+
+class ClientUser(CamelCaseModel):
     clientKey: str
     userUuid: str
     gender: str

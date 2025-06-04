@@ -1,7 +1,7 @@
-from pydantic import BaseModel
+from src.core.commons.camel_case_model import CamelCaseModel
 
 
-class BasicInformation(BaseModel):
+class BasicInformation(CamelCaseModel):
     name: str
     birth_year: int
     gender: str

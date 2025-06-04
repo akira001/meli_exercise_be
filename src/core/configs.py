@@ -6,8 +6,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 5
-    REFRESH_TOKEN_EXPIRE_DAY: int = 3
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", 15)
+    REFRESH_TOKEN_EXPIRE_DAY: int = os.getenv("REFRESH_TOKEN_EXPIRE_DAY", 1)
     ALGORITHM: str = "HS256"
 
     SECRET_KEY: str = os.getenv("SECRET_KEY")
