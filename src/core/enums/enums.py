@@ -19,3 +19,4 @@ class Gender(Enum):
 
 class Feature(Enum):
     BASIC_INFORMATION = "BASIC_INFORMATION"
+    WORKOUT = "WORKOUT"

@@ -5,7 +5,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from pydantic import  computed_field
 
 class Settings(BaseSettings):
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 5
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 100
     REFRESH_TOKEN_EXPIRE_DAY: int = 3
     ALGORITHM: str = "HS256"
 
@@ -35,7 +35,7 @@ class Settings(BaseSettings):
             host=self.POSTGRES_SERVER,
             port=self.POSTGRES_PORT,
             path=self.POSTGRES_DB,
-            query="sslmode=require",
+            # query="sslmode=require",
         )
 
 settings = Settings()

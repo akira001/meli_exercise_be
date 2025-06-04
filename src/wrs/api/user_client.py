@@ -3,8 +3,8 @@ from fastapi import HTTPException
 
 from src.core.constants.external_api_constants import CLIENT_USER_API, WRS_ONE_MEDICS
 from src.core.constants.message_constants import FAILED_CREATE_USER_CLIENT
-from src.wrs.api.user.user_schemas import UserBasicInfoWRS, ClientUser
-from src.wrs.auth.wrs_auth import get_wrs_access_token
+from src.wrs.schemas.user_schemas import UserBasicInfoWRS, ClientUser
+from src.wrs.api.wrs_auth import get_wrs_access_token
 from src.core.constants.path_constants import V1
 
 def create_user_client(user_basic_info_wrs: UserBasicInfoWRS):

@@ -6,8 +6,8 @@ from src.api.v1.exercise.schemas.exercise_schemas import BasicInformation
 from src.core.constants.message_constants import USER_NOT_FOUND
 from src.core.enums.enums import Gender
 from src.core.models.models import User, UserTenant
-from src.wrs.api.user import user_client
-from src.wrs.api.user.user_schemas import UserBasicInfoWRS
+from src.wrs.api import user_client
+from src.wrs.schemas.user_schemas import UserBasicInfoWRS
 
 
 def save_basic_information(basic_info_request: BasicInformation, api_key: str, current_user: CurrentUser, db: Session):

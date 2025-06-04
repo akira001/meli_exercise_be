@@ -15,7 +15,7 @@ from jwt import encode, decode, ExpiredSignatureError
 from datetime import datetime, timedelta, timezone
 from src.core.configs import settings
 from src.core.enums import enums
-from src.wrs.auth import wrs_auth
+from src.wrs.api import wrs_auth
 
 PHONE_PATTERN = re.compile(r'^(?:\+?[1-9]\d{7,14}|0\d{8,10})$')
 MAX_ATTEMPTS = 3
@@ -135,6 +135,7 @@ def create_token(user: User, tenant: Tenant, role: Role) -> Tuple[str, str]:
     access_payload = {
         "user_id": user_payload.user_id,
         "phone": user_payload.phone,
+        "user_uuid": user_payload.user_uuid,
         "role": user_payload.role.model_dump(),
         "tenant": user_payload.tenant.model_dump(),
         "exp": int(access_exp.timestamp())
@@ -168,6 +169,7 @@ def refresh_token(refresh_token_data: str, api_key: str, db: Session):
         access_payload = {
             "user_id": user_payload.user_id,
             "phone": user_payload.phone,
+            "user_uuid": user_payload.user_uuid,
             "role": user_payload.role.model_dump(),
             "tenant": user_payload.tenant.model_dump(),
             "exp": int(access_exp.timestamp())
@@ -189,6 +191,7 @@ def get_user_payload(user: User, tenant: Tenant, role: Role) -> CurrentUser:
     return CurrentUser(
         user_id=user.id,
         phone=user.phone,
+        user_uuid=user.user_id_recommendation,
         role=CurrentRole(id=role.id, name=role.name),
         tenant=CurrentTenant(id=tenant.id, name=tenant.name)
     )
@@ -207,7 +210,10 @@ def get_user_tenant(user_id: str, tenant_id: str, db: Session) -> UserTenant:
 def get_permissions_basic_info_user(role, db):
     permissions_stmt = (
         select(Permission).where(
-            Permission.feature == enums.Feature.BASIC_INFORMATION.name,
+            Permission.feature.in_([
+                 enums.Feature.WORKOUT.name
+                ,enums.Feature.BASIC_INFORMATION.name
+            ]),
             Permission.action.in_([
                 enums.Action.CREATE.name,
                 enums.Action.READ.name,

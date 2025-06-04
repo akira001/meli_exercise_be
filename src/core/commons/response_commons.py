@@ -5,7 +5,7 @@ from pydantic import BaseModel
 T = TypeVar('T')
 
 class Message(BaseModel):
-    description: str
+    description: Optional[str] = None
     code: Optional[int] = None
     details: Optional[str] = None
 

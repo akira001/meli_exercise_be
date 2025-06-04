@@ -1,0 +1,43 @@
+from fastapi import APIRouter, Depends, Query
+from starlette import status
+from sqlalchemy.orm import Session
+from src.core.database import get_db
+from src.core.commons.response_commons import CommonResponse, Message
+from src.core.constants.path_constants import BODY_PART, V1, EXERCISE
+from src.core.constants.path_variable_constants import BODY_PART_ID
+from src.deps.deps import require_permission
+from src.core.enums.enums import Feature, Action
+from src.api.v1.workout.services import body_part_service
+
+router = APIRouter(prefix=EXERCISE + V1 + BODY_PART, tags=["workout"])
+
+
+@router.get(BODY_PART_ID, response_model=CommonResponse)
+def get_body_part_by_id(body_part_id : str, current_user=Depends(require_permission(Feature.WORKOUT.name, Action.READ.name)), db: Session = Depends(get_db)):
+    return CommonResponse(
+        message=Message(code=status.HTTP_200_OK),
+        data=body_part_service.get_body_part_by_id(body_part_id ,current_user, db),
+        success=True
+    )
+
+
+@router.get("", response_model=CommonResponse)
+def get_body_part(name: str = Query(default='',strict = False )
+                   , page: int = Query(default=1)
+                   , limit: int = Query(default=50)
+                   , order_by: str = Query(default='name', alias="orderBy")
+                   , sort: str = Query(default='desc')
+                   , current_user=Depends(require_permission(Feature.WORKOUT.name, Action.READ.name))
+                   , db: Session = Depends(get_db)):
+    return CommonResponse(
+        message=Message(code=status.HTTP_200_OK),
+        data=body_part_service.get_body_part({
+            "name": name
+            , "page": page
+            , "limit": limit
+            , "orderBy": order_by
+            , "sort": sort
+        }, current_user, db),
+        success=True
+    )
+

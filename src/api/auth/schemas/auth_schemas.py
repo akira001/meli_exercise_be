@@ -1,3 +1,5 @@
+from typing import Optional
+
 from pydantic import BaseModel
 
 class OtpRequest(BaseModel):
@@ -29,6 +31,7 @@ class CurrentTenant(BaseModel):
 
 class CurrentUser(BaseModel):
     user_id: str
+    user_uuid: Optional[str] = None
     phone: str
     role: CurrentRole
     tenant: CurrentTenant

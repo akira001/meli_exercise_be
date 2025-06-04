@@ -5,7 +5,7 @@ from src.core.constants.external_api_constants import SEND_SMS_API, EXTERNAL_API
 from src.core.constants.message_constants import ENTER_OTP, OTP_SENT_FAILED, FAILED_AUTH_WRS, FAILED_REFRESH_TOKEN_WRS
 from src.core.configs import settings
 from src.core.constants.path_constants import AUTH, REFRESH
-from src.wrs.auth.wrs_auth_schemas import WRSTokenResponse, WRSTokenData
+from src.wrs.schemas.wrs_auth_schemas import WRSTokenResponse, WRSTokenData
 import jwt
 from datetime import datetime, timezone
 
