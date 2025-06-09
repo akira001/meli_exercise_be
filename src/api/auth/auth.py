@@ -216,7 +216,7 @@ def refresh_token(refresh_token_data: str, api_key: str, db: Session):
         if decoded.get("type") != "refresh":
             raise InvalidRefreshTokenException(INVALID_TOKEN_TYPE)
 
-        user_tenant = get_user_tenant(decoded.get("user_id"), api_key, db)
+        user_tenant = get_user_tenant(decoded.get("userId"), api_key, db)
 
         if not user_tenant:
             raise NotFoundException(USER_NOT_FOUND)
