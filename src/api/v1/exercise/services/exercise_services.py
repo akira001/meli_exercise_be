@@ -34,7 +34,7 @@ def save_basic_information(
         raise NotFoundException(USER_NOT_FOUND)
 
     user_tenant.birth_year = basic_info_request.birth_year
-    user_tenant.gender = basic_info_request.gender.name
+    user_tenant.gender = basic_info_request.gender.value
     user_tenant.height = basic_info_request.height
     user_tenant.weight = basic_info_request.weight
 
