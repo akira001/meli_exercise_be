@@ -7,7 +7,7 @@ from src.api.v1.workout.schemas.equipment_schema import EquipmentDetail, Equipme
 from src.wrs.api import equipment as external_service
 
 
-def get_equipment(
+def get_equipments(
     params: dict, current_user: CurrentUser, db: Session
 ) -> List[EquipmentItem]:
     equipments: List[EquipmentItem] = external_service.get_equipments(params)

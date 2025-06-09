@@ -25,7 +25,7 @@ def get_equipments(
 ):
     return CommonResponse(
         message=Message(code=status.HTTP_200_OK),
-        data=equipment_service.get_equipment(
+        data=equipment_service.get_equipments(
             {
                 "name": name,
                 "page": page,
