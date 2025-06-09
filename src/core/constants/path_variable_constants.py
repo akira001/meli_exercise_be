@@ -1,2 +1,3 @@
-BODY_PART_ID = "/{body_part_id}"
-WORKOUT_ID = "/{workout_id}"
+BODY_PART_ID = "/{bodyPartId}"
+WORKOUT_ID = "/{workoutId}"
+EQUIPMENT_ID = "/{equipmentId}"
