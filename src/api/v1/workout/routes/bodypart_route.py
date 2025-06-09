@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Path, Query
 from sqlalchemy.orm import Session
 from starlette import status
 
@@ -15,7 +15,7 @@ router = APIRouter(prefix=EXERCISE + V1 + BODY_PART, tags=["workout"])
 
 @router.get(BODY_PART_ID, response_model=CommonResponse)
 def get_body_part_by_id(
-    body_part_id: str = Query(alias="bodyPartId"),
+    body_part_id: str = Path(alias="bodyPartId"),
     current_user=Depends(require_permission(Feature.WORKOUT.name, Action.READ.name)),
     db: Session = Depends(get_db),
 ):

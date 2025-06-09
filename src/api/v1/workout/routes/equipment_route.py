@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Path, Query
 from sqlalchemy.orm import Session
 from starlette import status
 
@@ -42,7 +42,7 @@ def get_equipments(
 
 @router.get(EQUIPMENT_ID, response_model=CommonResponse)
 def get_equipment_by_id(
-    equipment_id: str = Query(alias="equipmentId"),
+    equipment_id: str = Path(alias="equipmentId"),
     current_user=Depends(require_permission(Feature.WORKOUT.name, Action.READ.name)),
     db: Session = Depends(get_db),
 ):
