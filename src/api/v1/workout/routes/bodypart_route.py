@@ -4,13 +4,40 @@ from starlette import status
 
 from src.api.v1.workout.services import body_part_service
 from src.core.commons.response_commons import CommonResponse, Message
-from src.core.constants.path_constants import BODY_PART, EXERCISE, V1
-from src.core.constants.path_variable_constants import BODY_PART_ID
+from src.core.constants.path_constants import BODY_PART, EXERCISE, REGION, V1
+from src.core.constants.path_variable_constants import BODY_PART_ID, REGION_NAME
 from src.core.database import get_db
 from src.core.enums.enums import Action, Feature
 from src.deps.deps import require_permission
 
 router = APIRouter(prefix=EXERCISE + V1 + BODY_PART, tags=["workout"])
+
+
+@router.get(REGION, response_model=CommonResponse)
+def get_body_part_region(
+    current_user=Depends(require_permission(Feature.WORKOUT.name, Action.READ.name)),
+    db: Session = Depends(get_db),
+):
+    return CommonResponse(
+        message=Message(code=status.HTTP_200_OK),
+        data=body_part_service.get_body_part_region(current_user, db),
+        success=True,
+    )
+
+
+@router.get(REGION + REGION_NAME, response_model=CommonResponse)
+def get_workout_by_body_part_region(
+    region: str = Path(alias="region"),
+    current_user=Depends(require_permission(Feature.WORKOUT.name, Action.READ.name)),
+    db: Session = Depends(get_db),
+):
+    return CommonResponse(
+        message=Message(code=status.HTTP_200_OK),
+        data=body_part_service.get_workout_by_body_part_region(
+            region, current_user, db
+        ),
+        success=True,
+    )
 
 
 @router.get(BODY_PART_ID, response_model=CommonResponse)
