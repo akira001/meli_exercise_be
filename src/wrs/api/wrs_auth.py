@@ -72,7 +72,7 @@ def decorator_wrs_access_token(func):
             wrs_token_data = WRSTokenData(**decoded_wrs_token)
             current = int(datetime.now(timezone.utc).timestamp())
             if wrs_token_data.exp < current:
-                get_wrs_refresh_token()
+                authenticate()
         return func()
 
     return wrapper
