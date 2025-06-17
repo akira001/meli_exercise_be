@@ -15,7 +15,9 @@ class GeneralException(ApplicationException):
 
 class AuthenticationException(ApplicationException):
     def __init__(self):
-        super().__init__(HTTPStatus.UNAUTHORIZED.phrase, status_code=HTTPStatus.UNAUTHORIZED)
+        super().__init__(
+            HTTPStatus.UNAUTHORIZED.phrase, status_code=HTTPStatus.UNAUTHORIZED
+        )
 
 
 class NoDataException(ApplicationException):
@@ -61,3 +63,8 @@ class RefreshTokenExpiredException(ApplicationException):
 class WRSException(ApplicationException):
     def __init__(self, message: str):
         super().__init__(message, status_code=HTTPStatus.BAD_GATEWAY)
+
+
+class UnsupportedMediaTypeException(ApplicationException):
+    def __init__(self, message: str):
+        super().__init__(message, status_code=HTTPStatus.BAD_REQUEST)

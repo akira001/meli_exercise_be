@@ -51,7 +51,7 @@ from src.wrs.api import wrs_auth
 
 PHONE_PATTERN = re.compile(r"^(?:\+?[1-9]\d{7,14}|0\d{8,10})$")
 MAX_ATTEMPTS = 3
-OTP_EXPIRY_SECONDS = 30
+OTP_EXPIRY_SECONDS = 180
 otp_attempts = {}
 otp_store = {}
 banned_numbers = set()

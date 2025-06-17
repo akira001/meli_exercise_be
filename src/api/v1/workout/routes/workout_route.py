@@ -1,11 +1,11 @@
-from fastapi import APIRouter, Depends, Path, Query
+from fastapi import APIRouter, Depends, Path, Query, Response
 from sqlalchemy.orm import Session
 from starlette import status
 
 from src.api.v1.workout.services import workout_service
 from src.core.commons.response_commons import CommonResponse, Message
-from src.core.constants.path_constants import EXERCISE, V1, WORKOUT
-from src.core.constants.path_variable_constants import WORKOUT_ID
+from src.core.constants.path_constants import EXERCISE, MEDIA, V1, WORKOUT
+from src.core.constants.path_variable_constants import MEDIA_PATH, WORKOUT_ID
 from src.core.database import get_db
 from src.core.enums.enums import Action, Feature
 from src.deps.deps import require_permission
@@ -38,6 +38,23 @@ def get_workout(
             current_user,
             db,
         ),
+        success=True,
+    )
+
+
+@router.get(MEDIA + MEDIA_PATH, response_model=CommonResponse)
+def check_media_status(
+    response: Response,
+    media_path: str = Path(alias="mediaPath"),
+    current_user=Depends(require_permission(Feature.WORKOUT.name, Action.READ.name)),
+    db: Session = Depends(get_db),
+):
+    status_code: int = workout_service.check_media_status(media_path, current_user, db)
+    response.status_code = status_code
+
+    return CommonResponse(
+        message=Message(code=status_code),
+        data=None,
         success=True,
     )
 

@@ -26,3 +26,5 @@ FAILED_GET_BODY_PART_REGION_WRS = (
 FAILED_GET_WORKOUT_BODY_PART_REGION_WRS = (
     "Failed to get workout by body part region from WRS One Medics API"
 )
+UNSUPPORTED_MEDIA_TYPE = "Unsupported media extension: {extension}"
+CLOUDFRONT_REQUEST_FAILED = "CloudFront request failed"
