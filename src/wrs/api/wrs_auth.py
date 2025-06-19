@@ -42,21 +42,10 @@ def sent_otp(phone: str, country_code: str, otp: str):
         )
         response.raise_for_status()
 
-        print(f"payload: {payload}")
-        print(
-            f"WRS SMS API response status: {response.status_code}, text: {response.text}"
-        )
-
     except requests.exceptions.HTTPError as e:
-        raise WRSException(
-            FAILED_SEND_OTP_WRS
-            + f" HTTPError: {e.response.status_code} - {e.response.text}"
-        )
+        raise WRSException(FAILED_SEND_OTP_WRS + f" HTTPError: {e.response.status_code} - {e.response.text}")
     except requests.exceptions.RequestException as e:
-        raise WRSException(
-            FAILED_SEND_OTP_WRS
-            + f" Request error: {e.response.status_code} - {e.response.text}"
-        )
+        raise WRSException(FAILED_SEND_OTP_WRS + f" Request error: {e.response.status_code} - {e.response.text}")
     except Exception:
         raise WRSException(FAILED_SEND_OTP_WRS)
 
@@ -66,9 +55,7 @@ def decorator_wrs_access_token(func):
         if not wrs_access_token:
             authenticate()
         else:
-            decoded_wrs_token = jwt.decode(
-                wrs_access_token, options={"verify_signature": False}
-            )
+            decoded_wrs_token = jwt.decode(wrs_access_token, options={"verify_signature": False})
             wrs_token_data = WRSTokenData(**decoded_wrs_token)
             current = int(datetime.now(timezone.utc).timestamp())
             if wrs_token_data.exp < current:
@@ -106,21 +93,10 @@ def authenticate():
         wrs_access_token = wrs_token.accessToken
         wrs_refresh_token = wrs_token.refreshToken
 
-        print(f"payload: {payload}")
-        print(
-            f":WRS One Medics API response status {response.status_code}, text: {response.text}"
-        )
-
     except requests.exceptions.HTTPError as e:
-        raise WRSException(
-            FAILED_AUTH_WRS
-            + f" HTTPError: {e.response.status_code} - {e.response.text}"
-        )
+        raise WRSException(FAILED_AUTH_WRS + f" HTTPError: {e.response.status_code} - {e.response.text}")
     except requests.exceptions.RequestException as e:
-        raise WRSException(
-            FAILED_AUTH_WRS
-            + f" Request error: {e.response.status_code} - {e.response.text}"
-        )
+        raise WRSException(FAILED_AUTH_WRS + f" Request error: {e.response.status_code} - {e.response.text}")
     except Exception:
         raise WRSException(FAILED_AUTH_WRS)
 
@@ -149,20 +125,9 @@ def get_wrs_refresh_token():
         data = response.json()
         wrs_access_token = data.get("accessToken")
 
-        print(f"payload: {payload}")
-        print(
-            f"WRS One Medics API refresh response status {response.status_code}, text: {response.text}"
-        )
-
     except requests.exceptions.HTTPError as e:
-        raise WRSException(
-            FAILED_REFRESH_TOKEN_WRS
-            + f" HTTPError: {e.response.status_code} - {e.response.text}"
-        )
+        raise WRSException(FAILED_REFRESH_TOKEN_WRS + f" HTTPError: {e.response.status_code} - {e.response.text}")
     except requests.exceptions.RequestException as e:
-        raise WRSException(
-            FAILED_REFRESH_TOKEN_WRS
-            + f" Request error: {e.response.status_code} - {e.response.text}"
-        )
+        raise WRSException(FAILED_REFRESH_TOKEN_WRS + f" Request error: {e.response.status_code} - {e.response.text}")
     except Exception:
         raise WRSException(FAILED_REFRESH_TOKEN_WRS)

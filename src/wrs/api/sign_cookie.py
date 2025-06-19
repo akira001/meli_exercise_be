@@ -26,9 +26,7 @@ def get_wrs_sign_cookies():
     wrs_access_token = get_wrs_access_token()
     headers = {"Authorization": "Bearer " + wrs_access_token}
     try:
-        response = requests.get(
-            WRS_ONE_MEDICS + WRS_ONE_MEDICS_VERSION + SIGNED_COOKIES, headers=headers
-        )
+        response = requests.get(WRS_ONE_MEDICS + WRS_ONE_MEDICS_VERSION + SIGNED_COOKIES, headers=headers)
         response.raise_for_status()
         data = response.json()
         cloud_front_policy = data["CloudFront-Policy"]
@@ -36,15 +34,9 @@ def get_wrs_sign_cookies():
         cloud_frontKey_pair_id = data["CloudFront-Key-Pair-Id"]
 
     except requests.exceptions.HTTPError as e:
-        raise WRSException(
-            FAILED_GET_SIGNED_COOKIE_WRS
-            + f" HTTPError: {e.response.status_code} - {e.response.text}"
-        )
+        raise WRSException(FAILED_GET_SIGNED_COOKIE_WRS + f" HTTPError: {e.response.status_code} - {e.response.text}")
     except requests.exceptions.RequestException as e:
-        raise WRSException(
-            FAILED_GET_SIGNED_COOKIE_WRS
-            + f" Request error: {e.response.status_code} - {e.response.text}"
-        )
+        raise WRSException(FAILED_GET_SIGNED_COOKIE_WRS + f" Request error: {e.response.status_code} - {e.response.text}")
     except Exception:
         raise WRSException(FAILED_GET_SIGNED_COOKIE_WRS)
 
@@ -56,9 +48,7 @@ def decorator_sign_cookies(func):
         else:
             try:
                 policy_replace = cloud_front_policy.replace("_", "=")
-                data = json.loads(
-                    base64.urlsafe_b64decode(policy_replace).decode("utf-8")
-                )
+                data = json.loads(base64.urlsafe_b64decode(policy_replace).decode("utf-8"))
                 exp = data["Statement"][0]["Condition"]["DateLessThan"]["AWS:EpochTime"]
                 current = int(datetime.now(timezone.utc).timestamp())
                 if exp < current:

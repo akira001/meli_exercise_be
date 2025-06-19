@@ -8,15 +8,11 @@ from src.api.v1.workout.schemas.workout_schema import WorkoutDetail
 from src.wrs.api import workout as external_service
 
 
-def get_workout_by_id(
-    workout_id: str, current_user: CurrentUser, db: Session
-) -> Workout:
+def get_workout_by_id(workout_id: str, current_user: CurrentUser, db: Session) -> Workout:
     return external_service.get_workout_by_id(workout_id)
 
 
-def get_workout(
-    params: dict, current_user: CurrentUser, db: Session
-) -> List[WorkoutDetail]:
+def get_workout(params: dict, current_user: CurrentUser, db: Session) -> List[WorkoutDetail]:
     return external_service.get_workout(params)
 
 

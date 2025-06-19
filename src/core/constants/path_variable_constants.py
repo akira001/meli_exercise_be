@@ -1,5 +1,6 @@
 BODY_PART_ID = "/{bodyPartId}"
 WORKOUT_ID = "/{workoutId}"
+ROUTINE_ID = "/{routineId}"
 EQUIPMENT_ID = "/{equipmentId}"
 REGION_NAME = "/{region}"
 MEDIA_PATH = "/{mediaPath:path}"

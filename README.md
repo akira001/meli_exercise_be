@@ -35,7 +35,7 @@ source .venv/bin/activate
 Install Poetry (a Python dependency manager), the export plugin, and `uv` for fast dependency installation.
 
 ```sh
-pip install poetry 
+pip install poetry
 poetry self add poetry-plugin-export
 pip install uv
 ```

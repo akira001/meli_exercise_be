@@ -1,4 +1,3 @@
-
 class ErrorCode:
     APPLICATION_EXCEPTION = 5000
     NO_DATA = 5008

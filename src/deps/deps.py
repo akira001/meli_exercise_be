@@ -11,7 +11,7 @@ from src.core.exception.application_exceptions import (
     AuthenticationException,
     PermissionDeniedException,
 )
-from src.core.models.models import Permission, UserTenantPermission
+from src.core.models.models import PermissionModel, UserTenantPermissionModel
 
 security_scheme = HTTPBearer()
 
@@ -36,9 +36,7 @@ def require_permission(feature: str, action: str):
         current_user: CurrentUser = Depends(get_current_user),
     ):
         if not user_has_permission(feature, action, db, current_user):
-            raise PermissionDeniedException(
-                PERMISSION_DENIED.format(feature=feature, action=action)
-            )
+            raise PermissionDeniedException(PERMISSION_DENIED.format(feature=feature, action=action))
         return current_user
 
     return dependency
@@ -51,11 +49,11 @@ def user_has_permission(
     current_user: CurrentUser = Depends(get_current_user),
 ):
     permission = (
-        db.query(Permission.id)
+        db.query(PermissionModel.id)
         .filter(
-            Permission.feature == feature,
-            Permission.action == action,
-            Permission.role_id == current_user.role.id,
+            PermissionModel.feature == feature,
+            PermissionModel.action == action,
+            PermissionModel.role_id == current_user.role.id,
         )
         .scalar()
     )
@@ -64,11 +62,11 @@ def user_has_permission(
         return False
 
     return (
-        db.query(UserTenantPermission)
+        db.query(UserTenantPermissionModel)
         .filter(
-            UserTenantPermission.user_id == current_user.user_id,
-            UserTenantPermission.tenant_id == current_user.tenant.id,
-            UserTenantPermission.permission_id == permission,
+            UserTenantPermissionModel.user_id == current_user.user_id,
+            UserTenantPermissionModel.tenant_id == current_user.tenant.id,
+            UserTenantPermissionModel.permission_id == permission,
         )
         .first()
         is not None

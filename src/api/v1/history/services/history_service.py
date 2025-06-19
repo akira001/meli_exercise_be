@@ -1,0 +1,189 @@
+from collections import defaultdict
+from datetime import date, timedelta
+from typing import List
+
+from sqlalchemy import literal, select, union_all
+from sqlalchemy.orm import Session
+
+from src.api.auth.schemas.auth_schemas import CurrentUser
+from src.api.v1.history.schemas.history_schema import (
+    MyHistory,
+    RoutineHistory,
+    WorkoutHistory,
+)
+from src.api.v1.history.services import (
+    ROUTINE_FIELDS,
+    WORKOUT_FIELDS,
+    init_user_uuid,
+    map_row_to_dict,
+    routine_field_map,
+    workout_field_map,
+)
+from src.core.commons.error_message_commons import MISSING_SENT_BASIC_INFO
+from src.core.exception.application_exceptions import NoDataException
+from src.core.models.models import RoutineModel, WorkoutModel
+
+
+def get_history_workout(start_date: date, end_date: date, user: CurrentUser, db: Session) -> MyHistory:
+    user_uuid = init_user_uuid(user, db)
+
+    if user_uuid is None:
+        raise NoDataException(MISSING_SENT_BASIC_INFO)
+
+    if end_date is None:
+        end_date = start_date
+
+    combined_stmt = union_all(
+        routine_workout_stmt(user, start_date, end_date),
+        orphan_workout_stmt(user, start_date, end_date),
+    )
+
+    results = db.execute(combined_stmt).all()
+
+    routine_workouts = []
+    orphan_workouts = []
+
+    for row in results:
+        workout_data: dict = map_row_to_dict(row, WORKOUT_FIELDS)
+        if row.routine_uuid is None:
+            orphan_workouts.append(workout_data)
+        else:
+            routine_data: dict = map_row_to_dict(row, ROUTINE_FIELDS)
+            routine_workouts.append(
+                {
+                    **routine_data,
+                    **workout_data,
+                }
+            )
+
+    return MyHistory(
+        workouts=get_orphan_workout_history(orphan_workouts),
+        routines=get_routine_workout_history(routine_workouts),
+    )
+
+
+def get_orphan_workout_history(orphan_workouts):
+    orphan_history: List[WorkoutHistory] = [
+        WorkoutHistory(
+            id=item[workout_field_map[WorkoutModel.uuid_wrs]],
+            progress_duration=item[workout_field_map[WorkoutModel.progress_duration]],
+            updated_at=(
+                item[workout_field_map[WorkoutModel.updated_at]].date()
+                if item[workout_field_map[WorkoutModel.updated_at]]
+                else None
+            ),
+        )
+        for item in orphan_workouts
+    ]
+    return orphan_history
+
+
+def get_routine_workout_history(routine_workouts):
+    grouped = defaultdict(list)
+    routine_history: List[RoutineHistory] = []
+    for row in routine_workouts:
+        routine_uuid = row[routine_field_map[RoutineModel.uuid]]
+        grouped[routine_uuid].append(row)
+
+    for (routine_uuid), items in grouped.items():
+        workouts = [
+            {
+                "id": row[workout_field_map[WorkoutModel.uuid_wrs]],
+                "progress_duration": row[workout_field_map[WorkoutModel.progress_duration]],
+                "updated_at": (
+                    row[workout_field_map[WorkoutModel.updated_at]].date()
+                    if row[workout_field_map[WorkoutModel.updated_at]]
+                    else None
+                ),
+            }
+            for row in items
+        ]
+
+        routine_item = items[0]
+        routine = {
+            "id": routine_uuid,
+            "performances": routine_item[routine_field_map[RoutineModel.performances]],
+            "body_parts": routine_item[routine_field_map[RoutineModel.body_parts]],
+            "equipments": routine_item[routine_field_map[RoutineModel.equipments]],
+            "thumbnail": routine_item[routine_field_map[RoutineModel.thumbnail]],
+            "duration": routine_item[routine_field_map[RoutineModel.duration]],
+            "updated_at": (
+                routine_item[routine_field_map[RoutineModel.updated_at]].date()
+                if routine_item[workout_field_map[WorkoutModel.updated_at]]
+                else None
+            ),
+            "workouts": workouts,
+        }
+        routine_history.append(RoutineHistory(**routine))
+
+    return routine_history
+
+
+def routine_workout_stmt(user, start_date, end_date):
+    # Get all routine
+    routines_sub = (
+        select(*[field.label(label) for field, label in ROUTINE_FIELDS])
+        .where(
+            RoutineModel.user_id == user.user_id,
+            RoutineModel.tenant_id == user.tenant.id,
+            RoutineModel.updated_at.is_not(None),
+            RoutineModel.updated_at >= start_date,
+            RoutineModel.updated_at < end_date + timedelta(days=1),
+        )
+        .subquery()
+    )
+
+    # Check least one workout with duration > 0
+    valid_routine_sub = (
+        select(
+            WorkoutModel.routine_id.label(routine_field_map[RoutineModel.uuid]),
+        )
+        .where(
+            WorkoutModel.user_id == user.user_id,
+            WorkoutModel.tenant_id == user.tenant.id,
+            WorkoutModel.progress_duration.is_not(None),
+            WorkoutModel.progress_duration > 0,
+            WorkoutModel.updated_at >= start_date,
+            WorkoutModel.updated_at < end_date + timedelta(days=1),
+        )
+        .distinct()
+        .subquery()
+    )
+
+    # Get all Workout in routine
+    routine_with_workout_stmt = (
+        select(
+            *[routines_sub.c[label] for _, label in ROUTINE_FIELDS],
+            *[getattr(WorkoutModel, field.name).label(label) for field, label in WORKOUT_FIELDS],
+        )
+        .select_from(routines_sub)
+        .join(
+            WorkoutModel,
+            (WorkoutModel.user_id == routines_sub.c.user_id)
+            & (WorkoutModel.tenant_id == routines_sub.c.tenant_id)
+            & (WorkoutModel.routine_id == routines_sub.c.routine_uuid),
+        )
+        .where(routines_sub.c.routine_uuid.in_(select(valid_routine_sub.c.routine_uuid)))
+        .order_by(routines_sub.c.routine_updated_at.desc())
+    )
+    return routine_with_workout_stmt
+
+
+def orphan_workout_stmt(user, start_date, end_date):
+    orphan_stmt = (
+        select(
+            *[literal(None).label(label) for _, label in ROUTINE_FIELDS],
+            *[getattr(WorkoutModel, field.name).label(label) for field, label in WORKOUT_FIELDS],
+        )
+        .where(
+            WorkoutModel.user_id == user.user_id,
+            WorkoutModel.tenant_id == user.tenant.id,
+            WorkoutModel.routine_id.is_(None),
+            WorkoutModel.progress_duration.is_not(None),
+            WorkoutModel.progress_duration > 0,
+            WorkoutModel.updated_at >= start_date,
+            WorkoutModel.updated_at < end_date + timedelta(days=1),
+        )
+        .order_by(WorkoutModel.updated_at.desc())
+    )
+    return orphan_stmt

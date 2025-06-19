@@ -20,11 +20,8 @@ FAILED_GET_SIGNED_COOKIE_WRS = "Failed to get signed cookie from WRS One Medics 
 FAILED_GET_WORKOUT_WRS = "Failed to get workout from WRS One Medics API"
 FAILED_GET_TREATMENT_WRS = "Failed to get treatment from WRS One Medics API"
 FAILED_GET_EQUIPMENT_WRS = "Failed to get equipment from WRS One Medics API"
-FAILED_GET_BODY_PART_REGION_WRS = (
-    "Failed to get body part region from WRS One Medics API"
-)
-FAILED_GET_WORKOUT_BODY_PART_REGION_WRS = (
-    "Failed to get workout by body part region from WRS One Medics API"
-)
+FAILED_GET_BODY_PART_REGION_WRS = "Failed to get body part region from WRS One Medics API"
+FAILED_GET_WORKOUT_BODY_PART_REGION_WRS = "Failed to get workout by body part region from WRS One Medics API"
+WORKOUT_NOT_FOUND = "Workout not found"
 UNSUPPORTED_MEDIA_TYPE = "Unsupported media extension: {extension}"
 CLOUDFRONT_REQUEST_FAILED = "CloudFront request failed"

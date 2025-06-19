@@ -1,4 +1,5 @@
 from typing import List, Optional
+
 from pydantic import BaseModel
 
 
@@ -68,7 +69,6 @@ class Workout(BaseModel):
     equipments: Optional[List[EquipmentDetail]] = None
     bodyparts: Optional[List[BodyPart]] = None
     performances: Optional[List[Performance]] = None
-    isDone: Optional[bool] = None
 
 
 class RoutineItem(BaseModel):
