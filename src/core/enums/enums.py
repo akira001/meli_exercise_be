@@ -1,4 +1,9 @@
 from enum import Enum
+from pathlib import Path
+from urllib.parse import urlparse
+
+from src.core.commons.error_message_commons import UNSUPPORTED_MEDIA_TYPE
+from src.core.exception.application_exceptions import UnsupportedMediaTypeException
 
 
 class Role(Enum):
@@ -20,3 +25,33 @@ class Gender(Enum):
 class Feature(Enum):
     BASIC_INFORMATION = "BASIC_INFORMATION"
     WORKOUT = "WORKOUT"
+
+
+class MediaType(Enum):
+    THUMBNAIL = "thumbnail"
+    MEDIA = "media"
+
+
+EXTENSION_MAP = {
+    # Thumbnail
+    ".jpg": MediaType.THUMBNAIL,
+    ".jpeg": MediaType.THUMBNAIL,
+    ".png": MediaType.THUMBNAIL,
+    ".gif": MediaType.THUMBNAIL,
+    ".webp": MediaType.THUMBNAIL,
+    # MEDIA
+    ".mp4": MediaType.MEDIA,
+    ".m3u8": MediaType.MEDIA,
+    ".ts": MediaType.MEDIA,
+}
+
+
+def get_media_type(url: str) -> MediaType:
+    ext = Path(urlparse(url).path).suffix.lower()
+    media_type = EXTENSION_MAP.get(ext)
+    if media_type is None:
+        raise UnsupportedMediaTypeException(
+            UNSUPPORTED_MEDIA_TYPE.format(extension=ext)
+        )
+
+    return media_type

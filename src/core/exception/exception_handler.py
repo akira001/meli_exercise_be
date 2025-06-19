@@ -15,6 +15,7 @@ from src.core.exception.application_exceptions import (
     NotFoundException,
     PermissionDeniedException,
     RefreshTokenExpiredException,
+    UnsupportedMediaTypeException,
     ValidationException,
     WrongOtpException,
     WRSException,
@@ -96,6 +97,15 @@ async def handle_wrs_exception(request, exc):
     )
 
 
+async def handle_unsupported_media_type_exception(request, exc):
+    logger.error(exc.message)
+    return _create_json_response(
+        status_code=HTTPStatus.BAD_REQUEST,
+        description=exc.message,
+        code=ErrorCode.APPLICATION_EXCEPTION,
+    )
+
+
 def _create_json_response(status_code, description, code):
     return JSONResponse(
         status_code=status_code,
@@ -116,3 +126,4 @@ def register_exception_handlers(app):
     app.add_exception_handler(InvalidRefreshTokenException, handle_invalid_refresh_token_exception)
     app.add_exception_handler(RefreshTokenExpiredException, handle_refresh_token_expired_exception)
     app.add_exception_handler(WRSException, handle_wrs_exception)
+    app.add_exception_handler(UnsupportedMediaTypeException, handle_unsupported_media_type_exception)
