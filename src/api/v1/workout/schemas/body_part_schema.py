@@ -64,6 +64,7 @@ class BodyPartDetail(CamelCaseModel):
     dementiaWorkout: Optional[str] = None
     insertAt: Optional[datetime] = None
     updateAt: Optional[datetime] = None
+    progress_duration: int = 0
 
 
 class BodyPartRegionItem(CamelCaseModel):
@@ -94,3 +95,9 @@ class BodyPartRegionDetail(CamelCaseModel):
     equipments: Optional[List[EquipmentItem]] = None
     bodyparts: Optional[List[BodyPart]] = None
     performances: Optional[List[Performance]] = None
+    progress_duration: int = 0
+
+
+class UpdateWorkoutDuration(CamelCaseModel):
+    workout_id: str
+    progress_duration: int

@@ -1,0 +1,38 @@
+from sqlalchemy.orm import Session
+
+from src.api.auth.schemas.auth_schemas import CurrentUser
+from src.core.models.models import RoutineModel, UserModel, WorkoutModel
+
+ROUTINE_FIELDS = [
+    (RoutineModel.uuid, "routine_uuid"),
+    (RoutineModel.user_id, "user_id"),
+    (RoutineModel.tenant_id, "tenant_id"),
+    (RoutineModel.updated_at, "routine_updated_at"),
+    (RoutineModel.thumbnail, "routine_thumbnail"),
+    (RoutineModel.duration, "routine_duration"),
+    (RoutineModel.body_parts, "routine_body_parts"),
+    (RoutineModel.equipments, "routine_equipments"),
+    (RoutineModel.performances, "routine_performances"),
+]
+
+WORKOUT_FIELDS = [
+    (WorkoutModel.uuid_wrs, "workout_uuid_wrs"),
+    (WorkoutModel.progress_duration, "progress_duration"),
+    (WorkoutModel.updated_at, "workout_updated_at"),
+]
+
+routine_field_map = {model_field: label for model_field, label in ROUTINE_FIELDS}
+workout_field_map = {model_field: label for model_field, label in WORKOUT_FIELDS}
+
+
+def init_user_uuid(current_user: CurrentUser, db: Session) -> str | None:
+    user_uuid = current_user.user_uuid
+    return (
+        user_uuid
+        if user_uuid
+        else db.query(UserModel).filter(UserModel.id == current_user.user_id).first().user_id_recommendation
+    )
+
+
+def map_row_to_dict(row, fields):
+    return {label: getattr(row, label, None) for _, label in fields}

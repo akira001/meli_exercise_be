@@ -15,9 +15,7 @@ def get_sign_cookies() -> CloudFrontSignedUrl:
     wrs_access_token = get_wrs_access_token()
     headers = {"Authorization": "Bearer " + wrs_access_token}
     try:
-        response = requests.get(
-            WRS_ONE_MEDICS + WRS_ONE_MEDICS_VERSION + SIGNED_COOKIES, headers=headers
-        )
+        response = requests.get(WRS_ONE_MEDICS + WRS_ONE_MEDICS_VERSION + SIGNED_COOKIES, headers=headers)
         response.raise_for_status()
         data = response.json()
         return CloudFrontSignedUrl(
@@ -27,14 +25,8 @@ def get_sign_cookies() -> CloudFrontSignedUrl:
         )
 
     except requests.exceptions.HTTPError as e:
-        raise WRSException(
-            FAILED_GET_SIGNED_COOKIE_WRS
-            + f" HTTPError: {e.response.status_code} - {e.response.text}"
-        )
+        raise WRSException(FAILED_GET_SIGNED_COOKIE_WRS + f" HTTPError: {e.response.status_code} - {e.response.text}")
     except requests.exceptions.RequestException as e:
-        raise WRSException(
-            FAILED_GET_SIGNED_COOKIE_WRS
-            + f" Request error: {e.response.status_code} - {e.response.text}"
-        )
+        raise WRSException(FAILED_GET_SIGNED_COOKIE_WRS + f" Request error: {e.response.status_code} - {e.response.text}")
     except Exception:
         raise WRSException(FAILED_GET_SIGNED_COOKIE_WRS)

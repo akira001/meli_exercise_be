@@ -1,6 +1,6 @@
 ENTER_OTP = "인증번호 [{otp}] 을 입력해주세요."
 OTP_SENT_SUCCESSFULLY = "OTP sent successfully"
-OTP_VERIFIED_SUCCESSFULLY= "OTP verified successfully"
+OTP_VERIFIED_SUCCESSFULLY = "OTP verified successfully"
 TOKEN_REFRESHED_SUCCESSFULLY = "Token refreshed successfully"
 REFRESHED_TOKEN_EXPIRED = "Refresh token expired"
 INVALID_REFRESH_TOKEN = "Invalid refresh token"

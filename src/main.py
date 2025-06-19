@@ -2,6 +2,7 @@ from fastapi import FastAPI
 
 from src.api.auth.routes import auth_routes
 from src.api.v1.exercise.routes import exercise_routes
+from src.api.v1.history.routes import history_route
 from src.api.v1.workout.routes import (
     bodypart_route,
     equipment_route,
@@ -29,3 +30,4 @@ app.include_router(bodypart_route.router, prefix=API + MELI)
 app.include_router(sign_cookies_route.router, prefix=API + MELI)
 app.include_router(treatment_route.router, prefix=API + MELI)
 app.include_router(equipment_route.router, prefix=API + MELI)
+app.include_router(history_route.router, prefix=API + MELI)

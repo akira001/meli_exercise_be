@@ -3,6 +3,8 @@ from typing import Optional
 
 from pydantic import BaseModel
 
+from src.core.commons.camel_case_model import CamelCaseModel
+
 
 class WorkoutDetail(BaseModel):
     id: Optional[str] = None
@@ -28,3 +30,9 @@ class WorkoutDetail(BaseModel):
     dementiaWorkout: Optional[str] = None
     insertAt: Optional[datetime] = None
     updateAt: Optional[datetime] = None
+
+
+class UpdateWorkoutDuration(CamelCaseModel):
+    routine_id: str
+    workout_id: str
+    progress_duration: int

@@ -5,7 +5,7 @@ from src.api.v1.exercise.schemas.exercise_schemas import BasicInformation
 from src.core.commons.error_message_commons import USER_NOT_FOUND
 from src.core.enums.enums import Gender
 from src.core.exception.application_exceptions import NotFoundException
-from src.core.models.models import User, UserTenant
+from src.core.models.models import UserModel, UserTenantModel
 from src.wrs.api import user_client
 from src.wrs.schemas.user_schemas import UserBasicInfoWRS
 
@@ -16,24 +16,25 @@ def save_basic_information(
     current_user: CurrentUser,
     db: Session,
 ):
-    user: User | None = db.query(User).filter(User.id == current_user.user_id).first()
+    user: UserModel | None = db.query(UserModel).filter(UserModel.id == current_user.user_id).first()
     if not user:
         raise NotFoundException(USER_NOT_FOUND)
 
     user.user_name = basic_info_request.name
 
-    user_tenant: UserTenant | None = (
-        db.query(UserTenant)
+    user_tenant: UserTenantModel | None = (
+        db.query(UserTenantModel)
         .filter(
-            UserTenant.user_id == current_user.user_id, UserTenant.tenant_id == api_key
+            UserTenantModel.user_id == current_user.user_id,
+            UserTenantModel.tenant_id == api_key,
         )
-        .options(joinedload(UserTenant.role))
+        .options(joinedload(UserTenantModel.role))
         .first()
     )
     if not user_tenant:
         raise NotFoundException(USER_NOT_FOUND)
 
-    user_tenant.birth_year = basic_info_request.birth_year
+    user_tenant.date_of_birth = basic_info_request.date_of_birth
     user_tenant.gender = basic_info_request.gender.value
     user_tenant.height = basic_info_request.height
     user_tenant.weight = basic_info_request.weight
@@ -45,7 +46,7 @@ def save_basic_information(
     wrs_basic_info = UserBasicInfoWRS(
         userUuid=current_user.user_id,
         gender=str(gender.value),
-        birthyear=basic_info_request.birth_year,
+        birthyear=basic_info_request.date_of_birth.year,
         height=basic_info_request.height,
         weight=basic_info_request.weight,
     )

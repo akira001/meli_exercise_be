@@ -1,4 +1,5 @@
-from sqlalchemy.types import TypeDecorator, String
+from sqlalchemy.types import String, TypeDecorator
+
 
 class StringListType(TypeDecorator):
     impl = String

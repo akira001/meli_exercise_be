@@ -20,24 +20,16 @@ def get_workout_by_id(workout_id: str) -> Workout:
     headers = {"Authorization": "Bearer " + wrs_access_token}
     try:
         response = requests.get(
-            WRS_ONE_MEDICS
-            + WRS_ONE_MEDICS_VERSION
-            + WRS_ONE_MEDICS_WORKOUT.format(**{"id": workout_id}),
+            WRS_ONE_MEDICS + WRS_ONE_MEDICS_VERSION + WRS_ONE_MEDICS_WORKOUT.format(**{"id": workout_id}),
             headers=headers,
         )
         response.raise_for_status()
         return Workout.model_validate(response.json())
 
     except requests.exceptions.HTTPError as e:
-        raise WRSException(
-            FAILED_GET_WORKOUT_WRS
-            + f" By Id HTTPError: {e.response.status_code} - {e.response.text}"
-        )
+        raise WRSException(FAILED_GET_WORKOUT_WRS + f" By Id HTTPError: {e.response.status_code} - {e.response.text}")
     except requests.exceptions.RequestException as e:
-        raise WRSException(
-            FAILED_GET_WORKOUT_WRS
-            + f" By Id Request error: {e.response.status_code} - {e.response.text}"
-        )
+        raise WRSException(FAILED_GET_WORKOUT_WRS + f" By Id Request error: {e.response.status_code} - {e.response.text}")
     except Exception:
         raise WRSException(FAILED_GET_WORKOUT_WRS)
 
@@ -55,14 +47,8 @@ def get_workout(params: dict) -> List[WorkoutDetail]:
         return [WorkoutDetail.model_validate(item) for item in response.json()]
 
     except requests.exceptions.HTTPError as e:
-        raise WRSException(
-            FAILED_GET_WORKOUT_WRS
-            + f" HTTPError: {e.response.status_code} - {e.response.text}"
-        )
+        raise WRSException(FAILED_GET_WORKOUT_WRS + f" HTTPError: {e.response.status_code} - {e.response.text}")
     except requests.exceptions.RequestException as e:
-        raise WRSException(
-            FAILED_GET_WORKOUT_WRS
-            + f" Request error: {e.response.status_code} - {e.response.text}"
-        )
+        raise WRSException(FAILED_GET_WORKOUT_WRS + f" Request error: {e.response.status_code} - {e.response.text}")
     except Exception:
         raise WRSException(FAILED_GET_WORKOUT_WRS)

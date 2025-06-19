@@ -27,15 +27,9 @@ def get_equipments(params: dict) -> List[EquipmentItem]:
         return [EquipmentItem.model_validate(item) for item in response.json()]
 
     except requests.exceptions.HTTPError as e:
-        raise WRSException(
-            FAILED_GET_EQUIPMENT_WRS
-            + f" HTTPError: {e.response.status_code} - {e.response.text}"
-        )
+        raise WRSException(FAILED_GET_EQUIPMENT_WRS + f" HTTPError: {e.response.status_code} - {e.response.text}")
     except requests.exceptions.RequestException as e:
-        raise WRSException(
-            FAILED_GET_EQUIPMENT_WRS
-            + f" Request error: {e.response.status_code} - {e.response.text}"
-        )
+        raise WRSException(FAILED_GET_EQUIPMENT_WRS + f" Request error: {e.response.status_code} - {e.response.text}")
     except Exception:
         raise WRSException(FAILED_GET_EQUIPMENT_WRS)
 
@@ -45,23 +39,15 @@ def get_equipment_by_id(equipment_id: str) -> List[EquipmentDetail]:
     headers = {"Authorization": "Bearer " + wrs_access_token}
     try:
         response = requests.get(
-            WRS_ONE_MEDICS
-            + WRS_ONE_MEDICS_VERSION
-            + WRS_ONE_MEDICS_WORKOUT_EQUIPMENT.format(**{"equipmentId": equipment_id}),
+            WRS_ONE_MEDICS + WRS_ONE_MEDICS_VERSION + WRS_ONE_MEDICS_WORKOUT_EQUIPMENT.format(**{"equipmentId": equipment_id}),
             headers=headers,
         )
         response.raise_for_status()
         return [EquipmentDetail.model_validate(item) for item in response.json()]
 
     except requests.exceptions.HTTPError as e:
-        raise WRSException(
-            FAILED_GET_EQUIPMENT_WRS
-            + f" By Id HTTPError: {e.response.status_code} - {e.response.text}"
-        )
+        raise WRSException(FAILED_GET_EQUIPMENT_WRS + f" By Id HTTPError: {e.response.status_code} - {e.response.text}")
     except requests.exceptions.RequestException as e:
-        raise WRSException(
-            FAILED_GET_EQUIPMENT_WRS
-            + f" By Id Request error: {e.response.status_code} - {e.response.text}"
-        )
+        raise WRSException(FAILED_GET_EQUIPMENT_WRS + f" By Id Request error: {e.response.status_code} - {e.response.text}")
     except Exception:
         raise WRSException(FAILED_GET_EQUIPMENT_WRS)
