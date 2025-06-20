@@ -133,3 +133,16 @@ class WorkoutModel(Base):
     created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now)
     updated_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now, onupdate=datetime.datetime.now)
     progress_duration: Mapped[int] = mapped_column(Integer, nullable=False)
+
+
+class UserTreatmentModel(Base):
+    __tablename__ = "user_treatments"
+
+    uuid: Mapped[str] = mapped_column(String(50), primary_key=True, default=lambda: str(uuid_pkg.uuid4()))
+    user_id: Mapped[str] = mapped_column(String(50), nullable=False)
+    tenant_id: Mapped[str] = mapped_column(String(50), nullable=False)
+    treatment_uuid: Mapped[str] = mapped_column(String(50))
+    treatment_name: Mapped[str] = mapped_column(String(100), nullable=False)
+    occurrence_date: Mapped[datetime.date] = mapped_column(Date)
+    created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now)
+    updated_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now, onupdate=datetime.datetime.now)

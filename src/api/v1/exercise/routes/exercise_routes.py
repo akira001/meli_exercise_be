@@ -4,7 +4,10 @@ from starlette import status
 
 from src.api.v1.exercise.schemas.exercise_schemas import BasicInformation
 from src.api.v1.exercise.services import exercise_services
-from src.core.commons.message_commons import BASIC_INFO_SUCCESSFULLY
+from src.core.commons.message_commons import (
+    BASIC_INFO_SUCCESSFULLY,
+    UPDATE_BASIC_INFO_SUCCESSFULLY,
+)
 from src.core.commons.response_commons import CommonResponse, Message
 from src.core.constants.path_constants import BASIC_INFORMATION, EXERCISE, V1
 from src.core.database import get_db
@@ -23,3 +26,16 @@ def save_basic_information(
 ):
     exercise_services.save_basic_information(basic_info_request, request.state.api_key, current_user, db)
     return CommonResponse(message=Message(description=BASIC_INFO_SUCCESSFULLY, code=status.HTTP_200_OK), data=None, success=True)
+
+
+@router.put(BASIC_INFORMATION, response_model=CommonResponse)
+def update_basic_information(
+    basic_info_request: BasicInformation,
+    request: Request,
+    current_user=Depends(require_permission(Feature.BASIC_INFORMATION.name, Action.UPDATE.name)),
+    db: Session = Depends(get_db),
+):
+    exercise_services.update_basic_information(basic_info_request, request.state.api_key, current_user, db)
+    return CommonResponse(
+        message=Message(description=UPDATE_BASIC_INFO_SUCCESSFULLY, code=status.HTTP_200_OK), data=None, success=True
+    )

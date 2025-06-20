@@ -1,4 +1,5 @@
 from datetime import date
+from typing import List, Optional
 
 from pydantic import field_validator
 
@@ -7,12 +8,23 @@ from src.core.commons.camel_case_model import CamelCaseModel
 from src.core.enums.enums import Gender
 
 
+class TreatmentBasicInfo(CamelCaseModel):
+    id: Optional[str] = None
+    name: str
+    occurrence_date: Optional[date] = None
+
+    @field_validator("occurrence_date", mode="before")
+    def validate_date(cls, value):
+        return date_parser(value)
+
+
 class BasicInformation(CamelCaseModel):
     name: str
     date_of_birth: date
     gender: Gender
     height: float
     weight: float
+    treatments: Optional[List[TreatmentBasicInfo]] = None
 
     @field_validator("date_of_birth", mode="before")
     def validate_date(cls, value):
