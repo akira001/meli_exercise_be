@@ -1,4 +1,4 @@
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 
 from src.core.exception.application_exceptions import ValidationException
 
@@ -15,3 +15,8 @@ def date_parser(value: str | date) -> date:
             except ValueError:
                 continue
     raise ValidationException(f"Invalid date format. Use: {', '.join(DATE_FORMATS)}")
+
+
+def convert_date_to_utc_z(d: date) -> str:
+    dt = datetime.combine(d, datetime.min.time(), tzinfo=timezone.utc)
+    return dt.isoformat(timespec="milliseconds").replace("+00:00", "Z")
