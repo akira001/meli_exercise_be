@@ -1,10 +1,8 @@
-from typing import List
-
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 from starlette import status
 
-from src.api.v1.workout.schemas.workout_schema import UpdateWorkoutDuration
+from src.api.v1.workout.schemas.workout_schema import UpdateRoutineWorkoutDuration
 from src.api.v1.workout.services import routine_service
 from src.core.commons.response_commons import CommonResponse, Message
 from src.core.constants.path_constants import EXERCISE, ROUTINE, UPDATE_DURATION, V1
@@ -29,7 +27,7 @@ def get_routine(
 
 @router.put(UPDATE_DURATION, response_model=CommonResponse)
 def update_routine_workout_duration(
-    request: List[UpdateWorkoutDuration],
+    request: UpdateRoutineWorkoutDuration,
     current_user=Depends(require_permission(Feature.WORKOUT.name, Action.UPDATE.name)),
     db: Session = Depends(get_db),
 ):

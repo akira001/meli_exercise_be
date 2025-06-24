@@ -1,14 +1,12 @@
-import datetime
 import uuid as uuid_pkg
-from collections import defaultdict
 from typing import List
 
-from sqlalchemy import insert, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from src.api.auth.schemas.auth_schemas import CurrentUser
 from src.api.v1.workout.schemas.routine_schema import RoutineItem
-from src.api.v1.workout.schemas.workout_schema import UpdateWorkoutDuration
+from src.api.v1.workout.schemas.workout_schema import UpdateRoutineWorkoutDuration
 from src.api.v1.workout.services import init_user_uuid
 from src.core.commons.error_message_commons import MISSING_SENT_BASIC_INFO
 from src.core.exception.application_exceptions import NotFoundException
@@ -23,89 +21,70 @@ def get_workout_routine(current_user: CurrentUser, db: Session) -> List[RoutineI
         raise NotFoundException(MISSING_SENT_BASIC_INFO)
 
     routines: List[RoutineItem] = external_service.get_workout_routine(user_uuid)
-
-    routine_models: List[dict] = []
-    workout_models: List[dict] = []
-    for data in routines:
-        routine_id = str(uuid_pkg.uuid4())
-        data.id = routine_id
-        routine_models.append(
-            {
-                "uuid": routine_id,
-                "user_id": user_uuid,
-                "tenant_id": current_user.tenant.id,
-                "performances": data.performances,
-                "body_parts": data.bodyparts,
-                "thumbnail": data.thumbnail,
-                "duration": data.duration,
-                "equipments": data.equipments,
-            }
-        )
-
-        for workout in data.workouts:
-            workout_models.append(
-                {
-                    "uuid_wrs": workout.id,
-                    "user_id": user_uuid,
-                    "tenant_id": current_user.tenant.id,
-                    "routine_id": routine_id,
-                    "progress_duration": 0,
-                }
-            )
-
-            workout.medias = list(filter(lambda v: v.gender == current_user.gender, workout.medias)) if workout.medias else None
-
-    db.execute(insert(RoutineModel), routine_models)
-    db.execute(insert(WorkoutModel), workout_models)
-    db.commit()
+    for routine in routines:
+        routine.id = str(uuid_pkg.uuid4())
 
     return routines
 
 
-def update_routine_workout_duration(request: List[UpdateWorkoutDuration], current_user: CurrentUser, db: Session):
-    grouped = defaultdict(list)
-    for row in request:
-        grouped[row.routine_id].append(row)
+def update_routine_workout_duration(request: UpdateRoutineWorkoutDuration, current_user: CurrentUser, db: Session):
 
-    routine_ids = list(grouped.keys())
+    routine_model = db.execute(
+        select(RoutineModel).where(
+            RoutineModel.uuid == request.id,
+            RoutineModel.user_id == current_user.user_id,
+            RoutineModel.tenant_id == current_user.tenant.id,
+        )
+    ).scalar_one_or_none()
 
-    routines = (
+    if not routine_model:
+        routine_model = RoutineModel(
+            uuid=request.id,
+            user_id=current_user.user_id,
+            tenant_id=current_user.tenant.id,
+        )
+        db.add(routine_model)
+
+    routine_model.performances = request.performances
+    routine_model.body_parts = request.bodyparts
+    routine_model.thumbnail = request.thumbnail
+    routine_model.duration = request.duration
+    routine_model.equipments = request.equipments
+
+    workout_ids = [item.id for item in request.workouts]
+
+    workout_models = (
         db.execute(
-            select(RoutineModel).where(
-                RoutineModel.uuid.in_(routine_ids),
-                RoutineModel.user_id == current_user.user_id,
-                RoutineModel.tenant_id == current_user.tenant.id,
+            select(WorkoutModel).where(
+                WorkoutModel.user_id == current_user.user_id,
+                WorkoutModel.tenant_id == current_user.tenant.id,
+                WorkoutModel.routine_id == request.id,
+                WorkoutModel.uuid_wrs.in_(workout_ids),
             )
         )
         .scalars()
         .all()
     )
 
-    routine_map = {routine.uuid: routine for routine in routines}
+    workout_model_map = {item.uuid_wrs: item for item in workout_models}
+    new_records = []
 
-    for routine_id, items in grouped.items():
-        routine = routine_map.get(routine_id)
-        if routine and routine.updated_at is None:
-            routine.updated_at = datetime.datetime.now()
-
-        workout_ids = [item.workout_id for item in items]
-        duration_map = {item.workout_id: item.progress_duration for item in items}
-
-        workout_models = (
-            db.execute(
-                select(WorkoutModel).where(
-                    WorkoutModel.uuid_wrs.in_(workout_ids),
-                    WorkoutModel.user_id == current_user.user_id,
-                    WorkoutModel.tenant_id == current_user.tenant.id,
-                    WorkoutModel.routine_id == routine_id,
+    for item in request.workouts:
+        workout_model = workout_model_map.get(item.id)
+        if workout_model:
+            workout_model.progress_duration = item.progress_duration
+        else:
+            new_records.append(
+                WorkoutModel(
+                    uuid_wrs=item.id,
+                    user_id=current_user.user_id,
+                    tenant_id=current_user.tenant.id,
+                    routine_id=request.id,
+                    progress_duration=item.progress_duration,
                 )
             )
-            .scalars()
-            .all()
-        )
 
-        for workout in workout_models:
-            if workout.uuid_wrs in duration_map:
-                workout.progress_duration = duration_map[workout.uuid_wrs]
+    if new_records:
+        db.add_all(new_records)
 
     db.commit()

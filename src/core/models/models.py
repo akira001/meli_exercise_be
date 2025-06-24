@@ -119,7 +119,7 @@ class RoutineModel(Base):
     equipments: Mapped[list[str]] = mapped_column(StringListType(String), nullable=False)
     body_parts: Mapped[list[str]] = mapped_column(StringListType(String), nullable=False)
     created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now)
-    updated_at: Mapped[datetime.datetime] = mapped_column(DateTime, onupdate=datetime.datetime.now)
+    updated_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now, onupdate=datetime.datetime.now)
 
 
 class WorkoutModel(Base):
