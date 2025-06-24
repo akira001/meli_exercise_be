@@ -164,7 +164,7 @@ def routine_workout_stmt(user, start_date, end_date):
             & (WorkoutModel.routine_id == routines_sub.c.routine_uuid),
         )
         .where(routines_sub.c.routine_uuid.in_(select(valid_routine_sub.c.routine_uuid)))
-        .order_by(routines_sub.c.routine_updated_at.desc())
+        .order_by(routines_sub.c.routine_updated_at.desc(), WorkoutModel.created_at.asc())
     )
     return routine_with_workout_stmt
 
