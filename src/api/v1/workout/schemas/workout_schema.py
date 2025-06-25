@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Optional
+from typing import List, Optional
 
 from pydantic import BaseModel
 
@@ -32,7 +32,16 @@ class WorkoutDetail(BaseModel):
     updateAt: Optional[datetime] = None
 
 
-class UpdateWorkoutDuration(CamelCaseModel):
-    routine_id: str
-    workout_id: str
-    progress_duration: int
+class WorkoutItem(CamelCaseModel):
+    id: str
+    progress_duration: int = 0
+
+
+class UpdateRoutineWorkoutDuration(CamelCaseModel):
+    id: str
+    performances: Optional[List[str]] = None
+    bodyparts: Optional[List[str]] = None
+    thumbnail: Optional[str] = None
+    duration: Optional[int] = None
+    equipments: Optional[List[str]] = None
+    workouts: List[WorkoutItem]
