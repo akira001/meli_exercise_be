@@ -9,7 +9,10 @@ from src.api.v1.exercise.schemas.exercise_schemas import (
     BasicInformation,
     TreatmentBasicInfo,
 )
-from src.core.commons.error_message_commons import USER_NOT_FOUND
+from src.core.commons.error_message_commons import (
+    MISSING_SENT_BASIC_INFO,
+    USER_NOT_FOUND,
+)
 from src.core.enums.enums import Gender
 from src.core.exception.application_exceptions import NotFoundException
 from src.core.models.models import UserModel, UserTenantModel, UserTreatmentModel
@@ -75,6 +78,9 @@ def update_basic_information(
 
     if not user:
         raise NotFoundException(USER_NOT_FOUND)
+
+    if not user.user_id_recommendation:
+        raise NotFoundException(MISSING_SENT_BASIC_INFO)
 
     user.user_name = basic_info_request.name
 
@@ -167,7 +173,7 @@ def update_basic_information(
     ]
 
     basic_info = {
-        "userUuid": current_user.user_id,
+        "userUuid": user.user_id_recommendation,
         "gender": (Gender.MALE if basic_info_request.gender == Gender.MALE else Gender.FEMALE).value,
         "birthyear": basic_info_request.date_of_birth.year,
         "height": basic_info_request.height,
