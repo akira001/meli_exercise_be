@@ -51,5 +51,4 @@ class WorkoutOutcome(CamelCaseModel):
     workout_id: str
     activity_realm: str = "workout"
     start_at: datetime
-    end_at: datetime
     progress: int
