@@ -29,7 +29,7 @@ class TenantValidationMiddleware(BaseHTTPMiddleware):
                 except json.JSONDecodeError:
                     body = {}
 
-                is_mobile = body.get("is_mobile", False)
+                is_mobile = body.get("isMobile", body.get("is_mobile", False))
                 if is_mobile:
                     tenant_key = MELI
                 else:
