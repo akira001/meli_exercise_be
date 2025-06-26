@@ -45,3 +45,11 @@ class UpdateRoutineWorkoutDuration(CamelCaseModel):
     duration: Optional[int] = None
     equipments: Optional[List[str]] = None
     workouts: List[WorkoutItem]
+
+
+class WorkoutOutcome(CamelCaseModel):
+    workout_id: str
+    activity_realm: str = "workout"
+    start_at: datetime
+    end_at: datetime
+    progress: int

@@ -5,12 +5,13 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from src.api.auth.schemas.auth_schemas import CurrentUser
-from src.api.v1.workout.schemas.routine_schema import RoutineItem
+from src.api.v1.workout.schemas.routine_schema import FeedbackOutcome, RoutineItem
 from src.api.v1.workout.schemas.workout_schema import UpdateRoutineWorkoutDuration
-from src.api.v1.workout.services import init_user_uuid
+from src.api.v1.workout.services import format_datetime_utc, init_user_uuid
 from src.core.commons.error_message_commons import MISSING_SENT_BASIC_INFO
 from src.core.exception.application_exceptions import NotFoundException
 from src.core.models.models import RoutineModel, WorkoutModel
+from src.wrs.api import outcome as outcome_service
 from src.wrs.api import routine as external_service
 
 
@@ -88,3 +89,12 @@ def update_routine_workout_duration(request: UpdateRoutineWorkoutDuration, curre
         db.add_all(new_records)
 
     db.commit()
+
+
+def send_feedback(request: FeedbackOutcome, current_user: CurrentUser, db: Session):
+    feedback = {
+        "userUuid": current_user.user_uuid,
+        "beginAt": format_datetime_utc(request.start_at),
+        "detail": {"workoutDifficulty": request.difficulty_level.value},
+    }
+    outcome_service.send_feedback(feedback)

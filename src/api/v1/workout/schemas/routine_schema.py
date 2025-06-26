@@ -1,6 +1,10 @@
+from datetime import datetime
 from typing import List, Optional
 
 from pydantic import BaseModel
+
+from src.core.commons.camel_case_model import CamelCaseModel
+from src.core.enums.enums import DifficultyLevel
 
 
 class Coaching(BaseModel):
@@ -79,3 +83,8 @@ class RoutineItem(BaseModel):
     duration: Optional[int] = None
     equipments: Optional[List[str]] = None
     workouts: Optional[List[Workout]] = None
+
+
+class FeedbackOutcome(CamelCaseModel):
+    start_at: datetime
+    difficulty_level: DifficultyLevel
