@@ -32,6 +32,12 @@ class MediaType(Enum):
     MEDIA = "media"
 
 
+class DifficultyLevel(Enum):
+    EASY = "EASY"
+    NORMAL = "NORMAL"
+    HARD = "HARD"
+
+
 EXTENSION_MAP = {
     # Thumbnail
     ".jpg": MediaType.THUMBNAIL,
@@ -50,8 +56,6 @@ def get_media_type(url: str) -> MediaType:
     ext = Path(urlparse(url).path).suffix.lower()
     media_type = EXTENSION_MAP.get(ext)
     if media_type is None:
-        raise UnsupportedMediaTypeException(
-            UNSUPPORTED_MEDIA_TYPE.format(extension=ext)
-        )
+        raise UnsupportedMediaTypeException(UNSUPPORTED_MEDIA_TYPE.format(extension=ext))
 
     return media_type
