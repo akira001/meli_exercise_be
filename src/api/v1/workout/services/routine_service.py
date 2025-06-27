@@ -1,4 +1,5 @@
 import uuid as uuid_pkg
+from datetime import datetime, timezone
 from typing import List
 
 from sqlalchemy import select
@@ -94,7 +95,7 @@ def update_routine_workout_duration(request: UpdateRoutineWorkoutDuration, curre
 def send_feedback(request: FeedbackOutcome, current_user: CurrentUser, db: Session):
     feedback = {
         "userUuid": current_user.user_uuid,
-        "beginAt": format_datetime_utc(request.start_at),
+        "beginAt": format_datetime_utc(datetime.now(timezone.utc)),
         "detail": {"workoutDifficulty": request.difficulty_level.value},
     }
     outcome_service.send_feedback(feedback)
