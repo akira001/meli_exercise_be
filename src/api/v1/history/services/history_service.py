@@ -19,8 +19,6 @@ from src.api.v1.history.services import (
     routine_field_map,
     workout_field_map,
 )
-from src.core.commons.error_message_commons import MISSING_SENT_BASIC_INFO
-from src.core.exception.application_exceptions import NoDataException
 from src.core.models.models import RoutineModel, WorkoutModel
 
 
@@ -28,7 +26,10 @@ def get_history_workout(start_date: date, end_date: date, user: CurrentUser, db:
     user_uuid = init_user_uuid(user, db)
 
     if user_uuid is None:
-        raise NoDataException(MISSING_SENT_BASIC_INFO)
+        return MyHistory(
+            workouts=[],
+            routines=[],
+        )
 
     if end_date is None:
         end_date = start_date
@@ -68,9 +69,7 @@ def get_orphan_workout_history(orphan_workouts):
             id=item[workout_field_map[WorkoutModel.uuid_wrs]],
             progress_duration=item[workout_field_map[WorkoutModel.progress_duration]],
             updated_at=(
-                item[workout_field_map[WorkoutModel.updated_at]].date()
-                if item[workout_field_map[WorkoutModel.updated_at]]
-                else None
+                item[workout_field_map[WorkoutModel.updated_at]] if item[workout_field_map[WorkoutModel.updated_at]] else None
             ),
         )
         for item in orphan_workouts
@@ -91,9 +90,7 @@ def get_routine_workout_history(routine_workouts):
                 "id": row[workout_field_map[WorkoutModel.uuid_wrs]],
                 "progress_duration": row[workout_field_map[WorkoutModel.progress_duration]],
                 "updated_at": (
-                    row[workout_field_map[WorkoutModel.updated_at]].date()
-                    if row[workout_field_map[WorkoutModel.updated_at]]
-                    else None
+                    row[workout_field_map[WorkoutModel.updated_at]] if row[workout_field_map[WorkoutModel.updated_at]] else None
                 ),
             }
             for row in items
@@ -108,7 +105,7 @@ def get_routine_workout_history(routine_workouts):
             "thumbnail": routine_item[routine_field_map[RoutineModel.thumbnail]],
             "duration": routine_item[routine_field_map[RoutineModel.duration]],
             "updated_at": (
-                routine_item[routine_field_map[RoutineModel.updated_at]].date()
+                routine_item[routine_field_map[RoutineModel.updated_at]]
                 if routine_item[workout_field_map[WorkoutModel.updated_at]]
                 else None
             ),
@@ -164,7 +161,7 @@ def routine_workout_stmt(user, start_date, end_date):
             & (WorkoutModel.routine_id == routines_sub.c.routine_uuid),
         )
         .where(routines_sub.c.routine_uuid.in_(select(valid_routine_sub.c.routine_uuid)))
-        .order_by(routines_sub.c.routine_updated_at.desc(), WorkoutModel.created_at.asc())
+        .order_by(routines_sub.c.routine_created_at.asc(), WorkoutModel.created_at.asc())
     )
     return routine_with_workout_stmt
 
@@ -184,6 +181,6 @@ def orphan_workout_stmt(user, start_date, end_date):
             WorkoutModel.updated_at >= start_date,
             WorkoutModel.updated_at < end_date + timedelta(days=1),
         )
-        .order_by(WorkoutModel.updated_at.desc())
+        .order_by(WorkoutModel.created_at.asc())
     )
     return orphan_stmt

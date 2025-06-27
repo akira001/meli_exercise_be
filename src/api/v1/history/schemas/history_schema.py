@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import datetime
 from typing import List, Optional
 
 from src.core.commons.camel_case_model import CamelCaseModel
@@ -7,7 +7,7 @@ from src.core.commons.camel_case_model import CamelCaseModel
 class WorkoutHistory(CamelCaseModel):
     id: str
     progress_duration: int
-    updated_at: date
+    updated_at: datetime
 
 
 class RoutineHistory(CamelCaseModel):
@@ -17,7 +17,7 @@ class RoutineHistory(CamelCaseModel):
     equipments: Optional[List[str]] = None
     thumbnail: Optional[str] = None
     duration: Optional[int] = None
-    updated_at: Optional[date] = None
+    updated_at: Optional[datetime] = None
     workouts: Optional[List[WorkoutHistory]] = None
 
 
