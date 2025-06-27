@@ -13,6 +13,7 @@ ROUTINE_FIELDS = [
     (RoutineModel.body_parts, "routine_body_parts"),
     (RoutineModel.equipments, "routine_equipments"),
     (RoutineModel.performances, "routine_performances"),
+    (RoutineModel.created_at, "routine_created_at"),
 ]
 
 WORKOUT_FIELDS = [
