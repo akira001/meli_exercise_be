@@ -26,3 +26,5 @@ FAILED_GET_WORKOUT_BODY_PART_REGION_WRS = "Failed to get workout by body part re
 WORKOUT_NOT_FOUND = "Workout not found"
 UNSUPPORTED_MEDIA_TYPE = "Unsupported media extension: {extension}"
 CLOUDFRONT_REQUEST_FAILED = "CloudFront request failed"
+FAILED_SEND_WORKOUT_OUTCOME_WRS = "Failed to send information about workouts performed to WRS"
+FAILED_SEND_FEEDBACK_WRS = "Failed to send feedback to WRS"
