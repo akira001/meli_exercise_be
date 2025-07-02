@@ -29,3 +29,19 @@ class BasicInformation(CamelCaseModel):
     @field_validator("date_of_birth", mode="before")
     def validate_date(cls, value):
         return date_parser(value)
+
+
+class BasicInformationUpdate(CamelCaseModel):
+    name: Optional[str] = None
+    date_of_birth: Optional[date] = None
+    gender: Optional[Gender] = None
+    height: Optional[float] = None
+    weight: Optional[float] = None
+
+    treatments: Optional[List[TreatmentBasicInfo]] = None
+
+    @field_validator("date_of_birth", mode="before")
+    def validate_date(cls, value):
+        if value is None:
+            return None
+        return date_parser(value)

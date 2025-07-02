@@ -101,3 +101,8 @@ class BodyPartRegionDetail(CamelCaseModel):
 class UpdateWorkoutDuration(CamelCaseModel):
     workout_id: str
     progress_duration: int
+    performances: Optional[List[str]] = None
+    bodyparts: Optional[List[str]] = None
+    thumbnail: Optional[str] = None
+    duration: Optional[int] = None
+    equipments: Optional[List[str]] = None

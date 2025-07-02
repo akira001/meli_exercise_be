@@ -85,4 +85,6 @@ class RoutineItem(BaseModel):
 
 
 class FeedbackOutcome(CamelCaseModel):
+    routine_id: str
     difficulty_level: DifficultyLevel
+    reason: Optional[str] = None

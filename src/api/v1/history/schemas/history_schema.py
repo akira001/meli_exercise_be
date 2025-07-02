@@ -1,7 +1,20 @@
 from datetime import datetime
 from typing import List, Optional
 
+from pydantic import Field
+
 from src.core.commons.camel_case_model import CamelCaseModel
+
+
+class WorkoutBodyPartHistory(CamelCaseModel):
+    id: str
+    progress_duration: int
+    updated_at: datetime
+    thumbnail: str = ""
+    duration: int = 0
+    performances: List[str] = Field(default_factory=list)
+    body_parts: List[str] = Field(default_factory=list)
+    equipments: List[str] = Field(default_factory=list)
 
 
 class WorkoutHistory(CamelCaseModel):
@@ -12,15 +25,15 @@ class WorkoutHistory(CamelCaseModel):
 
 class RoutineHistory(CamelCaseModel):
     id: str
-    performances: Optional[List[str]] = None
-    body_parts: Optional[List[str]] = None
-    equipments: Optional[List[str]] = None
-    thumbnail: Optional[str] = None
-    duration: Optional[int] = None
     updated_at: Optional[datetime] = None
-    workouts: Optional[List[WorkoutHistory]] = None
+    thumbnail: str = ""
+    duration: int = 0
+    performances: List[str] = Field(default_factory=list)
+    body_parts: List[str] = Field(default_factory=list)
+    equipments: List[str] = Field(default_factory=list)
+    workouts: Optional[List[WorkoutHistory]] = Field(default_factory=list)
 
 
 class MyHistory(CamelCaseModel):
-    workouts: Optional[List[WorkoutHistory]] = None
-    routines: Optional[List[RoutineHistory]] = None
+    workouts: Optional[List[WorkoutBodyPartHistory]] = Field(default_factory=list)
+    routines: Optional[List[RoutineHistory]] = Field(default_factory=list)

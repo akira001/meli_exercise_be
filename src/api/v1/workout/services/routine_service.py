@@ -47,11 +47,11 @@ def update_routine_workout_duration(request: UpdateRoutineWorkoutDuration, curre
         )
         db.add(routine_model)
 
-    routine_model.performances = request.performances
-    routine_model.body_parts = request.bodyparts
-    routine_model.thumbnail = request.thumbnail
-    routine_model.duration = request.duration
-    routine_model.equipments = request.equipments
+    routine_model.performances = request.performances or routine_model.performances
+    routine_model.body_parts = request.bodyparts or routine_model.body_parts
+    routine_model.thumbnail = request.thumbnail or routine_model.thumbnail
+    routine_model.duration = request.duration or routine_model.duration
+    routine_model.equipments = request.equipments or routine_model.equipments
 
     workout_ids = [item.id for item in request.workouts]
 
@@ -93,6 +93,19 @@ def update_routine_workout_duration(request: UpdateRoutineWorkoutDuration, curre
 
 
 def send_feedback(request: FeedbackOutcome, current_user: CurrentUser, db: Session):
+    routine_model = db.execute(
+        select(RoutineModel).where(
+            RoutineModel.uuid == request.routine_id,
+            RoutineModel.user_id == current_user.user_id,
+            RoutineModel.tenant_id == current_user.tenant.id,
+        )
+    ).scalar_one_or_none()
+
+    if routine_model:
+        routine_model.feedback_difficulty_level = request.difficulty_level.value
+        routine_model.feedback_reason = request.reason or routine_model.feedback_reason
+        db.commit()
+
     feedback = {
         "userUuid": current_user.user_uuid,
         "beginAt": format_datetime_utc(datetime.now(timezone.utc)),

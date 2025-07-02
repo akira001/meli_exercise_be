@@ -20,6 +20,11 @@ WORKOUT_FIELDS = [
     (WorkoutModel.uuid_wrs, "workout_uuid_wrs"),
     (WorkoutModel.progress_duration, "progress_duration"),
     (WorkoutModel.updated_at, "workout_updated_at"),
+    (WorkoutModel.duration, "workout_duration"),
+    (WorkoutModel.thumbnail, "workout_thumbnail"),
+    (WorkoutModel.equipments, "workout_equipments"),
+    (WorkoutModel.body_parts, "workout_body_parts"),
+    (WorkoutModel.performances, "workout_performances"),
 ]
 
 routine_field_map = {model_field: label for model_field, label in ROUTINE_FIELDS}

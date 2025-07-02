@@ -38,28 +38,31 @@ def get_workout_by_body_part_region(region: str, current_user: CurrentUser, db: 
 
 
 def update_workout_duration(request: UpdateWorkoutDuration, current_user: CurrentUser, db: Session):
-    values = {
-        "tenant_id": current_user.tenant.id,
-        "user_id": current_user.user_id,
-        "uuid_wrs": request.workout_id,
-        "routine_id": None,
-        "progress_duration": request.progress_duration,
-    }
-
-    record = db.execute(
+    workout = db.execute(
         select(WorkoutModel).where(
-            WorkoutModel.uuid_wrs == values["uuid_wrs"],
-            WorkoutModel.routine_id == values["routine_id"],
-            WorkoutModel.user_id == values["user_id"],
-            WorkoutModel.tenant_id == values["tenant_id"],
+            WorkoutModel.uuid_wrs == request.workout_id,
+            WorkoutModel.routine_id.is_(None),
+            WorkoutModel.user_id == current_user.user_id,
+            WorkoutModel.tenant_id == current_user.tenant.id,
         )
     ).scalar_one_or_none()
 
-    if record:
-        record.progress_duration = values["progress_duration"]
-    else:
-        workout = WorkoutModel(**values)
+    if not workout:
+        workout = WorkoutModel(
+            uuid_wrs=request.workout_id,
+            user_id=current_user.user_id,
+            tenant_id=current_user.tenant.id,
+            routine_id=None,
+        )
         db.add(workout)
+
+    workout.progress_duration = request.progress_duration
+    workout.duration = request.duration or workout.duration
+    workout.thumbnail = request.thumbnail or workout.thumbnail
+    workout.equipments = request.equipments or workout.equipments
+    workout.body_parts = request.bodyparts or workout.body_parts
+    workout.performances = request.performances or workout.performances
+
     db.commit()
 
 

@@ -9,7 +9,7 @@ from src.api.auth.schemas.auth_schemas import CurrentUser
 from src.api.v1.history.schemas.history_schema import (
     MyHistory,
     RoutineHistory,
-    WorkoutHistory,
+    WorkoutBodyPartHistory,
 )
 from src.api.v1.history.services import (
     ROUTINE_FIELDS,
@@ -64,13 +64,18 @@ def get_history_workout(start_date: date, end_date: date, user: CurrentUser, db:
 
 
 def get_orphan_workout_history(orphan_workouts):
-    orphan_history: List[WorkoutHistory] = [
-        WorkoutHistory(
+    orphan_history: List[WorkoutBodyPartHistory] = [
+        WorkoutBodyPartHistory(
             id=item[workout_field_map[WorkoutModel.uuid_wrs]],
             progress_duration=item[workout_field_map[WorkoutModel.progress_duration]],
             updated_at=(
                 item[workout_field_map[WorkoutModel.updated_at]] if item[workout_field_map[WorkoutModel.updated_at]] else None
             ),
+            duration=item[workout_field_map[WorkoutModel.duration]] if item[workout_field_map[WorkoutModel.duration]] else 0,
+            thumbnail=item[workout_field_map[WorkoutModel.thumbnail]] or "",
+            equipments=item[workout_field_map[WorkoutModel.equipments]],
+            body_parts=item[workout_field_map[WorkoutModel.body_parts]],
+            performances=item[workout_field_map[WorkoutModel.performances]],
         )
         for item in orphan_workouts
     ]
@@ -102,8 +107,12 @@ def get_routine_workout_history(routine_workouts):
             "performances": routine_item[routine_field_map[RoutineModel.performances]],
             "body_parts": routine_item[routine_field_map[RoutineModel.body_parts]],
             "equipments": routine_item[routine_field_map[RoutineModel.equipments]],
-            "thumbnail": routine_item[routine_field_map[RoutineModel.thumbnail]],
-            "duration": routine_item[routine_field_map[RoutineModel.duration]],
+            "thumbnail": routine_item[routine_field_map[RoutineModel.thumbnail]] or "",
+            "duration": (
+                routine_item[routine_field_map[RoutineModel.duration]]
+                if routine_item[routine_field_map[RoutineModel.duration]]
+                else 0
+            ),
             "updated_at": (
                 routine_item[routine_field_map[RoutineModel.updated_at]]
                 if routine_item[workout_field_map[WorkoutModel.updated_at]]
