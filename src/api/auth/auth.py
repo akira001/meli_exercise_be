@@ -253,7 +253,7 @@ def get_user_tenant(user_id: str, tenant_id: str, db: Session) -> UserTenantMode
 
 def get_permissions_basic_info_user(role, db):
     permissions_stmt = select(PermissionModel).where(
-        PermissionModel.feature.in_([enums.Feature.WORKOUT.name, enums.Feature.BASIC_INFORMATION.name]),
+        PermissionModel.feature.in_([enums.Feature.WORKOUT.name, enums.Feature.BASIC_INFORMATION.name, enums.Feature.STEP.name]),
         PermissionModel.action.in_([enums.Action.CREATE.name, enums.Action.READ.name, enums.Action.UPDATE.name]),
         PermissionModel.role_id == role.id,
     )
