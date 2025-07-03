@@ -83,7 +83,7 @@ class RoleModel(Base):
 class PermissionModel(Base):
     __tablename__ = "permissions"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    id: Mapped[str] = mapped_column(String(50), primary_key=True, default=lambda: str(uuid_pkg.uuid4()))
     feature: Mapped[str] = mapped_column(String, nullable=False)
     action: Mapped[str] = mapped_column(String, nullable=False)
     role_id: Mapped[str] = mapped_column(String(50), ForeignKey("roles.id"), nullable=False)
@@ -100,7 +100,7 @@ class UserTenantPermissionModel(Base):
 
     user_id: Mapped[str] = mapped_column(String(50), nullable=False)
     tenant_id: Mapped[str] = mapped_column(String(50), nullable=False)
-    permission_id: Mapped[int] = mapped_column(Integer, ForeignKey("permissions.id"), nullable=False)
+    permission_id: Mapped[str] = mapped_column(String(50), ForeignKey("permissions.id"), nullable=False)
 
     permission: Mapped["PermissionModel"] = relationship(back_populates="user_tenant_permissions")
 
@@ -151,5 +151,18 @@ class UserTreatmentModel(Base):
     treatment_uuid: Mapped[str] = mapped_column(String(50))
     treatment_name: Mapped[str] = mapped_column(String(100), nullable=False)
     occurrence_date: Mapped[datetime.date] = mapped_column(Date)
+    created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now)
+    updated_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now, onupdate=datetime.datetime.now)
+
+
+class UserStepModel(Base):
+    __tablename__ = "user_steps"
+
+    uuid: Mapped[str] = mapped_column(String(50), primary_key=True, default=lambda: str(uuid_pkg.uuid4()))
+    user_id: Mapped[str] = mapped_column(String(50), nullable=False)
+    tenant_id: Mapped[str] = mapped_column(String(50), nullable=False)
+    step_count: Mapped[int] = mapped_column(Integer)
+    start_at: Mapped[datetime.datetime] = mapped_column(DateTime)
+    end_at: Mapped[datetime.datetime] = mapped_column(DateTime)
     created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now)
     updated_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now, onupdate=datetime.datetime.now)
