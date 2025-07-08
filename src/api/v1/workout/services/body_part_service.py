@@ -1,4 +1,4 @@
-from typing import List
+from typing import Callable, List
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -11,6 +11,7 @@ from src.api.v1.workout.schemas.body_part_schema import (
     BodyPartRegionItem,
     UpdateWorkoutDuration,
 )
+from src.api.v1.workout.services import list_to_json
 from src.core.models.models import WorkoutModel
 from src.wrs.api import bodypart as external_service
 
@@ -57,11 +58,18 @@ def update_workout_duration(request: UpdateWorkoutDuration, current_user: Curren
         db.add(workout)
 
     workout.progress_duration = request.progress_duration
-    workout.duration = request.duration or workout.duration
-    workout.thumbnail = request.thumbnail or workout.thumbnail
-    workout.equipments = request.equipments or workout.equipments
-    workout.body_parts = request.bodyparts or workout.body_parts
-    workout.performances = request.performances or workout.performances
+    workout.is_done = request.is_done
+
+    workout_upsert_data: dict[str, Callable[[WorkoutModel, UpdateWorkoutDuration], None]] = {
+        "performances": lambda model, req: setattr(model, "performances", list_to_json(req.performances)),
+        "bodyparts": lambda model, req: setattr(model, "body_parts", list_to_json(req.bodyparts)),
+        "equipments": lambda model, req: setattr(model, "equipments", list_to_json(req.equipments)),
+        "thumbnail": lambda model, req: setattr(model, "thumbnail", req.thumbnail),
+        "duration": lambda model, req: setattr(model, "duration", req.duration),
+    }
+
+    for key in request.model_fields_set & workout_upsert_data.keys():
+        workout_upsert_data[key](workout, request)
 
     db.commit()
 

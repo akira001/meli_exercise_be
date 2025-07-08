@@ -26,6 +26,7 @@ class Feature(Enum):
     BASIC_INFORMATION = "BASIC_INFORMATION"
     WORKOUT = "WORKOUT"
     STEP = "STEP"
+    SUMMARY = "SUMMARY"
 
 
 class MediaType(Enum):

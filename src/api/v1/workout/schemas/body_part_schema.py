@@ -2,7 +2,14 @@ from datetime import datetime
 from typing import List, Optional
 
 from src.api.v1.workout.schemas.equipment_schema import EquipmentItem
-from src.api.v1.workout.schemas.routine_schema import BodyPart, Media, Performance
+from src.api.v1.workout.schemas.routine_schema import (
+    BodyPart,
+    BodyPartWorkoutItem,
+    EquipmentWorkoutItem,
+    Media,
+    Performance,
+    PerformanceWorkoutItem,
+)
 from src.core.commons.camel_case_model import CamelCaseModel
 
 
@@ -101,8 +108,9 @@ class BodyPartRegionDetail(CamelCaseModel):
 class UpdateWorkoutDuration(CamelCaseModel):
     workout_id: str
     progress_duration: int
-    performances: Optional[List[str]] = None
-    bodyparts: Optional[List[str]] = None
+    is_done: bool
     thumbnail: Optional[str] = None
     duration: Optional[int] = None
-    equipments: Optional[List[str]] = None
+    performances: Optional[List[PerformanceWorkoutItem]] = None
+    bodyparts: Optional[List[BodyPartWorkoutItem]] = None
+    equipments: Optional[List[EquipmentWorkoutItem]] = None

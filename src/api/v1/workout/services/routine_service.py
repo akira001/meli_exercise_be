@@ -1,14 +1,21 @@
 import uuid as uuid_pkg
 from datetime import datetime, timezone
-from typing import List
+from typing import Callable, List
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from src.api.auth.schemas.auth_schemas import CurrentUser
-from src.api.v1.workout.schemas.routine_schema import FeedbackOutcome, RoutineItem
-from src.api.v1.workout.schemas.workout_schema import UpdateRoutineWorkoutDuration
-from src.api.v1.workout.services import format_datetime_utc, init_user_uuid
+from src.api.v1.workout.schemas.routine_schema import (
+    FeedbackOutcome,
+    RoutineItem,
+    UpdateRoutineWorkoutDuration,
+)
+from src.api.v1.workout.services import (
+    format_datetime_utc,
+    init_user_uuid,
+    list_to_json,
+)
 from src.core.commons.error_message_commons import MISSING_SENT_BASIC_INFO
 from src.core.exception.application_exceptions import NotFoundException
 from src.core.models.models import RoutineModel, WorkoutModel
@@ -47,11 +54,16 @@ def update_routine_workout_duration(request: UpdateRoutineWorkoutDuration, curre
         )
         db.add(routine_model)
 
-    routine_model.performances = request.performances or routine_model.performances
-    routine_model.body_parts = request.bodyparts or routine_model.body_parts
-    routine_model.thumbnail = request.thumbnail or routine_model.thumbnail
-    routine_model.duration = request.duration or routine_model.duration
-    routine_model.equipments = request.equipments or routine_model.equipments
+    routine_upsert_data: dict[str, Callable[[RoutineModel, UpdateRoutineWorkoutDuration], None]] = {
+        "performances": lambda model, req: setattr(model, "performances", req.performances),
+        "bodyparts": lambda model, req: setattr(model, "body_parts", req.bodyparts),
+        "equipments": lambda model, req: setattr(model, "equipments", req.equipments),
+        "thumbnail": lambda model, req: setattr(model, "thumbnail", req.thumbnail),
+        "duration": lambda model, req: setattr(model, "duration", req.duration),
+    }
+
+    for key in request.model_fields_set & routine_upsert_data.keys():
+        routine_upsert_data[key](routine_model, request)
 
     workout_ids = [item.id for item in request.workouts]
 
@@ -73,8 +85,19 @@ def update_routine_workout_duration(request: UpdateRoutineWorkoutDuration, curre
 
     for item in request.workouts:
         workout_model = workout_model_map.get(item.id)
+
         if workout_model:
             workout_model.progress_duration = item.progress_duration
+            workout_model.is_done = item.is_done
+
+            workout_upsert_data = {
+                "performances": lambda model, req: setattr(model, "performances", list_to_json(req.performances)),
+                "bodyparts": lambda model, req: setattr(model, "body_parts", list_to_json(req.bodyparts)),
+                "equipments": lambda model, req: setattr(model, "equipments", list_to_json(req.equipments)),
+            }
+            for key in item.model_fields_set & workout_upsert_data.keys():
+                workout_upsert_data[key](workout_model, item)
+
         else:
             new_records.append(
                 WorkoutModel(
@@ -83,6 +106,10 @@ def update_routine_workout_duration(request: UpdateRoutineWorkoutDuration, curre
                     tenant_id=current_user.tenant.id,
                     routine_id=request.id,
                     progress_duration=item.progress_duration,
+                    performances=list_to_json(item.performances),
+                    body_parts=list_to_json(item.bodyparts),
+                    equipments=list_to_json(item.equipments),
+                    is_done=item.is_done,
                 )
             )
 
@@ -112,3 +139,15 @@ def send_feedback(request: FeedbackOutcome, current_user: CurrentUser, db: Sessi
         "detail": {"workoutDifficulty": request.difficulty_level.value},
     }
     outcome_service.send_feedback(feedback)
+
+
+def get_workout_routine_more(current_user: CurrentUser, db: Session) -> RoutineItem:
+    user_uuid = init_user_uuid(current_user, db)
+
+    if user_uuid is None:
+        raise NotFoundException(MISSING_SENT_BASIC_INFO)
+
+    routine: RoutineItem = external_service.get_workout_routine_more(user_uuid)
+    routine.id = str(uuid_pkg.uuid4())
+
+    return routine

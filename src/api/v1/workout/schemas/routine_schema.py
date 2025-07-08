@@ -88,3 +88,37 @@ class FeedbackOutcome(CamelCaseModel):
     routine_id: str
     difficulty_level: DifficultyLevel
     reason: Optional[str] = None
+
+
+class PerformanceWorkoutItem(CamelCaseModel):
+    id: str
+    name: str
+
+
+class BodyPartWorkoutItem(CamelCaseModel):
+    id: str
+    name: str
+
+
+class EquipmentWorkoutItem(CamelCaseModel):
+    id: str
+    name: str
+
+
+class WorkoutItem(CamelCaseModel):
+    id: str
+    progress_duration: int = 0
+    is_done: bool
+    performances: Optional[List[PerformanceWorkoutItem]] = None
+    bodyparts: Optional[List[BodyPartWorkoutItem]] = None
+    equipments: Optional[List[EquipmentWorkoutItem]] = None
+
+
+class UpdateRoutineWorkoutDuration(CamelCaseModel):
+    id: str
+    performances: Optional[List[str]] = None
+    bodyparts: Optional[List[str]] = None
+    thumbnail: Optional[str] = None
+    duration: Optional[int] = None
+    equipments: Optional[List[str]] = None
+    workouts: List[WorkoutItem]

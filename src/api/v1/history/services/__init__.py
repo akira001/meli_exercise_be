@@ -1,3 +1,6 @@
+import json
+from json import JSONDecodeError
+
 from sqlalchemy.orm import Session
 
 from src.api.auth.schemas.auth_schemas import CurrentUser
@@ -42,3 +45,13 @@ def init_user_uuid(current_user: CurrentUser, db: Session) -> str | None:
 
 def map_row_to_dict(row, fields):
     return {label: getattr(row, label, None) for _, label in fields}
+
+
+def parse_json_list(raw, item_class):
+    try:
+        parsed = json.loads(raw)
+        if not isinstance(parsed, list):
+            parsed = [parsed]
+    except (JSONDecodeError, TypeError):
+        parsed = []
+    return [item_class(**item) for item in parsed if item.get("id") is not None and item.get("name") is not None]

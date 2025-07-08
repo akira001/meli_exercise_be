@@ -16,8 +16,14 @@ from src.api.v1.history.services import (
     WORKOUT_FIELDS,
     init_user_uuid,
     map_row_to_dict,
+    parse_json_list,
     routine_field_map,
     workout_field_map,
+)
+from src.api.v1.workout.schemas.routine_schema import (
+    BodyPartWorkoutItem,
+    EquipmentWorkoutItem,
+    PerformanceWorkoutItem,
 )
 from src.core.models.models import RoutineModel, WorkoutModel
 
@@ -64,21 +70,29 @@ def get_history_workout(start_date: date, end_date: date, user: CurrentUser, db:
 
 
 def get_orphan_workout_history(orphan_workouts):
-    orphan_history: List[WorkoutBodyPartHistory] = [
-        WorkoutBodyPartHistory(
-            id=item[workout_field_map[WorkoutModel.uuid_wrs]],
-            progress_duration=item[workout_field_map[WorkoutModel.progress_duration]],
-            updated_at=(
-                item[workout_field_map[WorkoutModel.updated_at]] if item[workout_field_map[WorkoutModel.updated_at]] else None
-            ),
-            duration=item[workout_field_map[WorkoutModel.duration]] if item[workout_field_map[WorkoutModel.duration]] else 0,
-            thumbnail=item[workout_field_map[WorkoutModel.thumbnail]] or "",
-            equipments=item[workout_field_map[WorkoutModel.equipments]],
-            body_parts=item[workout_field_map[WorkoutModel.body_parts]],
-            performances=item[workout_field_map[WorkoutModel.performances]],
+    orphan_history = []
+    for item in orphan_workouts:
+        performances = parse_json_list(item[workout_field_map[WorkoutModel.performances]], PerformanceWorkoutItem)
+
+        equipments = parse_json_list(item[workout_field_map[WorkoutModel.equipments]], EquipmentWorkoutItem)
+
+        body_parts = parse_json_list(item[workout_field_map[WorkoutModel.body_parts]], BodyPartWorkoutItem)
+
+        orphan_history.append(
+            WorkoutBodyPartHistory(
+                id=item[workout_field_map[WorkoutModel.uuid_wrs]],
+                progress_duration=item[workout_field_map[WorkoutModel.progress_duration]],
+                updated_at=(
+                    item[workout_field_map[WorkoutModel.updated_at]] if item[workout_field_map[WorkoutModel.updated_at]] else None
+                ),
+                duration=item[workout_field_map[WorkoutModel.duration]] if item[workout_field_map[WorkoutModel.duration]] else 0,
+                thumbnail=item[workout_field_map[WorkoutModel.thumbnail]] or "",
+                performances=[performance.name for performance in performances],
+                equipments=[equipment.name for equipment in equipments],
+                body_parts=[body_part.name for body_part in body_parts],
+            )
         )
-        for item in orphan_workouts
-    ]
+
     return orphan_history
 
 
@@ -139,7 +153,7 @@ def routine_workout_stmt(user, start_date, end_date):
         .subquery()
     )
 
-    # Check least one workout with duration > 0
+    # Check least one workout with progress_duration is not None
     valid_routine_sub = (
         select(
             WorkoutModel.routine_id.label(routine_field_map[RoutineModel.uuid]),
@@ -148,7 +162,6 @@ def routine_workout_stmt(user, start_date, end_date):
             WorkoutModel.user_id == user.user_id,
             WorkoutModel.tenant_id == user.tenant.id,
             WorkoutModel.progress_duration.is_not(None),
-            WorkoutModel.progress_duration > 0,
             WorkoutModel.updated_at >= start_date,
             WorkoutModel.updated_at < end_date + timedelta(days=1),
         )
@@ -186,7 +199,6 @@ def orphan_workout_stmt(user, start_date, end_date):
             WorkoutModel.tenant_id == user.tenant.id,
             WorkoutModel.routine_id.is_(None),
             WorkoutModel.progress_duration.is_not(None),
-            WorkoutModel.progress_duration > 0,
             WorkoutModel.updated_at >= start_date,
             WorkoutModel.updated_at < end_date + timedelta(days=1),
         )

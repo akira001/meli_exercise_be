@@ -1,0 +1,28 @@
+from datetime import date
+
+from fastapi import APIRouter, Depends, Query
+from sqlalchemy.orm import Session
+from starlette import status
+
+from src.api.v1.summary.services import summary_service
+from src.core.commons.response_commons import CommonResponse, Message
+from src.core.constants.path_constants import EXERCISE, RADAR_CHART, SUMMARY, V1
+from src.core.database import get_db
+from src.core.enums.enums import Action, Feature
+from src.deps.deps import require_permission
+
+router = APIRouter(prefix=EXERCISE + V1 + SUMMARY, tags=["summary"])
+
+
+@router.get(RADAR_CHART, response_model=CommonResponse)
+def get_radar_chart(
+    start_date: date = Query(None, alias="startDate"),
+    end_date: date = Query(None, alias="endDate"),
+    current_user=Depends(require_permission(Feature.SUMMARY.name, Action.READ.name)),
+    db: Session = Depends(get_db),
+):
+    return CommonResponse(
+        message=Message(code=status.HTTP_200_OK),
+        data=summary_service.get_radar_data(start_date, end_date, current_user, db),
+        success=True,
+    )

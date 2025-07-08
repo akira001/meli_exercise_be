@@ -137,9 +137,10 @@ class WorkoutModel(Base):
     progress_duration: Mapped[int] = mapped_column(Integer, nullable=False)
     thumbnail: Mapped[str] = mapped_column(String, nullable=True)
     duration: Mapped[int] = mapped_column(Integer, nullable=True)
-    performances: Mapped[list[str]] = mapped_column(StringListType(String), nullable=True)
-    body_parts: Mapped[list[str]] = mapped_column(StringListType(String), nullable=True)
-    equipments: Mapped[list[str]] = mapped_column(StringListType(String), nullable=True)
+    performances: Mapped[str] = mapped_column(Text, nullable=True)
+    body_parts: Mapped[str] = mapped_column(Text, nullable=True)
+    equipments: Mapped[str] = mapped_column(Text, nullable=True)
+    is_done: Mapped[bool] = mapped_column(Boolean, default=False)
 
 
 class UserTreatmentModel(Base):
