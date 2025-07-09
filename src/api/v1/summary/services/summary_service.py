@@ -36,8 +36,10 @@ def get_radar_data(start_date: date, end_date: date, user: CurrentUser, db: Sess
     for item in performances:
         flat_items.extend(parse_json_list(item, PerformanceWorkoutItem))
 
+    radars_data: List[RadarData] = []
     if not flat_items:
-        return []
+        radars_data.extend(RadarData(name=name, score=0, workout_count=0) for name in CORE_ATTRIBUTE_NAMES)
+        return radars_data
 
     id_counter = Counter()
     name_map: dict[str, str] = {}
@@ -47,7 +49,6 @@ def get_radar_data(start_date: date, end_date: date, user: CurrentUser, db: Sess
 
     max_count = max(id_counter.values())
 
-    radars_data: List[RadarData] = []
     for item_id, item_count in id_counter.items():
         score = int(item_count / max_count * 100) if max_count > 0 else 0
         radars_data.append(RadarData(name=name_map[item_id], score=score, workout_count=item_count))
