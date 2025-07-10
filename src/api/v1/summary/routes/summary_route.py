@@ -6,7 +6,13 @@ from starlette import status
 
 from src.api.v1.summary.services import summary_service
 from src.core.commons.response_commons import CommonResponse, Message
-from src.core.constants.path_constants import EXERCISE, RADAR_CHART, SUMMARY, V1
+from src.core.constants.path_constants import (
+    EXERCISE,
+    RADAR_CHART,
+    SUMMARY,
+    V1,
+    WORKOUT_TIME_CHART,
+)
 from src.core.database import get_db
 from src.core.enums.enums import Action, Feature
 from src.deps.deps import require_permission
@@ -24,5 +30,19 @@ def get_radar_chart(
     return CommonResponse(
         message=Message(code=status.HTTP_200_OK),
         data=summary_service.get_radar_data(start_date, end_date, current_user, db),
+        success=True,
+    )
+
+
+@router.get(WORKOUT_TIME_CHART, response_model=CommonResponse, response_model_exclude_none=True)
+def get_workout_time_chart(
+    start_date: date = Query(None, alias="startDate"),
+    end_date: date = Query(None, alias="endDate"),
+    current_user=Depends(require_permission(Feature.SUMMARY.name, Action.READ.name)),
+    db: Session = Depends(get_db),
+):
+    return CommonResponse(
+        message=Message(code=status.HTTP_200_OK),
+        data=summary_service.get_workout_time_chart(start_date, end_date, current_user, db),
         success=True,
     )

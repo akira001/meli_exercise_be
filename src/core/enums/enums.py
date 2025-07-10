@@ -40,6 +40,15 @@ class DifficultyLevel(Enum):
     HARD = "HARD"
 
 
+class BMIStatus(str, Enum):
+    NOT_ENTERED = "미입력"
+    UNDERWEIGHT = "저체중"
+    NORMAL = "정상"
+    OVERWEIGHT = "과체중"
+    OBESITY = "비만"
+    SEVERE_OBESITY = "고도비만"
+
+
 EXTENSION_MAP = {
     # Thumbnail
     ".jpg": MediaType.THUMBNAIL,

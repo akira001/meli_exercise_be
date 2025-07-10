@@ -1,16 +1,22 @@
 from collections import Counter
 from datetime import date, timedelta
-from typing import List
+from typing import List, Optional
 
-from sqlalchemy import select
+from sqlalchemy import Date, and_, case, cast, distinct, func, select
 from sqlalchemy.orm import Session
 
 from src.api.auth.schemas.auth_schemas import CurrentUser
 from src.api.v1.history.services import parse_json_list
-from src.api.v1.summary.schemas.summary_schema import RadarData
-from src.api.v1.summary.services import CORE_ATTRIBUTE_NAMES
+from src.api.v1.summary.schemas.summary_schema import RadarData, WorkoutTimeChartData
+from src.api.v1.summary.services import CORE_ATTRIBUTE_NAMES, get_bmi_status
 from src.api.v1.workout.schemas.routine_schema import PerformanceWorkoutItem
-from src.core.models.models import WorkoutModel
+from src.core.commons.error_message_commons import (
+    MISSING_SENT_BASIC_INFO,
+    USER_NOT_FOUND,
+)
+from src.core.enums.enums import BMIStatus
+from src.core.exception.application_exceptions import NotFoundException
+from src.core.models.models import UserTenantModel, UserTreatmentModel, WorkoutModel
 
 
 def get_radar_data(start_date: date, end_date: date, user: CurrentUser, db: Session) -> List[RadarData]:
@@ -58,3 +64,160 @@ def get_radar_data(start_date: date, end_date: date, user: CurrentUser, db: Sess
 
     radars_data.sort(key=lambda x: CORE_ATTRIBUTE_NAMES.index(x.name))
     return radars_data
+
+
+def get_workout_time_chart(start_date: date, end_date: date, user: CurrentUser, db: Session) -> WorkoutTimeChartData:
+    if user.user_uuid is None:
+        raise NotFoundException(MISSING_SENT_BASIC_INFO)
+
+    my_user_tenant_model = db.execute(
+        select(UserTenantModel).where(UserTenantModel.user_id == user.user_id, UserTenantModel.tenant_id == user.tenant.id)
+    ).scalar_one_or_none()
+
+    if not my_user_tenant_model:
+        raise NotFoundException(USER_NOT_FOUND)
+
+    # My Average
+    my_bmi_status = get_bmi_status(my_user_tenant_model.weight, my_user_tenant_model.height)
+    my_avg = average_workout_time(db, [user.user_id], user.tenant.id, start_date, end_date)
+
+    treatment_models = (
+        db.execute(
+            select(UserTreatmentModel).where(
+                UserTreatmentModel.tenant_id == user.tenant.id, UserTreatmentModel.treatment_uuid.is_not(None)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    treatment_user_ids = set([treatment.user_id for treatment in treatment_models])
+
+    user_models = (
+        db.execute(
+            select(UserTenantModel).where(
+                UserTenantModel.tenant_id == user.tenant.id,
+                UserTenantModel.user_id != user.user_id,
+                UserTenantModel.role_id == user.role.id,
+                UserTenantModel.height.is_not(None),
+                UserTenantModel.weight.is_not(None),
+            )
+        )
+        .scalars()
+        .all()
+    )
+
+    # Normal Group Average
+    normal_user_ids = []
+    for item in user_models:
+        if get_bmi_status(item.weight, item.height) == BMIStatus.NORMAL and item.user_id not in treatment_user_ids:
+            normal_user_ids.append(item.user_id)
+
+    normal_avg = average_workout_time(db, normal_user_ids, user.tenant.id, start_date, end_date)
+
+    # Rehab Group Average
+    rehab_avg: Optional[int] = None
+    my_treatments = list(filter(lambda treatment: treatment.user_id == user.user_id, treatment_models))
+
+    if my_treatments:
+        same_treatment_ids = get_same_treatment_ids(db, user, my_treatments)
+        user_tenant_same_treatment_models = (
+            db.execute(
+                select(UserTenantModel).where(
+                    UserTenantModel.tenant_id == user.tenant.id,
+                    UserTenantModel.user_id.in_(same_treatment_ids),
+                    UserTenantModel.height.is_not(None),
+                    UserTenantModel.weight.is_not(None),
+                )
+            )
+            .scalars()
+            .all()
+        )
+
+        rehab_user_ids = []
+        for item in user_tenant_same_treatment_models:
+            if get_bmi_status(item.weight, item.height) == my_bmi_status:
+                rehab_user_ids.append(item.user_id)
+
+        if rehab_user_ids:
+            rehab_avg = average_workout_time(db, rehab_user_ids, user.tenant.id, start_date, end_date)
+
+    return WorkoutTimeChartData(my_average=my_avg, normal_group_average=normal_avg, rehab_group_average=rehab_avg)
+
+
+def average_workout_time(db: Session, user_ids: List[str], tenant_id: str, start_date: date, end_date: date) -> int:
+    data = db.execute(
+        select(
+            WorkoutModel.user_id,
+            cast(WorkoutModel.updated_at, Date).label("day"),
+            func.sum(WorkoutModel.duration).label("total_duration"),
+        )
+        .where(
+            WorkoutModel.user_id.in_(user_ids),
+            WorkoutModel.tenant_id == tenant_id,
+            WorkoutModel.is_done.is_(True),
+            WorkoutModel.duration.is_not(None),
+            WorkoutModel.updated_at >= start_date,
+            WorkoutModel.updated_at < end_date + timedelta(days=1),
+        )
+        .group_by(WorkoutModel.user_id, cast(WorkoutModel.updated_at, Date))
+    ).all()
+
+    # initialize per-user buckets
+    user_days = {uid: [] for uid in user_ids}
+    for user_id, day, total_duration in data:
+        user_days[user_id].append(total_duration)
+
+    # compute per-user averages
+    user_averages = []
+    for uid in user_ids:
+        durations = user_days.get(uid, [])
+        if durations:
+            user_avg = sum(durations) / len(durations)
+            user_averages.append(user_avg)
+        else:
+            user_averages.append(0)
+
+    if not user_averages:
+        return 0
+
+    # group average of user averages
+    group_avg = sum(user_averages) / len(user_averages)
+    minutes = round(group_avg / (1000 * 60))
+    return int(minutes)
+
+
+def get_same_treatment_ids(db: Session, user, my_treatments):
+    my_treatment_uuids = [item.treatment_uuid for item in my_treatments]
+    len_uuids = len(my_treatment_uuids)
+    data = (
+        db.execute(
+            select(UserTreatmentModel.user_id)
+            .where(
+                UserTreatmentModel.tenant_id == user.tenant.id,
+                UserTreatmentModel.user_id != user.user_id,
+                UserTreatmentModel.treatment_uuid.in_(my_treatment_uuids),
+            )
+            .group_by(UserTreatmentModel.user_id)
+            .having(
+                and_(
+                    # Count of uuid matches number of my treatments
+                    func.count(distinct(UserTreatmentModel.treatment_uuid)) == len_uuids,
+                    # Ensure user has all my treatments
+                    func.count(
+                        distinct(
+                            case(
+                                (
+                                    UserTreatmentModel.treatment_uuid.in_(my_treatment_uuids),
+                                    UserTreatmentModel.treatment_uuid,
+                                )
+                            )
+                        )
+                    )
+                    == len_uuids,
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    return data
