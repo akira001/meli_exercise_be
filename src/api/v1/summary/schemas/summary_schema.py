@@ -22,3 +22,8 @@ class RecoveryChartData(CamelCaseModel):
     days_since_surgery: int
     protocol_duration_days: int
     recovery_rate: int
+
+
+class StepRecordChartData(CamelCaseModel):
+    hour: int
+    total_steps: int
