@@ -1,5 +1,5 @@
 from collections import Counter
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from typing import List, Optional
 
 from sqlalchemy import Date, and_, case, cast, distinct, func, select
@@ -10,6 +10,7 @@ from src.api.v1.history.services import parse_json_list
 from src.api.v1.summary.schemas.summary_schema import (
     RadarData,
     RecoveryChartData,
+    StepRecordChartData,
     WorkoutTimeChartData,
 )
 from src.api.v1.summary.services import (
@@ -24,7 +25,12 @@ from src.core.commons.error_message_commons import (
 )
 from src.core.enums.enums import BMIStatus
 from src.core.exception.application_exceptions import NotFoundException
-from src.core.models.models import UserTenantModel, UserTreatmentModel, WorkoutModel
+from src.core.models.models import (
+    UserStepModel,
+    UserTenantModel,
+    UserTreatmentModel,
+    WorkoutModel,
+)
 
 
 def get_radar_data(start_date: date, end_date: date, user: CurrentUser, db: Session) -> List[RadarData]:
@@ -281,3 +287,25 @@ def get_recovery_chart(user: CurrentUser, db: Session):
         protocol_duration_days=protocol_duration,
         recovery_rate=recovery_rate,
     )
+
+
+def get_step_record_chart(user: CurrentUser, db: Session) -> List[StepRecordChartData]:
+    current_date = datetime.now().date()
+    user_steps = db.execute(
+        select(
+            func.extract("hour", UserStepModel.start_at).label("hour"), func.sum(UserStepModel.step_count).label("total_steps")
+        )
+        .where(
+            UserStepModel.user_id == user.user_id,
+            UserStepModel.tenant_id == user.tenant.id,
+            UserStepModel.step_count.is_not(None),
+            UserStepModel.start_at >= current_date,
+            UserStepModel.start_at < current_date + timedelta(days=1),
+        )
+        .group_by(func.extract("hour", UserStepModel.start_at))
+        .order_by("hour")
+    ).all()
+
+    results = [StepRecordChartData(hour=hour, total_steps=total_steps) for hour, total_steps in user_steps]
+
+    return results
