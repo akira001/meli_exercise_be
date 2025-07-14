@@ -9,11 +9,19 @@ CORE_ATTRIBUTE_NAMES = [
 ]
 
 BMI_THRESHOLDS = {
-    35.0: BMIStatus.SEVERE_OBESITY,
+    30.0: BMIStatus.SEVERE_OBESITY,
     25.0: BMIStatus.OBESITY,
     23.0: BMIStatus.OVERWEIGHT,
     18.5: BMIStatus.NORMAL,
     float("-inf"): BMIStatus.UNDERWEIGHT,
+}
+
+
+TKRA_PROTOCOL = {
+    "treatment_id": "26d8ca91-6f48-4101-845e-ed9b1782a71b",
+    "name": "무릎 인공관절 치환술",
+    "name_en": "Total Knee Arthroplasty, TKA",
+    "duration_days": 144,
 }
 
 

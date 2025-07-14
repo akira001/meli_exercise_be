@@ -9,6 +9,7 @@ from src.core.commons.response_commons import CommonResponse, Message
 from src.core.constants.path_constants import (
     EXERCISE,
     RADAR_CHART,
+    RECOVERY_CHART,
     SUMMARY,
     V1,
     WORKOUT_TIME_CHART,
@@ -44,5 +45,17 @@ def get_workout_time_chart(
     return CommonResponse(
         message=Message(code=status.HTTP_200_OK),
         data=summary_service.get_workout_time_chart(start_date, end_date, current_user, db),
+        success=True,
+    )
+
+
+@router.get(RECOVERY_CHART, response_model=CommonResponse)
+def get_recovery_chart(
+    current_user=Depends(require_permission(Feature.SUMMARY.name, Action.READ.name)),
+    db: Session = Depends(get_db),
+):
+    return CommonResponse(
+        message=Message(code=status.HTTP_200_OK),
+        data=summary_service.get_recovery_chart(current_user, db),
         success=True,
     )

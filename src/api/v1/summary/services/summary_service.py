@@ -7,8 +7,16 @@ from sqlalchemy.orm import Session
 
 from src.api.auth.schemas.auth_schemas import CurrentUser
 from src.api.v1.history.services import parse_json_list
-from src.api.v1.summary.schemas.summary_schema import RadarData, WorkoutTimeChartData
-from src.api.v1.summary.services import CORE_ATTRIBUTE_NAMES, get_bmi_status
+from src.api.v1.summary.schemas.summary_schema import (
+    RadarData,
+    RecoveryChartData,
+    WorkoutTimeChartData,
+)
+from src.api.v1.summary.services import (
+    CORE_ATTRIBUTE_NAMES,
+    TKRA_PROTOCOL,
+    get_bmi_status,
+)
 from src.api.v1.workout.schemas.routine_schema import PerformanceWorkoutItem
 from src.core.commons.error_message_commons import (
     MISSING_SENT_BASIC_INFO,
@@ -221,3 +229,55 @@ def get_same_treatment_ids(db: Session, user, my_treatments):
         .all()
     )
     return data
+
+
+def get_recovery_chart(user: CurrentUser, db: Session):
+    treatment_model = db.execute(
+        select(UserTreatmentModel).where(
+            UserTreatmentModel.tenant_id == user.tenant.id,
+            UserTreatmentModel.user_id == user.user_id,
+            UserTreatmentModel.treatment_uuid == TKRA_PROTOCOL["treatment_id"],
+        )
+    ).scalar_one_or_none()
+
+    if not treatment_model:
+        return None
+
+    occurrence_date = treatment_model.occurrence_date
+    treatment_create_date = treatment_model.created_at.date()
+    days_since_surgery = max(0, (treatment_create_date - occurrence_date).days)
+    protocol_duration = TKRA_PROTOCOL["duration_days"]
+
+    if days_since_surgery > protocol_duration:
+        return RecoveryChartData(
+            surgery_name=treatment_model.treatment_name,
+            surgery_date=occurrence_date,
+            days_since_surgery=days_since_surgery,
+            protocol_duration_days=protocol_duration,
+            recovery_rate=100,
+        )
+
+    workout_days = (
+        db.execute(
+            select(func.count(func.distinct(func.date(WorkoutModel.updated_at)))).where(
+                WorkoutModel.user_id == user.user_id,
+                WorkoutModel.tenant_id == user.tenant.id,
+                WorkoutModel.is_done.is_(True),
+                WorkoutModel.updated_at >= treatment_create_date,
+            )
+        ).scalar()
+        or 0
+    )
+
+    recovery_rate_per_day = 100 / protocol_duration
+    recovery_workout_days = recovery_rate_per_day * workout_days if workout_days > 0 else 0
+    recovery_natural = recovery_rate_per_day * days_since_surgery
+    recovery_rate = min(100, round(recovery_workout_days + recovery_natural))
+
+    return RecoveryChartData(
+        surgery_name=treatment_model.treatment_name,
+        surgery_date=occurrence_date,
+        days_since_surgery=days_since_surgery,
+        protocol_duration_days=protocol_duration,
+        recovery_rate=recovery_rate,
+    )

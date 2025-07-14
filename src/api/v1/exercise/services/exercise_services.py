@@ -1,4 +1,4 @@
-from typing import List
+from typing import Callable, List
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
@@ -83,7 +83,8 @@ def update_basic_information(
     if not user.user_id_recommendation:
         raise NotFoundException(MISSING_SENT_BASIC_INFO)
 
-    user.user_name = basic_info_request.name or user.user_name
+    if "name" in basic_info_request.model_fields_set:
+        user.user_name = basic_info_request.name
 
     user_tenant = db.execute(
         select(UserTenantModel)
@@ -94,31 +95,111 @@ def update_basic_information(
     if not user_tenant:
         raise NotFoundException(USER_NOT_FOUND)
 
-    user_tenant.date_of_birth = basic_info_request.date_of_birth or user_tenant.date_of_birth
-    user_tenant.gender = basic_info_request.gender.value if basic_info_request.gender else user_tenant.gender
-    user_tenant.height = basic_info_request.height or user_tenant.height
-    user_tenant.weight = basic_info_request.weight or user_tenant.weight
+    user_tenant_upsert_data: dict[str, Callable[[UserTenantModel, BasicInformationUpdate], None]] = {
+        "date_of_birth": lambda model, req: setattr(model, "date_of_birth", req.date_of_birth),
+        "gender": lambda model, req: setattr(model, "gender", req.gender.value),
+        "height": lambda model, req: setattr(model, "height", req.height),
+        "weight": lambda model, req: setattr(model, "weight", req.weight),
+    }
 
-    db.query(UserTreatmentModel).filter(
-        UserTreatmentModel.user_id == user.id, UserTreatmentModel.tenant_id == user_tenant.tenant.id
-    ).delete(synchronize_session="fetch")
-
-    treatment_requests: List[TreatmentBasicInfo] = basic_info_request.treatments or []
+    for key in basic_info_request.model_fields_set & user_tenant_upsert_data.keys():
+        user_tenant_upsert_data[key](user_tenant, basic_info_request)
 
     new_models = []
-    for item in treatment_requests:
-        new_models.append(
-            UserTreatmentModel(
-                user_id=user.id,
-                tenant_id=user_tenant.tenant.id,
-                treatment_uuid=item.id,
-                treatment_name=item.name,
-                occurrence_date=item.occurrence_date,
+    if "treatments" in basic_info_request.model_fields_set:
+        if not basic_info_request.treatments:
+            db.query(UserTreatmentModel).filter(
+                UserTreatmentModel.user_id == user.id, UserTreatmentModel.tenant_id == user_tenant.tenant.id
+            ).delete(synchronize_session="fetch")
+        else:
+            treatment_models = (
+                db.execute(
+                    select(UserTreatmentModel).where(
+                        UserTreatmentModel.user_id == user.id, UserTreatmentModel.tenant_id == user_tenant.tenant.id
+                    )
+                )
+                .scalars()
+                .all()
             )
-        )
+
+            existing_treatments = {}
+            treatment_other = None
+
+            for item in treatment_models:
+                if item.treatment_uuid is None:
+                    treatment_other = item
+                else:
+                    existing_treatments[item.treatment_uuid] = item
+
+            request_treatment_ids = set()
+            has_other_treatment = False
+
+            for item in basic_info_request.treatments:
+                treatment_uuid = item.id
+
+                if treatment_uuid is None:
+                    has_other_treatment = True
+                else:
+                    request_treatment_ids.add(treatment_uuid)
+
+                existing_treatment = existing_treatments.get(treatment_uuid)
+
+                if existing_treatment:
+                    existing_treatment.treatment_name = item.name
+                    existing_treatment.occurrence_date = item.occurrence_date
+                else:
+                    if treatment_uuid is None and treatment_other:
+                        treatment_other.treatment_name = item.name
+                        treatment_other.occurrence_date = item.occurrence_date
+                    else:
+                        new_models.append(
+                            UserTreatmentModel(
+                                user_id=user.id,
+                                tenant_id=user_tenant.tenant.id,
+                                treatment_uuid=treatment_uuid,
+                                treatment_name=item.name,
+                                occurrence_date=item.occurrence_date,
+                            )
+                        )
+
+            uuids_to_delete = [uuid for uuid in existing_treatments.keys() if uuid not in request_treatment_ids]
+            if uuids_to_delete:
+                db.query(UserTreatmentModel).filter(
+                    UserTreatmentModel.user_id == user.id,
+                    UserTreatmentModel.tenant_id == user_tenant.tenant.id,
+                    UserTreatmentModel.treatment_uuid.in_(uuids_to_delete),
+                ).delete(synchronize_session="fetch")
+
+            if treatment_other and not has_other_treatment:
+                db.query(UserTreatmentModel).filter(
+                    UserTreatmentModel.user_id == user.id,
+                    UserTreatmentModel.tenant_id == user_tenant.tenant.id,
+                    UserTreatmentModel.treatment_uuid.is_(None),
+                ).delete(synchronize_session="fetch")
 
     if new_models:
         db.add_all(new_models)
+
+    treatment_requests = basic_info_request.treatments if basic_info_request.treatments else []
+    if "treatments" not in basic_info_request.model_fields_set:
+        treatment_models = (
+            db.execute(
+                select(UserTreatmentModel).where(
+                    UserTreatmentModel.user_id == user.id, UserTreatmentModel.tenant_id == user_tenant.tenant.id
+                )
+            )
+            .scalars()
+            .all()
+        )
+
+        for item in treatment_models:
+            treatment_requests.append(
+                TreatmentBasicInfo(
+                    id=item.treatment_uuid,
+                    name=item.treatment_name,
+                    occurrence_date=item.occurrence_date,
+                )
+            )
 
     treatments_wrs = [
         {
