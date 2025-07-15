@@ -33,4 +33,4 @@ EXPOSE 8000
 # COPY .env .env  # Uncomment if you have a .env file to include
 
 # Start the application
-CMD ["uvicorn", "src.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "src.main:main_app", "--host", "0.0.0.0", "--port", "8000"]

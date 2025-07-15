@@ -7,7 +7,13 @@ from src.core.exception.application_exceptions import UnsupportedMediaTypeExcept
 
 
 class Role(Enum):
-    USER = "USER"
+    SUPER_ADMIN = "SA"
+    GENERAL_CONTENT_MANAGER = "GCM"
+    GENERAL_SERVICE_MANAGER = "GSM"
+    SERVICE_SUPER_ADMIN = "SSA"
+    SERVICE_SUB_ADMIN = "SUB"
+    USER_PLAYER = "USER"
+    CHANEL_ADMIN = "CHA"
 
 
 class Action(Enum):

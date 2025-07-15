@@ -1,7 +1,7 @@
 import random
 import re
 from datetime import datetime, timedelta, timezone
-from typing import Tuple
+from typing import List, Tuple
 
 from jwt import ExpiredSignatureError, decode, encode
 from sqlalchemy import select
@@ -30,8 +30,10 @@ from src.core.commons.message_commons import (
 )
 from src.core.configs import settings
 from src.core.enums import enums
+from src.core.enums.enums import Role
 from src.core.exception.application_exceptions import (
     AccountDeactivatedException,
+    AuthenticationException,
     InvalidRefreshTokenException,
     NoDataException,
     NotFoundException,
@@ -57,7 +59,7 @@ otp_store = {}
 banned_numbers = set()
 
 
-def create_otp(phone: str, country_code: str, is_mobile: bool, api_key: str, db: Session):
+def create_otp(phone: str, country_code: str, is_mobile: bool, api_key: str, db: Session, roles: List[Role]):
     if not PHONE_PATTERN.match(phone):
         raise ValidationException(INVALID_PHONE_FORMAT)
 
@@ -66,6 +68,7 @@ def create_otp(phone: str, country_code: str, is_mobile: bool, api_key: str, db:
         raise NotFoundException(TENANT_NOT_FOUND)
 
     user = db.query(UserModel).filter(UserModel.phone == phone).first()
+
     otp = "1234"
     if not settings.IS_SANDBOX:
         otp = str(random.randint(1000, 9999))
@@ -74,7 +77,7 @@ def create_otp(phone: str, country_code: str, is_mobile: bool, api_key: str, db:
         if not is_mobile:
             raise NotFoundException(PHONE_NOT_FOUND)
 
-        role = db.query(RoleModel).filter(RoleModel.id == enums.Role.USER.name).first()
+        role = db.query(RoleModel).filter(RoleModel.id == enums.Role.USER_PLAYER.name).first()
         user = UserModel(phone=phone, otp=otp)
         db.add(user)
         db.flush()
@@ -92,6 +95,13 @@ def create_otp(phone: str, country_code: str, is_mobile: bool, api_key: str, db:
         db.commit()
         db.refresh(user)
     else:
+        user_tenant_role = (
+            db.query(UserTenantModel).filter(UserTenantModel.user_id == user.id, UserTenantModel.tenant_id == tenant.id).first()
+        )
+
+        if not user_tenant_role or user_tenant_role.role_id not in [e.value for e in roles]:
+            raise AuthenticationException()
+
         user.otp = otp
         db.commit()
 

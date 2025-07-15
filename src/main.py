@@ -1,6 +1,12 @@
 from fastapi import FastAPI
+from starlette.middleware import Middleware
 
-from src.api.auth.routes import auth_routes
+from src.api.auth.routes import (
+    agency_auth_routes,
+    auth_routes,
+    service_auth_routes,
+    user_auth_routes,
+)
 from src.api.v1.exercise.routes import exercise_routes
 from src.api.v1.history.routes import history_route
 from src.api.v1.step.routes import step_route
@@ -15,23 +21,59 @@ from src.api.v1.workout.routes import (
 )
 from src.core.constants.path_constants import API, MELI
 from src.core.exception.exception_handler import register_exception_handlers
-from src.core.middleware import TenantValidationMiddleware
+from src.core.middleware import (
+    AgencyValidationMiddleware,
+    ServiceValidationMiddleware,
+    UserValidationMiddleware,
+)
 
-app = FastAPI(docs_url="/api/docs", openapi_url="/api/docs/openapi.json")
+main_app = FastAPI(title="Main Gateway", docs_url=None, redoc_url=None, openapi_url=None)
+mobile_app = FastAPI(
+    docs_url="/api/docs", openapi_url="/api/docs/openapi.json", middleware=[Middleware(UserValidationMiddleware)]
+)
 
-app.add_middleware(TenantValidationMiddleware)
+agency_app = FastAPI(
+    docs_url="/api/docs", openapi_url="/api/docs/openapi.json", middleware=[Middleware(AgencyValidationMiddleware)]
+)
 
-register_exception_handlers(app)
+service_app = FastAPI(
+    docs_url="/api/docs", openapi_url="/api/docs/openapi.json", middleware=[Middleware(ServiceValidationMiddleware)]
+)
+#
+register_exception_handlers(agency_app)
+register_exception_handlers(service_app)
+register_exception_handlers(mobile_app)
 
-app.include_router(auth_routes.router, prefix=API + MELI)
-app.include_router(exercise_routes.router, prefix=API + MELI)
+MOBILE_ROUTES = [
+    auth_routes,
+    user_auth_routes,
+    exercise_routes,
+    history_route,
+    summary_route,
+    routine_route,
+    workout_route,
+    bodypart_route,
+    sign_cookies_route,
+    treatment_route,
+    equipment_route,
+    history_route,
+    step_route,
+]
 
-app.include_router(routine_route.router, prefix=API + MELI)
-app.include_router(workout_route.router, prefix=API + MELI)
-app.include_router(bodypart_route.router, prefix=API + MELI)
-app.include_router(sign_cookies_route.router, prefix=API + MELI)
-app.include_router(treatment_route.router, prefix=API + MELI)
-app.include_router(equipment_route.router, prefix=API + MELI)
-app.include_router(history_route.router, prefix=API + MELI)
-app.include_router(step_route.router, prefix=API + MELI)
-app.include_router(summary_route.router, prefix=API + MELI)
+AGENCY_ROUTES = [auth_routes, agency_auth_routes]
+
+SERVICE_ROUTES = [auth_routes, service_auth_routes]
+
+for route in MOBILE_ROUTES:
+    mobile_app.include_router(route.router, prefix=API + MELI)
+
+for route in AGENCY_ROUTES:
+    agency_app.include_router(route.router, prefix=API)
+
+for route in SERVICE_ROUTES:
+    service_app.include_router(route.router, prefix=API)
+
+
+main_app.mount("/agency", agency_app)
+main_app.mount("/service", service_app)
+main_app.mount("/", mobile_app)
