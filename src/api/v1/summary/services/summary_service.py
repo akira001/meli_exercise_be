@@ -306,8 +306,11 @@ def get_step_record_chart(user: CurrentUser, db: Session) -> List[StepRecordChar
         .order_by("hour")
     ).all()
 
+    steps_by_hour = {int(hour): total_steps for hour, total_steps in user_steps}
     results = [
-        StepRecordChartData(hour=datetime.combine(current_date, time(hour=int(hour))).isoformat() + "Z", total_steps=total_steps)
-        for hour, total_steps in user_steps
+        StepRecordChartData(
+            hour=datetime.combine(current_date, time(hour=hour)).isoformat() + "Z", total_steps=steps_by_hour.get(hour, 0)
+        )
+        for hour in range(24)
     ]
     return results
