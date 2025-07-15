@@ -25,5 +25,5 @@ class RecoveryChartData(CamelCaseModel):
 
 
 class StepRecordChartData(CamelCaseModel):
-    hour: int
+    hour: str
     total_steps: int

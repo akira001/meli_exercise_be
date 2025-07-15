@@ -1,5 +1,5 @@
 from collections import Counter
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta, timezone
 from typing import List, Optional
 
 from sqlalchemy import Date, and_, case, cast, distinct, func, select
@@ -290,7 +290,7 @@ def get_recovery_chart(user: CurrentUser, db: Session):
 
 
 def get_step_record_chart(user: CurrentUser, db: Session) -> List[StepRecordChartData]:
-    current_date = datetime.now().date()
+    current_date = datetime.now(timezone.utc).date()
     user_steps = db.execute(
         select(
             func.extract("hour", UserStepModel.start_at).label("hour"), func.sum(UserStepModel.step_count).label("total_steps")
@@ -306,6 +306,8 @@ def get_step_record_chart(user: CurrentUser, db: Session) -> List[StepRecordChar
         .order_by("hour")
     ).all()
 
-    results = [StepRecordChartData(hour=hour, total_steps=total_steps) for hour, total_steps in user_steps]
-
+    results = [
+        StepRecordChartData(hour=datetime.combine(current_date, time(hour=int(hour))).isoformat() + "Z", total_steps=total_steps)
+        for hour, total_steps in user_steps
+    ]
     return results
