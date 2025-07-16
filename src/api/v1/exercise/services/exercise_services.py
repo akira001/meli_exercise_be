@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from typing import Callable, List
 
 from sqlalchemy import select
@@ -14,9 +15,14 @@ from src.core.commons.error_message_commons import (
     MISSING_SENT_BASIC_INFO,
     USER_NOT_FOUND,
 )
-from src.core.enums.enums import Gender
+from src.core.enums.enums import Gender, HealthHistoryType
 from src.core.exception.application_exceptions import NotFoundException
-from src.core.models.models import UserModel, UserTenantModel, UserTreatmentModel
+from src.core.models.models import (
+    HealthHistoryModel,
+    UserModel,
+    UserTenantModel,
+    UserTreatmentModel,
+)
 from src.wrs.api import user_client
 from src.wrs.schemas.user_schemas import UserBasicInfoWRS
 
@@ -66,6 +72,8 @@ def save_basic_information(
     if client_user:
         user.user_id_recommendation = client_user.userUuid
         db.add(user)
+
+    create_bmi_history(current_user, basic_info_request.height, basic_info_request.weight, db)
     db.commit()
 
 
@@ -104,6 +112,9 @@ def update_basic_information(
 
     for key in basic_info_request.model_fields_set & user_tenant_upsert_data.keys():
         user_tenant_upsert_data[key](user_tenant, basic_info_request)
+
+    if "height" in basic_info_request.model_fields_set or "weight" in basic_info_request.model_fields_set:
+        create_bmi_history(current_user, user_tenant.height, user_tenant.weight, db)
 
     new_models = []
     if "treatments" in basic_info_request.model_fields_set:
@@ -267,3 +278,19 @@ def get_basic_information(api_key: str, current_user: CurrentUser, db: Session) 
         weight=user_tenant.weight,
         treatments=treatments,
     )
+
+
+def create_bmi_history(current_user: CurrentUser, height: float, weight: float, db: Session):
+    current_time = datetime.now(timezone.utc)
+    new_record = HealthHistoryModel(
+        user_id=current_user.user_id,
+        tenant_id=current_user.tenant.id,
+        metric_primary=height,
+        metric_secondary=weight,
+        type=HealthHistoryType.BMI,
+        month=current_time.strftime("%Y-%m"),
+        created_at=current_time,
+        updated_at=current_time,
+    )
+    db.add(new_record)
+    db.commit()

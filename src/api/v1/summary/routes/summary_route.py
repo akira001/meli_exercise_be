@@ -7,6 +7,7 @@ from starlette import status
 from src.api.v1.summary.services import summary_service
 from src.core.commons.response_commons import CommonResponse, Message
 from src.core.constants.path_constants import (
+    BMI_CHART,
     EXERCISE,
     RADAR_CHART,
     RECOVERY_CHART,
@@ -70,5 +71,17 @@ def get_step_record_chart(
     return CommonResponse(
         message=Message(code=status.HTTP_200_OK),
         data=summary_service.get_step_record_chart(current_user, db),
+        success=True,
+    )
+
+
+@router.get(BMI_CHART, response_model=CommonResponse)
+def get_bmi_chart(
+    current_user=Depends(require_permission(Feature.SUMMARY.name, Action.READ.name)),
+    db: Session = Depends(get_db),
+):
+    return CommonResponse(
+        message=Message(code=status.HTTP_200_OK),
+        data=summary_service.get_bmi_chart(current_user, db),
         success=True,
     )

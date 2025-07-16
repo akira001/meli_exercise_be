@@ -49,6 +49,12 @@ class BMIStatus(str, Enum):
     SEVERE_OBESITY = "고도비만"
 
 
+class HealthHistoryType(str, Enum):
+    BMI = "BMI"
+    BLOOD_SUGAR = "BLOOD_SUGAR"
+    BLOOD_PRESSURE = "BLOOD_PRESSURE"
+
+
 EXTENSION_MAP = {
     # Thumbnail
     ".jpg": MediaType.THUMBNAIL,
