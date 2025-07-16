@@ -1,5 +1,5 @@
 from datetime import date
-from typing import Optional
+from typing import List, Optional
 
 from src.core.commons.camel_case_model import CamelCaseModel
 
@@ -27,3 +27,17 @@ class RecoveryChartData(CamelCaseModel):
 class StepRecordChartData(CamelCaseModel):
     hour: str
     total_steps: int
+
+
+class BMIMonthly(CamelCaseModel):
+    month: str
+    height: float
+    weight: float
+
+
+class BMIChartData(CamelCaseModel):
+    current_bmi: Optional[float] = None
+    current_height: Optional[float] = None
+    current_weight: Optional[float] = None
+    bmi_category: str
+    chart_data: List[BMIMonthly]
