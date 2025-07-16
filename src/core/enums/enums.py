@@ -7,13 +7,15 @@ from src.core.exception.application_exceptions import UnsupportedMediaTypeExcept
 
 
 class Role(Enum):
-    SUPER_ADMIN = "SA"
-    GENERAL_CONTENT_MANAGER = "GCM"
-    GENERAL_SERVICE_MANAGER = "GSM"
-    SERVICE_SUPER_ADMIN = "SSA"
-    SERVICE_SUB_ADMIN = "SUB"
-    USER_PLAYER = "USER"
-    CHANEL_ADMIN = "CHA"
+    SUPER_ADMIN = ("SA", "Super Admin")
+    GENERAL_CONTENT_MANAGER = ("GCM", "General Content Manager")
+    GENERAL_SERVICE_MANAGER = ("GSM", "General Service Manager")
+    API_AGENT = ("AA", "API Agent")
+    SERVICE_SUPER_ADMIN = ("SSA", "Service Super Admin")
+    SERVICE_SUB_ADMIN = ("SUB", "Service Sub Admin")
+    USER_PLAYER = ("USER", "User / Player")
+    USER_SUBSCRIBER = ("SRB", "User/ Subscriber")
+    CHANEL_ADMIN = ("CHA", "Channel Admin")
 
 
 class Action(Enum):
@@ -33,6 +35,7 @@ class Feature(Enum):
     WORKOUT = "WORKOUT"
     STEP = "STEP"
     SUMMARY = "SUMMARY"
+    ACCOUNT_SETTING = "ACCOUNT_SETTING"
 
 
 class MediaType(Enum):

@@ -18,6 +18,7 @@ def request_otp_agency(otp_request: OtpRequest, request: Request, db: Session = 
         otp_request.phone_number,
         otp_request.country_code,
         False,
+        False,
         request.state.api_key,
         db,
         [Role.SUPER_ADMIN, Role.GENERAL_CONTENT_MANAGER, Role.GENERAL_SERVICE_MANAGER],

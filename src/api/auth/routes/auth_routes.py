@@ -16,7 +16,7 @@ router = APIRouter(prefix=AUTH + V1, tags=["auth"])
 
 @router.post(VERIFY_OTP, response_model=CommonResponse)
 def verify_otp_and_login(otp_verify: OtpVerify, request: Request, db: Session = Depends(get_db)):
-    token_response = auth.verify_otp_and_login(otp_verify.phone_number, otp_verify.otp, request.state.api_key, db)
+    token_response = auth.verify_otp_and_login(otp_verify.phone_number, otp_verify.otp, request.state.api_key, False, db)
     return CommonResponse(
         message=Message(description=OTP_VERIFIED_SUCCESSFULLY, code=status.HTTP_200_OK), data=token_response, success=True
     )
@@ -24,7 +24,7 @@ def verify_otp_and_login(otp_verify: OtpVerify, request: Request, db: Session = 
 
 @router.post(REFRESH, response_model=CommonResponse)
 def refresh_token(refresh_request: RefreshRequest, request: Request, db: Session = Depends(get_db)):
-    token_response = auth.refresh_token(refresh_request.refresh_token, request.state.api_key, db)
+    token_response = auth.refresh_token(refresh_request.refresh_token, request.state.api_key, False, db)
     return CommonResponse(
         message=Message(description=TOKEN_REFRESHED_SUCCESSFULLY, code=status.HTTP_200_OK), data=token_response, success=True
     )

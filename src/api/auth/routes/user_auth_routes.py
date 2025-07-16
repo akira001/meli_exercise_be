@@ -15,6 +15,6 @@ router = APIRouter(prefix=AUTH + V1, tags=["auth"])
 @router.post(REQUEST_OTP)
 def request_otp(otp_request: OtpRequest, request: Request, db: Session = Depends(get_db)):
     auth.create_otp(
-        otp_request.phone_number, otp_request.country_code, otp_request.is_mobile, request.state.api_key, db, [Role.USER_PLAYER]
+        otp_request.phone_number, otp_request.country_code, otp_request.is_mobile, False, request.state.api_key, db, [Role.USER_PLAYER]
     )
     return CommonResponse(message=Message(description=OTP_SENT_SUCCESSFULLY, code=status.HTTP_200_OK), data=None, success=True)

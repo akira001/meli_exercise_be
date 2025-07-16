@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 from typing import List, Tuple
 
 from jwt import ExpiredSignatureError, decode, encode
-from sqlalchemy import select
+from sqlalchemy import select, exists
 from sqlalchemy.orm import Session, joinedload
 
 from src.api.auth.schemas.auth_schemas import (
@@ -59,7 +59,7 @@ otp_store = {}
 banned_numbers = set()
 
 
-def create_otp(phone: str, country_code: str, is_mobile: bool, api_key: str, db: Session, roles: List[Role]):
+def create_otp(phone: str, country_code: str, is_mobile: bool, extra_check: bool, api_key: str, db: Session, roles: List[Role]):
     if not PHONE_PATTERN.match(phone):
         raise ValidationException(INVALID_PHONE_FORMAT)
 
@@ -95,11 +95,20 @@ def create_otp(phone: str, country_code: str, is_mobile: bool, api_key: str, db:
         db.commit()
         db.refresh(user)
     else:
+
         user_tenant_role = (
             db.query(UserTenantModel).filter(UserTenantModel.user_id == user.id, UserTenantModel.tenant_id == tenant.id).first()
         )
 
-        if not user_tenant_role or user_tenant_role.role_id not in [e.value for e in roles]:
+        if not user_tenant_role and extra_check:
+            tenant_id = db.scalars(select(TenantModel.id).where(TenantModel.parent_id == api_key)).first()
+
+            user_tenant_role = (
+                db.query(UserTenantModel).filter(UserTenantModel.user_id == user.id,
+                                                 UserTenantModel.tenant_id == tenant_id).first()
+            )
+
+        if not user_tenant_role or user_tenant_role.role_id not in [e.value[0] for e in roles]:
             raise AuthenticationException()
 
         user.otp = otp
@@ -113,7 +122,7 @@ def create_otp(phone: str, country_code: str, is_mobile: bool, api_key: str, db:
         wrs_auth.sent_otp(phone, country_code, otp)
 
 
-def verify_otp_and_login(phone: str, otp: str, api_key: str, db: Session):
+def verify_otp_and_login(phone: str, otp: str, api_key: str, extra_check: bool, db: Session):
     if phone in banned_numbers:
         raise AccountDeactivatedException(ACCOUNT_DEACTIVATED.format(ATTEMPT=MAX_ATTEMPTS))
 
@@ -145,13 +154,15 @@ def verify_otp_and_login(phone: str, otp: str, api_key: str, db: Session):
         # banned_numbers.add(phone)
         raise AccountDeactivatedException(ACCOUNT_DEACTIVATED.format(ATTEMPT=MAX_ATTEMPTS))
 
+    user.last_login = datetime.now(timezone.utc)
+
     otp_attempts.pop(phone, None)
     banned_numbers.discard(phone)
     otp_store.pop(phone, None)
 
-    user_tenant = get_user_tenant(user.id, api_key, db)
+    user_tenant = get_user_tenant(user.id, tenant.id, extra_check, db)
 
-    access_token, refresh_token_data = create_token(user, tenant, user_tenant.role, user_tenant)
+    access_token, refresh_token_data = create_token(user, user_tenant.role, user_tenant)
 
     return TokenResponse(
         access_token=access_token,
@@ -160,9 +171,11 @@ def verify_otp_and_login(phone: str, otp: str, api_key: str, db: Session):
     )
 
 
-def create_token(user: UserModel, tenant: TenantModel, role: RoleModel, user_tenant: UserTenantModel) -> Tuple[str, str]:
+def create_token(user: UserModel, role: RoleModel, user_tenant: UserTenantModel) -> Tuple[str, str]:
     access_exp = datetime.now(timezone.utc) + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
     refresh_exp = datetime.now(timezone.utc) + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAY)
+
+    tenant = user_tenant.tenant
 
     user_payload = get_user_payload(user, tenant, role, user_tenant)
 
@@ -187,7 +200,7 @@ def create_token(user: UserModel, tenant: TenantModel, role: RoleModel, user_ten
     return access_token, refresh_token_data
 
 
-def refresh_token(refresh_token_data: str, api_key: str, db: Session):
+def refresh_token(refresh_token_data: str, api_key: str, extra_check: bool, db: Session):
     try:
         decoded = decode(refresh_token_data, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
 
@@ -198,7 +211,7 @@ def refresh_token(refresh_token_data: str, api_key: str, db: Session):
 
         new_refresh_exp = datetime.now(timezone.utc) + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAY)
 
-        user_tenant = get_user_tenant(decoded.get("userId"), api_key, db)
+        user_tenant = get_user_tenant(decoded.get("userId"), api_key, extra_check, db)
 
         if not user_tenant:
             raise NotFoundException(USER_NOT_FOUND)
@@ -248,13 +261,22 @@ def get_user_payload(user: UserModel, tenant: TenantModel, role: RoleModel, user
     )
 
 
-def get_user_tenant(user_id: str, tenant_id: str, db: Session) -> UserTenantModel:
+def get_user_tenant(user_id: str, tenant_id: str, extra_check: bool, db: Session) -> UserTenantModel:
     user_tenant: UserTenantModel | None = (
         db.query(UserTenantModel)
         .options(joinedload(UserTenantModel.user), joinedload(UserTenantModel.tenant))
         .filter(UserTenantModel.tenant_id == tenant_id, UserTenantModel.user_id == user_id)
         .first()
     )
+
+    if not user_tenant and extra_check:
+        tenant_id = db.scalars(select(TenantModel.id).where(TenantModel.parent_id == tenant_id)).first()
+
+        user_tenant = (
+            db.query(UserTenantModel).filter(UserTenantModel.user_id == user_id,
+                                             UserTenantModel.tenant_id == tenant_id).first()
+        )
+
     if not user_tenant:
         raise NotFoundException(USER_NOT_FOUND)
 
