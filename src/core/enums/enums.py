@@ -55,6 +55,20 @@ class HealthHistoryType(str, Enum):
     BLOOD_PRESSURE = "BLOOD_PRESSURE"
 
 
+class BloodSugarStatus(str, Enum):
+    NOT_ENTERED = "미입력"
+    HYPOGLYCEMIA = "저혈당"
+    NORMAL = "정상"
+    CAUTION = "주의"
+    DIABETES_RISK = "당뇨위험"
+    DIABETES = "당뇨병"
+
+
+class BloodSugarType(str, Enum):
+    AFTER_MEAL = "AFTER_MEAL"
+    FASTING = "FASTING"
+
+
 EXTENSION_MAP = {
     # Thumbnail
     ".jpg": MediaType.THUMBNAIL,

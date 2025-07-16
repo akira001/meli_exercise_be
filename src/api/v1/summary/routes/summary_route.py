@@ -4,15 +4,18 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 from starlette import status
 
+from src.api.v1.summary.schemas.summary_schema import BloodSugarItem
 from src.api.v1.summary.services import summary_service
 from src.core.commons.response_commons import CommonResponse, Message
 from src.core.constants.path_constants import (
+    BLOOD_SUGAR_CHART,
     BMI_CHART,
     EXERCISE,
     RADAR_CHART,
     RECOVERY_CHART,
     STEP_RECORD_CHART,
     SUMMARY,
+    UPDATE_BLOOD_SUGAR,
     V1,
     WORKOUT_TIME_CHART,
 )
@@ -83,5 +86,31 @@ def get_bmi_chart(
     return CommonResponse(
         message=Message(code=status.HTTP_200_OK),
         data=summary_service.get_bmi_chart(current_user, db),
+        success=True,
+    )
+
+
+@router.post(UPDATE_BLOOD_SUGAR, response_model=CommonResponse)
+def update_blood_sugar(
+    request: BloodSugarItem,
+    current_user=Depends(require_permission(Feature.SUMMARY.name, Action.READ.name)),
+    db: Session = Depends(get_db),
+):
+    summary_service.update_blood_sugar(request, current_user, db)
+    return CommonResponse(
+        message=Message(code=status.HTTP_200_OK),
+        data=None,
+        success=True,
+    )
+
+
+@router.get(BLOOD_SUGAR_CHART, response_model=CommonResponse)
+def get_blood_sugar_chart(
+    current_user=Depends(require_permission(Feature.SUMMARY.name, Action.READ.name)),
+    db: Session = Depends(get_db),
+):
+    return CommonResponse(
+        message=Message(code=status.HTTP_200_OK),
+        data=summary_service.get_blood_sugar_chart(current_user, db),
         success=True,
     )

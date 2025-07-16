@@ -41,3 +41,22 @@ class BMIChartData(CamelCaseModel):
     current_weight: Optional[float] = None
     bmi_category: str
     chart_data: List[BMIMonthly]
+
+
+class BloodSugarItem(CamelCaseModel):
+    after_meal: Optional[int] = None
+    fasting: Optional[int] = None
+
+
+class BloodSugarMonthly(CamelCaseModel):
+    month: str
+    after_meal: int
+    fasting: int
+
+
+class BloodSugarChartData(CamelCaseModel):
+    current_blood_sugar: Optional[int] = None
+    current_after_meal: Optional[int] = None
+    current_fasting: Optional[int] = None
+    blood_sugar_category: str
+    chart_data: List[BloodSugarMonthly]

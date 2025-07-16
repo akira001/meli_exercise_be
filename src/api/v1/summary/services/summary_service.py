@@ -8,6 +8,9 @@ from sqlalchemy.orm import Session
 from src.api.auth.schemas.auth_schemas import CurrentUser
 from src.api.v1.history.services import parse_json_list
 from src.api.v1.summary.schemas.summary_schema import (
+    BloodSugarChartData,
+    BloodSugarItem,
+    BloodSugarMonthly,
     BMIChartData,
     BMIMonthly,
     RadarData,
@@ -20,14 +23,21 @@ from src.api.v1.summary.services import (
     TKRA_PROTOCOL,
     calculate_bmi,
     generate_12_months,
+    get_blood_sugar_status,
     get_bmi_status,
 )
 from src.api.v1.workout.schemas.routine_schema import PerformanceWorkoutItem
 from src.core.commons.error_message_commons import (
+    AT_LEAST_ONE_BLOOD_SUGAR_MEASUREMENT_REQUIRED,
     MISSING_SENT_BASIC_INFO,
     USER_NOT_FOUND,
 )
-from src.core.enums.enums import BMIStatus, HealthHistoryType
+from src.core.enums.enums import (
+    BloodSugarStatus,
+    BloodSugarType,
+    BMIStatus,
+    HealthHistoryType,
+)
 from src.core.exception.application_exceptions import NotFoundException
 from src.core.models.models import (
     HealthHistoryModel,
@@ -418,3 +428,81 @@ def get_health_history_by_months(
             health_history_models.append(january_replacement)
 
     return health_history_models
+
+
+def update_blood_sugar(request: BloodSugarItem, user: CurrentUser, db: Session):
+    if not request.after_meal and not request.fasting:
+        raise NotFoundException(AT_LEAST_ONE_BLOOD_SUGAR_MEASUREMENT_REQUIRED)
+
+    current_time = datetime.now(timezone.utc)
+    new_record = HealthHistoryModel(
+        user_id=user.user_id,
+        tenant_id=user.tenant.id,
+        metric_primary=request.after_meal,
+        metric_secondary=request.fasting,
+        type=HealthHistoryType.BLOOD_SUGAR,
+        month=current_time.strftime("%Y-%m"),
+        created_at=current_time,
+        updated_at=current_time,
+    )
+    db.add(new_record)
+    db.commit()
+
+
+def get_blood_sugar_chart(user: CurrentUser, db: Session) -> BloodSugarChartData:
+    current_data = get_current_health_history(db, user.user_id, user.tenant.id, HealthHistoryType.BLOOD_SUGAR)
+    current_blood_sugar = None
+    current_after_meal = None
+    current_fasting = None
+    blood_sugar_category = BloodSugarStatus.NOT_ENTERED
+    if current_data:
+        current_after_meal = current_data.metric_primary
+        current_fasting = current_data.metric_secondary
+
+        if current_after_meal is None and current_fasting is not None:
+            current_blood_sugar = current_fasting
+            blood_sugar_category = get_blood_sugar_status(current_blood_sugar, BloodSugarType.FASTING)
+        elif current_fasting is None and current_after_meal is not None:
+            current_blood_sugar = current_after_meal
+            blood_sugar_category = get_blood_sugar_status(current_blood_sugar, BloodSugarType.AFTER_MEAL)
+        elif current_after_meal is not None and current_fasting is not None:
+            after_meal_status = get_blood_sugar_status(current_after_meal, BloodSugarType.AFTER_MEAL)
+            fasting_status = get_blood_sugar_status(current_fasting, BloodSugarType.FASTING)
+
+            priority_order = list(BloodSugarStatus)
+            if priority_order.index(after_meal_status) >= priority_order.index(fasting_status):
+                current_blood_sugar = current_after_meal
+                blood_sugar_category = after_meal_status
+            else:
+                current_blood_sugar = current_fasting
+                blood_sugar_category = fasting_status
+
+    months_config = generate_12_months()
+    db_months = [month["db_format"] for month in months_config]
+    chart_data = []
+    all_month_data = get_health_history_by_months(db, user.user_id, user.tenant.id, db_months, HealthHistoryType.BLOOD_SUGAR)
+    for month_config in months_config:
+        db_month = month_config["db_format"]
+        chart_month = month_config["chart_format"]
+
+        monthly_data: HealthHistoryModel = next(
+            filter(lambda item: item.month == db_month, all_month_data), HealthHistoryModel(metric_primary=0, metric_secondary=0)
+        )
+        after_meal_value = monthly_data.metric_primary if monthly_data.metric_primary is not None else 0
+        fasting_value = monthly_data.metric_secondary if monthly_data.metric_secondary is not None else 0
+
+        chart_data.append(
+            BloodSugarMonthly(
+                month=chart_month,
+                after_meal=after_meal_value,
+                fasting=fasting_value,
+            )
+        )
+
+    return BloodSugarChartData(
+        current_blood_sugar=current_blood_sugar,
+        current_after_meal=current_after_meal,
+        current_fasting=current_fasting,
+        blood_sugar_category=blood_sugar_category,
+        chart_data=chart_data,
+    )

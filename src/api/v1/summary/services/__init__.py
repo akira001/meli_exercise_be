@@ -2,7 +2,7 @@ import calendar
 from datetime import datetime, timezone
 from typing import List, Optional
 
-from src.core.enums.enums import BMIStatus
+from src.core.enums.enums import BloodSugarStatus, BloodSugarType, BMIStatus
 
 CORE_ATTRIBUTE_NAMES = [
     "밸런스",  # Balance
@@ -18,6 +18,24 @@ BMI_THRESHOLDS = {
     23.0: BMIStatus.OVERWEIGHT,
     18.5: BMIStatus.NORMAL,
     float("-inf"): BMIStatus.UNDERWEIGHT,
+}
+
+
+AFTER_MEAL_BLOOD_SUGAR_THRESHOLDS = {
+    200: BloodSugarStatus.DIABETES,
+    160: BloodSugarStatus.DIABETES_RISK,
+    140: BloodSugarStatus.CAUTION,
+    71: BloodSugarStatus.NORMAL,
+    float("-inf"): BloodSugarStatus.HYPOGLYCEMIA,
+}
+
+
+FASTING_BLOOD_SUGAR_THRESHOLDS = {
+    126: BloodSugarStatus.DIABETES,
+    110: BloodSugarStatus.DIABETES_RISK,
+    100: BloodSugarStatus.CAUTION,
+    99: BloodSugarStatus.NORMAL,
+    float("-inf"): BloodSugarStatus.HYPOGLYCEMIA,
 }
 
 
@@ -54,3 +72,21 @@ def generate_12_months() -> List[dict]:
         month_data = {"db_format": f"{current_year}-{month:02d}", "chart_format": month_names[month - 1]}
         months.append(month_data)
     return months
+
+
+def get_blood_sugar_status(metric: Optional[float], blood_sugar_type: BloodSugarType):
+    if metric is None or metric == 0:
+        return BloodSugarStatus.NOT_ENTERED
+
+    thresholds = (
+        AFTER_MEAL_BLOOD_SUGAR_THRESHOLDS
+        if blood_sugar_type == BloodSugarType.AFTER_MEAL
+        else FASTING_BLOOD_SUGAR_THRESHOLDS if blood_sugar_type == BloodSugarType.FASTING else None
+    )
+
+    if thresholds:
+        for threshold in sorted(thresholds.keys(), reverse=True):
+            if metric >= threshold:
+                return thresholds[threshold]
+
+    return None
