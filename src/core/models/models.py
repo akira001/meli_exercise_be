@@ -37,7 +37,7 @@ class UserModel(Base):
     invited_by_user_id: Mapped[str] = mapped_column(String(50))
     invitation_link: Mapped[str] = mapped_column(Text)
     memo: Mapped[str] = mapped_column(String)
-    created_by = mapped_column(Integer, ForeignKey('users.id'))
+    created_by = mapped_column(Integer, ForeignKey("users.id"))
     created_by_a: Mapped["UserModel"] = relationship("UserModel", remote_side=[id])
     last_login: Mapped[datetime.datetime] = mapped_column(DateTime)
 
@@ -92,6 +92,8 @@ class PermissionModel(Base):
     action: Mapped[str] = mapped_column(String, nullable=False)
     role_id: Mapped[str] = mapped_column(String(50), ForeignKey("roles.id"), nullable=False)
     description: Mapped[str] = mapped_column(Text)
+    label: Mapped[str] = mapped_column(Text)
+    belong_to: Mapped[str] = mapped_column(String, nullable=False)
 
     role: Mapped["RoleModel"] = relationship(back_populates="permissions")
     user_tenant_permissions: Mapped[List["UserTenantPermissionModel"]] = relationship(back_populates="permission")
@@ -171,6 +173,7 @@ class UserStepModel(Base):
     end_at: Mapped[datetime.datetime] = mapped_column(DateTime)
     created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now)
     updated_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now, onupdate=datetime.datetime.now)
+
 
 #
 # class AccountModel(Base):

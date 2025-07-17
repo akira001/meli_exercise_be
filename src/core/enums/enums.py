@@ -36,6 +36,15 @@ class Feature(Enum):
     STEP = "STEP"
     SUMMARY = "SUMMARY"
     ACCOUNT_SETTING = "ACCOUNT_SETTING"
+    QUESTIONNAIRE = "QUESTIONNAIRE"
+
+
+class FeatureDetail(Enum):
+    ACCOUNT_SETTING_AGENT_ADMIN = "Account Setting: API Agent Admin"
+    ACCOUNT_SETTING_AGENT_CONTENT_MANAGER = "Account Setting: General Content Manager"
+    ACCOUNT_SETTING_SERVICE_MANAGER = "Account Setting: General Service Manager"
+    ACCOUNT_SETTING_SUPER_ADMIN = "Account Setting: Super Admin"
+    QUESTIONNAIRE = "Details Questionnaire"
 
 
 class MediaType(Enum):

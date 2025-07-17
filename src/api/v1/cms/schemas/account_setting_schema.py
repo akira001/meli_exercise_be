@@ -1,12 +1,10 @@
-from datetime import datetime, date, timezone
-from typing import Optional, List
+from datetime import date, datetime
+from typing import List, Optional
 
-from fastapi.params import Query
-from pydantic import model_validator, BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from src.api.auth.schemas.auth_schemas import CurrentRole
 from src.core.commons.camel_case_model import CamelCaseModel
-from src.core.enums.enums import Role
 
 
 class FilterParams(BaseModel):
@@ -25,8 +23,17 @@ class FilterParams(BaseModel):
         return self
 
 
-class UpdateAccount(CamelCaseModel):
+class Permission(CamelCaseModel):
     id: str
+    action: Optional[str] = None
+
+
+class UpdatePermission(Permission):
+    is_delete: bool
+    is_new: bool
+
+
+class UpdateAccount(CamelCaseModel):
     phone: str
     name: str
     belong: str
@@ -35,6 +42,7 @@ class UpdateAccount(CamelCaseModel):
     old_account_level: str
     status: bool
     memo: Optional[str] = None
+    permissions: Optional[List[UpdatePermission]] = None
 
 
 class CreateAccount(CamelCaseModel):
@@ -43,6 +51,8 @@ class CreateAccount(CamelCaseModel):
     belong: str
     account_level: str
     memo: Optional[str] = None
+    permissions: List[Permission]
+
 
 class AccountInfo(CamelCaseModel):
     id: str
@@ -57,13 +67,13 @@ class AccountInfo(CamelCaseModel):
     status: bool
     updatable: bool
     deletable: bool
+    permissions: Optional[List[Permission]] = None
 
     class Config:
-        json_encoders = {
-            datetime: lambda v: v.strftime('%Y-%m-%dT%H:%M:%SZ')
-        }
+        json_encoders = {datetime: lambda v: v.strftime("%Y-%m-%dT%H:%M:%SZ")}
+
 
 class PermissionMapping(CamelCaseModel):
     id: str
     name: str
-    roles: List[CurrentRole] = Field(default_factory=list)
+    roles: List[CurrentRole]

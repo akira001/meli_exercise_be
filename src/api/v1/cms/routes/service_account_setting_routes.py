@@ -1,17 +1,22 @@
-from typing import List, Sequence
-
-from fastapi import APIRouter, Depends, Request, status
-from sqlalchemy import select
+from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
-from src.api.v1.cms.schemas.account_setting_schema import FilterParams, AccountInfo
+from src.api.v1.cms.schemas.account_setting_schema import (
+    CreateAccount,
+    FilterParams,
+    UpdateAccount,
+)
 from src.api.v1.cms.services import account_setting_service
 from src.core.commons.response_commons import CommonResponse, Message, PaginatedResponse
-from src.core.constants.path_constants import ADMIN, ACCOUNT_SETTING, V1, PERMISSION_MAPPING
+from src.core.constants.path_constants import (
+    ACCOUNT_SETTING,
+    ADMIN,
+    PERMISSION_MAPPING,
+    V1,
+)
+from src.core.constants.path_variable_constants import USER_ID
 from src.core.database import get_db
-from src.core.enums.enums import Feature, Action, Role
-from src.core.middleware import ROOT
-from src.core.models.models import TenantModel
+from src.core.enums.enums import Action, Feature
 from src.deps.deps import require_permission
 
 router = APIRouter(prefix=ADMIN + V1 + ACCOUNT_SETTING, tags=["workout"])
@@ -25,6 +30,17 @@ def get_accounts(
 ):
     return account_setting_service.get_accounts_by_service(request, current_user, db)
 
+
+@router.get(USER_ID, response_model=PaginatedResponse)
+def get_account_by_id(
+    user_id: str,
+    tenant_id: str,
+    current_user=Depends(require_permission(Feature.ACCOUNT_SETTING.name, Action.READ.name)),
+    db: Session = Depends(get_db),
+):
+    return account_setting_service.get_user_service_by_id(user_id, tenant_id, current_user, db)
+
+
 @router.get(PERMISSION_MAPPING, response_model=CommonResponse)
 def get_permission_mapping(
     current_user=Depends(require_permission(Feature.ACCOUNT_SETTING.name, Action.READ.name)),
@@ -33,5 +49,32 @@ def get_permission_mapping(
     return CommonResponse(
         message=Message(code=status.HTTP_200_OK),
         data=account_setting_service.get_permission_mapping_by_service(current_user, db),
+        success=True,
+    )
+
+
+@router.put(USER_ID, response_model=CommonResponse)
+def update(
+    user_id: str,
+    request: UpdateAccount,
+    current_user=Depends(require_permission(Feature.ACCOUNT_SETTING.name, Action.UPDATE.name)),
+    db: Session = Depends(get_db),
+):
+    return CommonResponse(
+        message=Message(code=status.HTTP_200_OK),
+        data=account_setting_service.update_account_by_service(user_id, request, current_user, db),
+        success=True,
+    )
+
+
+@router.post("", response_model=CommonResponse)
+def create(
+    request: CreateAccount,
+    current_user=Depends(require_permission(Feature.ACCOUNT_SETTING.name, Action.UPDATE.name)),
+    db: Session = Depends(get_db),
+):
+    return CommonResponse(
+        message=Message(code=status.HTTP_200_OK),
+        data=account_setting_service.create_account_by_service(request, current_user, db),
         success=True,
     )

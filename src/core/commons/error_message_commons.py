@@ -1,6 +1,7 @@
 INVALID_PHONE_FORMAT = "Invalid phone number format"
 INVALID_TOKEN_TYPE = "Invalid token type"
 PHONE_NOT_FOUND = "Phone number not found"
+DUPLICATE_PHONE_NUMBER = "Phone number already exists"
 USER_NOT_FOUND = "User not found"
 FAILED_SEND_OTP_WRS = "Failed to send OTP via WRS One Medics API"
 ACCOUNT_DEACTIVATED = "You have entered the wrong code ({ATTEMPT}) times. Your account has been deactivated. Please contact our cms support to reactivate it."
