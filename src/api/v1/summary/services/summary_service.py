@@ -469,7 +469,13 @@ def get_blood_sugar_chart(user: CurrentUser, db: Session) -> BloodSugarChartData
             after_meal_status = get_blood_sugar_status(current_after_meal, BloodSugarType.AFTER_MEAL)
             fasting_status = get_blood_sugar_status(current_fasting, BloodSugarType.FASTING)
 
-            priority_order = list(BloodSugarStatus)
+            priority_order = [
+                BloodSugarStatus.HYPOGLYCEMIA,
+                BloodSugarStatus.NORMAL,
+                BloodSugarStatus.CAUTION,
+                BloodSugarStatus.DIABETES_RISK,
+                BloodSugarStatus.DIABETES,
+            ]
             if priority_order.index(after_meal_status) >= priority_order.index(fasting_status):
                 current_blood_sugar = current_after_meal
                 blood_sugar_category = after_meal_status
