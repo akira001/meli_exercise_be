@@ -178,13 +178,13 @@ def average_workout_time(db: Session, user_ids: List[str], tenant_id: str, start
         select(
             WorkoutModel.user_id,
             cast(WorkoutModel.updated_at, Date).label("day"),
-            func.sum(WorkoutModel.duration).label("total_duration"),
+            func.sum(WorkoutModel.progress_duration).label("total_duration"),
         )
         .where(
             WorkoutModel.user_id.in_(user_ids),
             WorkoutModel.tenant_id == tenant_id,
             WorkoutModel.is_done.is_(True),
-            WorkoutModel.duration.is_not(None),
+            WorkoutModel.progress_duration.is_not(None),
             WorkoutModel.updated_at >= start_date,
             WorkoutModel.updated_at < end_date + timedelta(days=1),
         )
