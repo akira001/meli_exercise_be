@@ -2,7 +2,12 @@ import calendar
 from datetime import datetime, timezone
 from typing import List, Optional
 
-from src.core.enums.enums import BloodSugarStatus, BloodSugarType, BMIStatus
+from src.core.enums.enums import (
+    BloodPressureStatus,
+    BloodSugarStatus,
+    BloodSugarType,
+    BMIStatus,
+)
 
 CORE_ATTRIBUTE_NAMES = [
     "밸런스",  # Balance
@@ -36,6 +41,23 @@ FASTING_BLOOD_SUGAR_THRESHOLDS = {
     100: BloodSugarStatus.CAUTION,
     99: BloodSugarStatus.NORMAL,
     float("-inf"): BloodSugarStatus.HYPOGLYCEMIA,
+}
+
+
+SYSTOLIC_THRESHOLDS = {
+    160: BloodPressureStatus.STAGE_TWO_HYPERTENSION,
+    140: BloodPressureStatus.STAGE_ONE_HYPERTENSION,
+    120: BloodPressureStatus.CAUTION,
+    100: BloodPressureStatus.NORMAL,
+    float("-inf"): BloodPressureStatus.HYPOTENSION,
+}
+
+DIASTOLIC_THRESHOLDS = {
+    100: BloodPressureStatus.STAGE_TWO_HYPERTENSION,
+    90: BloodPressureStatus.STAGE_ONE_HYPERTENSION,
+    80: BloodPressureStatus.CAUTION,
+    60: BloodPressureStatus.NORMAL,
+    float("-inf"): BloodPressureStatus.HYPOTENSION,
 }
 
 
@@ -90,3 +112,32 @@ def get_blood_sugar_status(metric: Optional[float], blood_sugar_type: BloodSugar
                 return thresholds[threshold]
 
     return None
+
+
+def get_blood_pressure_status(systolic: Optional[float], diastolic: Optional[float]):
+    if systolic is None or diastolic is None or systolic == 0 or diastolic == 0:
+        return BloodPressureStatus.NOT_ENTERED
+
+    systolic_status = None
+    for threshold in sorted(SYSTOLIC_THRESHOLDS.keys(), reverse=True):
+        if systolic >= threshold:
+            systolic_status = SYSTOLIC_THRESHOLDS[threshold]
+            break
+
+    diastolic_status = None
+    for threshold in sorted(DIASTOLIC_THRESHOLDS.keys(), reverse=True):
+        if diastolic >= threshold:
+            diastolic_status = DIASTOLIC_THRESHOLDS[threshold]
+            break
+
+    status_severity = [
+        BloodPressureStatus.HYPOTENSION,
+        BloodPressureStatus.NORMAL,
+        BloodPressureStatus.CAUTION,
+        BloodPressureStatus.STAGE_ONE_HYPERTENSION,
+        BloodPressureStatus.STAGE_TWO_HYPERTENSION,
+    ]
+    systolic_severity = status_severity.index(systolic_status)
+    diastolic_severity = status_severity.index(diastolic_status)
+
+    return status_severity[max(systolic_severity, diastolic_severity)]

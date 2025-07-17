@@ -4,10 +4,15 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 from starlette import status
 
-from src.api.v1.summary.schemas.summary_schema import BloodSugarItem
+from src.api.v1.summary.schemas.summary_schema import BloodPressureItem, BloodSugarItem
 from src.api.v1.summary.services import summary_service
+from src.core.commons.message_commons import (
+    UPDATE_BLOOD_PRESSURE_SUCCESSFULLY,
+    UPDATE_BLOOD_SUGAR_SUCCESSFULLY,
+)
 from src.core.commons.response_commons import CommonResponse, Message
 from src.core.constants.path_constants import (
+    BLOOD_PRESSURE_CHART,
     BLOOD_SUGAR_CHART,
     BMI_CHART,
     EXERCISE,
@@ -15,6 +20,7 @@ from src.core.constants.path_constants import (
     RECOVERY_CHART,
     STEP_RECORD_CHART,
     SUMMARY,
+    UPDATE_BLOOD_PRESSURE,
     UPDATE_BLOOD_SUGAR,
     V1,
     WORKOUT_TIME_CHART,
@@ -98,7 +104,7 @@ def update_blood_sugar(
 ):
     summary_service.update_blood_sugar(request, current_user, db)
     return CommonResponse(
-        message=Message(code=status.HTTP_200_OK),
+        message=Message(description=UPDATE_BLOOD_SUGAR_SUCCESSFULLY, code=status.HTTP_200_OK),
         data=None,
         success=True,
     )
@@ -112,5 +118,31 @@ def get_blood_sugar_chart(
     return CommonResponse(
         message=Message(code=status.HTTP_200_OK),
         data=summary_service.get_blood_sugar_chart(current_user, db),
+        success=True,
+    )
+
+
+@router.post(UPDATE_BLOOD_PRESSURE, response_model=CommonResponse)
+def update_blood_pressure(
+    request: BloodPressureItem,
+    current_user=Depends(require_permission(Feature.SUMMARY.name, Action.READ.name)),
+    db: Session = Depends(get_db),
+):
+    summary_service.update_blood_pressure(request, current_user, db)
+    return CommonResponse(
+        message=Message(description=UPDATE_BLOOD_PRESSURE_SUCCESSFULLY, code=status.HTTP_200_OK),
+        data=None,
+        success=True,
+    )
+
+
+@router.get(BLOOD_PRESSURE_CHART, response_model=CommonResponse)
+def get_blood_pressure_chart(
+    current_user=Depends(require_permission(Feature.SUMMARY.name, Action.READ.name)),
+    db: Session = Depends(get_db),
+):
+    return CommonResponse(
+        message=Message(code=status.HTTP_200_OK),
+        data=summary_service.get_blood_pressure_chart(current_user, db),
         success=True,
     )
