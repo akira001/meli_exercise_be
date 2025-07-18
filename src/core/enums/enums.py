@@ -44,7 +44,11 @@ class FeatureDetail(Enum):
     ACCOUNT_SETTING_AGENT_CONTENT_MANAGER = "Account Setting: General Content Manager"
     ACCOUNT_SETTING_SERVICE_MANAGER = "Account Setting: General Service Manager"
     ACCOUNT_SETTING_SUPER_ADMIN = "Account Setting: Super Admin"
+    ACCOUNT_SETTING_SERVICE_SUPER_ADMIN = "Account Setting: Service Super Admin"
+    ACCOUNT_SETTING_SERVICE_SUB_ADMIN = "Account Setting: Service Sub Admin"
+    ACCOUNT_SETTING_SERVICE_USER = "Account Setting: Service User/Player"
     QUESTIONNAIRE = "Details Questionnaire"
+    CHAT_CHANNEL = "User Customer Consultant & Support Chat Channel"
 
 
 class MediaType(Enum):

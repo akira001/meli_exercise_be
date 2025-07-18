@@ -6,7 +6,7 @@ from psycopg2.errors import UniqueViolation
 from sqlalchemy import delete, func, select, tuple_, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session
 from starlette import status
 
 from src.api.auth.schemas.auth_schemas import CurrentRole, CurrentUser
@@ -15,7 +15,6 @@ from src.api.v1.cms.schemas.account_setting_schema import (
     AccountInfo,
     CreateAccount,
     FilterParams,
-    Permission,
     PermissionMapping,
     UpdateAccount,
 )
@@ -104,16 +103,19 @@ def get_accounts_by_service(request: FilterParams, current_user: CurrentUser, db
     return __get_accounts(request, permission_mapping, related_tenant, current_user, db)
 
 
-def get_permission_mapping_by_agency(current_user: CurrentUser, db: Session) -> List[PermissionMapping]:
+def get_permission_mapping_by_agency(current_user: CurrentUser, db: Session) -> dict[str, List[PermissionMapping]]:
     roles_default = [Role.SUPER_ADMIN, Role.GENERAL_SERVICE_MANAGER, Role.GENERAL_CONTENT_MANAGER]
     secondary_roles = [Role.API_AGENT]
-    return __get_permission_mapping(roles_default, secondary_roles, current_user, db)
+    actions = [Action.READ, Action.CREATE]
+
+    return __get_permission_mapping(roles_default, secondary_roles, actions, current_user, db)
 
 
-def get_permission_mapping_by_service(current_user: CurrentUser, db: Session) -> List[PermissionMapping]:
+def get_permission_mapping_by_service(current_user: CurrentUser, db: Session) -> dict[str, List[PermissionMapping]]:
     roles_default = [Role.SERVICE_SUPER_ADMIN, Role.SERVICE_SUB_ADMIN, Role.USER_PLAYER]
     secondary_roles = [Role.CHANEL_ADMIN, Role.USER_PLAYER]
-    return __get_permission_mapping(roles_default, secondary_roles, current_user, db)
+    actions = [Action.READ, Action.CREATE]
+    return __get_permission_mapping(roles_default, secondary_roles, actions, current_user, db)
 
 
 def update_account_by_agency(user_id: str, request: UpdateAccount, current_user: CurrentUser, db: Session):
@@ -313,16 +315,17 @@ def __create_account(
 
         db.execute(insert(UserTenantModel).values(user_id=user_id, tenant_id=request.belong, role_id=request.account_level))
 
-        db.execute(
-            insert(UserTenantPermissionModel)
-            .values(
-                [
-                    {"user_id": user_id, "tenant_id": request.belong, "permission_id": permission.id}
-                    for permission in request.permissions
-                ]
+        if request.permissions:
+            db.execute(
+                insert(UserTenantPermissionModel)
+                .values(
+                    [
+                        {"user_id": user_id, "tenant_id": request.belong, "permission_id": permission}
+                        for permission in request.permissions
+                    ]
+                )
+                .on_conflict_do_nothing(index_elements=["user_id", "tenant_id", "permission_id"])
             )
-            .on_conflict_do_nothing(index_elements=["user_id", "tenant_id", "permission_id"])
-        )
 
         db.commit()
     except IntegrityError as e:
@@ -369,7 +372,7 @@ def __get_accounts(
         query = query.filter(func.date(UserModel.created_at).between(request.from_date, request.to_date))
 
     if request.is_activate:
-        query = query.filter(UserModel.is_active == True)
+        query = query.filter(UserModel.is_active is True)
 
     if request.belong_to:
         query = query.filter(UserTenantModel.tenant_id == request.belong_to)
@@ -385,7 +388,7 @@ def __get_accounts(
         page=page,
         size=size,
         total=total,
-        data=[__to_account_info(user, permission_key_map) for user in user_list],
+        data=[__to_account_info(user, [], permission_key_map) for user in user_list],
     )
 
 
@@ -402,7 +405,7 @@ def __get_account_by_id(
 
     related_tenants.append(current_user.tenant.id)
 
-    valid_tenant, valid_roles, permission_key_map = get_related_permission(
+    valid_tenant, _, permission_key_map = get_related_permission(
         Feature.ACCOUNT_SETTING, Action.READ, related_tenants, roles, current_user, db
     )
 
@@ -414,48 +417,60 @@ def __get_account_by_id(
     user = query.first()
 
     permissions = (
-        db.query(UserTenantPermissionModel)
-        .options(joinedload(UserTenantPermissionModel.permission))
+        db.query(UserTenantPermissionModel.permission_id)
         .filter(UserTenantPermissionModel.user_id == user_id, UserTenantPermissionModel.tenant_id == tenant_id)
         .all()
     )
 
     return CommonResponse(
         message=Message(code=status.HTTP_200_OK),
-        data=__to_account_info(
-            user, [Permission(id=p.permission.id, action=p.permission.action) for p in permissions], permission_key_map
-        ),
+        data=__to_account_info(user, [p.permission_id for p in permissions], permission_key_map),
         success=True,
     )
 
 
 def __get_permission_mapping(
-    roles_default: List[Role], secondary_roles: List[Role], current_user: CurrentUser, db: Session
-) -> List[PermissionMapping]:
-    results: List[PermissionMapping] = [
-        PermissionMapping(
-            id=current_user.tenant.id,
-            name=current_user.tenant.name,
-            roles=[CurrentRole(id=role.value[0], name=role.value[1]) for role in roles_default],
+    roles_default: List[Role], secondary_roles: List[Role], actions: List[Action], current_user: CurrentUser, db: Session
+) -> dict[str, List[PermissionMapping]]:
+
+    response: dict[str, List[PermissionMapping]] = {}
+
+    for action in actions:
+        final_roles = []
+
+        _, valid_roles, _ = get_related_permission(
+            Feature.ACCOUNT_SETTING, action, [current_user.tenant.id], roles_default, current_user, db
         )
-    ]
 
-    related_tenant = db.query(TenantModel).filter(TenantModel.parent_id == current_user.tenant.id).all()
+        for rd in roles_default:
+            if rd.value[0] in valid_roles:
+                final_roles.append(rd)
 
-    for tenant in related_tenant:
-        results.append(
+        results: List[PermissionMapping] = [
             PermissionMapping(
-                id=tenant.id,
-                name=tenant.name,
-                roles=[CurrentRole(id=role.value[0], name=role.value[1]) for role in secondary_roles],
+                id=current_user.tenant.id,
+                name=current_user.tenant.name,
+                roles=[CurrentRole(id=role.value[0], name=role.value[1]) for role in final_roles],
             )
-        )
+        ]
 
-    return results
+        related_tenant = db.query(TenantModel).filter(TenantModel.parent_id == current_user.tenant.id).all()
+
+        for tenant in related_tenant:
+            results.append(
+                PermissionMapping(
+                    id=tenant.id,
+                    name=tenant.name,
+                    roles=[CurrentRole(id=role.value[0], name=role.value[1]) for role in secondary_roles],
+                )
+            )
+        response[action.name] = results
+
+    return response
 
 
 def __to_account_info(
-    account: UserModel, permissions: List[Permission], permission_key_map: dict[tuple[str, str, str], bool]
+    account: UserModel, permissions: List[str], permission_key_map: dict[tuple[str, str, str], bool]
 ) -> AccountInfo:
     tenant = account.user_tenants[0] if account.user_tenants else None
     return AccountInfo(
@@ -489,6 +504,20 @@ def init_permission_table_mapping_by_agency(current_user: CurrentUser, db: Sessi
     }
 
     return __init_permission_table_mapping(["AGENCY", "API_AGENT"], permission_mapping, current_user, db)
+
+
+def init_permission_table_mapping_by_service(current_user: CurrentUser, db: Session):
+    permission_mapping: dict[str, List[str]] = {
+        Role.SERVICE_SUPER_ADMIN.value[0]: [
+            FeatureDetail.ACCOUNT_SETTING_SERVICE_SUPER_ADMIN.value,
+            FeatureDetail.ACCOUNT_SETTING_SERVICE_SUB_ADMIN.value,
+            FeatureDetail.ACCOUNT_SETTING_SERVICE_USER.value,
+        ],
+        Role.SERVICE_SUB_ADMIN.value[0]: [FeatureDetail.ACCOUNT_SETTING_SERVICE_USER.value],
+        Role.USER_PLAYER.value[0]: [FeatureDetail.CHAT_CHANNEL.value],
+    }
+
+    return __init_permission_table_mapping(["SERVICE"], permission_mapping, current_user, db)
 
 
 def __init_permission_table_mapping(

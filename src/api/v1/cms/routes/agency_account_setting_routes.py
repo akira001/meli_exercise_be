@@ -32,16 +32,6 @@ def get_accounts(
     return account_setting_service.get_accounts_by_agency(request, current_user, db)
 
 
-@router.get(USER_ID, response_model=CommonResponse)
-def get_account_by_id(
-    user_id: str,
-    tenant_id: str,
-    current_user=Depends(require_permission(Feature.ACCOUNT_SETTING.name, Action.READ.name)),
-    db: Session = Depends(get_db),
-):
-    return account_setting_service.get_user_agency_by_id(user_id, tenant_id, current_user, db)
-
-
 @router.get(PERMISSION_MAPPING, response_model=CommonResponse)
 def get_permission_mapping(
     current_user=Depends(require_permission(Feature.ACCOUNT_SETTING.name, Action.READ.name)),
@@ -91,3 +81,13 @@ def init_permission_table(
         data=account_setting_service.init_permission_table_mapping_by_agency(current_user, db),
         success=True,
     )
+
+
+@router.get(USER_ID, response_model=CommonResponse)
+def get_account_by_id(
+    user_id: str,
+    tenant_id: str,
+    current_user=Depends(require_permission(Feature.ACCOUNT_SETTING.name, Action.READ.name)),
+    db: Session = Depends(get_db),
+):
+    return account_setting_service.get_user_agency_by_id(user_id, tenant_id, current_user, db)

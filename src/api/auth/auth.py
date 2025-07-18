@@ -1,10 +1,9 @@
 import random
-import re
 from datetime import datetime, timedelta, timezone
 from typing import List, Tuple
 
 from jwt import ExpiredSignatureError, decode, encode
-from sqlalchemy import select, exists
+from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 
 from src.api.auth.schemas.auth_schemas import (
@@ -29,6 +28,7 @@ from src.core.commons.message_commons import (
     REFRESHED_TOKEN_EXPIRED,
 )
 from src.core.configs import settings
+from src.core.constants.data_constants import PHONE_PATTERN
 from src.core.enums import enums
 from src.core.enums.enums import Role
 from src.core.exception.application_exceptions import (
@@ -51,7 +51,6 @@ from src.core.models.models import (
 )
 from src.wrs.api import wrs_auth
 
-PHONE_PATTERN = re.compile(r"^(?:\+?[1-9]\d{7,14}|0\d{8,10})$")
 MAX_ATTEMPTS = 3
 OTP_EXPIRY_SECONDS = 180
 otp_attempts = {}
@@ -104,8 +103,9 @@ def create_otp(phone: str, country_code: str, is_mobile: bool, extra_check: bool
             tenant_id = db.scalars(select(TenantModel.id).where(TenantModel.parent_id == api_key)).first()
 
             user_tenant_role = (
-                db.query(UserTenantModel).filter(UserTenantModel.user_id == user.id,
-                                                 UserTenantModel.tenant_id == tenant_id).first()
+                db.query(UserTenantModel)
+                .filter(UserTenantModel.user_id == user.id, UserTenantModel.tenant_id == tenant_id)
+                .first()
             )
 
         if not user_tenant_role or user_tenant_role.role_id not in [e.value[0] for e in roles]:
@@ -273,8 +273,7 @@ def get_user_tenant(user_id: str, tenant_id: str, extra_check: bool, db: Session
         tenant_id = db.scalars(select(TenantModel.id).where(TenantModel.parent_id == tenant_id)).first()
 
         user_tenant = (
-            db.query(UserTenantModel).filter(UserTenantModel.user_id == user_id,
-                                             UserTenantModel.tenant_id == tenant_id).first()
+            db.query(UserTenantModel).filter(UserTenantModel.user_id == user_id, UserTenantModel.tenant_id == tenant_id).first()
         )
 
     if not user_tenant:

@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field, model_validator
 
 from src.api.auth.schemas.auth_schemas import CurrentRole
 from src.core.commons.camel_case_model import CamelCaseModel
+from src.core.constants.data_constants import PHONE_PATTERN
 
 
 class FilterParams(BaseModel):
@@ -23,18 +24,14 @@ class FilterParams(BaseModel):
         return self
 
 
-class Permission(CamelCaseModel):
+class UpdatePermission(CamelCaseModel):
     id: str
-    action: Optional[str] = None
-
-
-class UpdatePermission(Permission):
     is_delete: bool
     is_new: bool
 
 
 class UpdateAccount(CamelCaseModel):
-    phone: str
+    phone: str = Field(..., pattern=PHONE_PATTERN)
     name: str
     belong: str
     old_belong: str
@@ -46,12 +43,12 @@ class UpdateAccount(CamelCaseModel):
 
 
 class CreateAccount(CamelCaseModel):
-    phone: str
+    phone: str = Field(..., pattern=PHONE_PATTERN)
     name: str
     belong: str
     account_level: str
     memo: Optional[str] = None
-    permissions: List[Permission]
+    permissions: List[str]
 
 
 class AccountInfo(CamelCaseModel):
@@ -63,11 +60,11 @@ class AccountInfo(CamelCaseModel):
     memo: Optional[str] = None
     last_login: Optional[datetime] = None
     date_created: datetime
-    registrant: str
+    registrant: Optional[str]
     status: bool
     updatable: bool
     deletable: bool
-    permissions: Optional[List[Permission]] = None
+    permissions: Optional[List[str]] = None
 
     class Config:
         json_encoders = {datetime: lambda v: v.strftime("%Y-%m-%dT%H:%M:%SZ")}

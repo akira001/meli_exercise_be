@@ -1,7 +1,6 @@
-from typing import Optional, TypeVar, Generic, List
+from typing import List, Optional, TypeVar
 
 from pydantic import BaseModel, Field
-from pydantic.generics import GenericModel
 
 T = TypeVar("T")
 
@@ -17,6 +16,7 @@ class CommonResponse(BaseModel):
     data: T
     totalPages: Optional[int] = None
     success: bool
+
 
 class PaginatedResponse(BaseModel):
     message: Message

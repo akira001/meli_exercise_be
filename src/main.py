@@ -7,7 +7,10 @@ from src.api.auth.routes import (
     service_auth_routes,
     user_auth_routes,
 )
-from src.api.v1.cms.routes import agency_account_setting_routes, service_account_setting_routes
+from src.api.v1.cms.routes import (
+    agency_account_setting_routes,
+    service_account_setting_routes,
+)
 from src.api.v1.exercise.routes import exercise_routes
 from src.api.v1.history.routes import history_route
 from src.api.v1.step.routes import step_route
