@@ -60,3 +60,21 @@ class BloodSugarChartData(CamelCaseModel):
     current_fasting: Optional[int] = None
     blood_sugar_category: str
     chart_data: List[BloodSugarMonthly]
+
+
+class BloodPressureItem(CamelCaseModel):
+    systolic: int
+    diastolic: int
+
+
+class BloodPressureMonthly(CamelCaseModel):
+    month: str
+    systolic: int
+    diastolic: int
+
+
+class BloodPressureChartData(CamelCaseModel):
+    current_systolic: Optional[int] = None
+    current_diastolic: Optional[int] = None
+    blood_pressure_category: str
+    chart_data: List[BloodPressureMonthly]

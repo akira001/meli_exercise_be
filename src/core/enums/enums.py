@@ -69,6 +69,15 @@ class BloodSugarType(str, Enum):
     FASTING = "FASTING"
 
 
+class BloodPressureStatus(str, Enum):
+    NOT_ENTERED = "미입력"
+    HYPOTENSION = "저혈압"
+    NORMAL = "정상"
+    CAUTION = "주의"
+    STAGE_ONE_HYPERTENSION = "1기고혈압"
+    STAGE_TWO_HYPERTENSION = "2기고혈압"
+
+
 EXTENSION_MAP = {
     # Thumbnail
     ".jpg": MediaType.THUMBNAIL,

@@ -11,3 +11,5 @@ SEND_WORKOUT_SUCCESSFULLY = "Send information about workouts performed successfu
 SEND_FEEDBACK_SUCCESSFULLY = "Send information feedback successfully"
 GET_BASIC_INFO_SUCCESSFULLY = "Get basic information successfully"
 SEND_STEP_COUNT_SUCCESSFULLY = "Send step count information successfully"
+UPDATE_BLOOD_SUGAR_SUCCESSFULLY = "Update blood sugar information successfully"
+UPDATE_BLOOD_PRESSURE_SUCCESSFULLY = "Update blood pressure information successfully"

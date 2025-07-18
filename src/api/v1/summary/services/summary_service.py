@@ -8,6 +8,9 @@ from sqlalchemy.orm import Session
 from src.api.auth.schemas.auth_schemas import CurrentUser
 from src.api.v1.history.services import parse_json_list
 from src.api.v1.summary.schemas.summary_schema import (
+    BloodPressureChartData,
+    BloodPressureItem,
+    BloodPressureMonthly,
     BloodSugarChartData,
     BloodSugarItem,
     BloodSugarMonthly,
@@ -23,6 +26,7 @@ from src.api.v1.summary.services import (
     TKRA_PROTOCOL,
     calculate_bmi,
     generate_12_months,
+    get_blood_pressure_status,
     get_blood_sugar_status,
     get_bmi_status,
 )
@@ -33,6 +37,7 @@ from src.core.commons.error_message_commons import (
     USER_NOT_FOUND,
 )
 from src.core.enums.enums import (
+    BloodPressureStatus,
     BloodSugarStatus,
     BloodSugarType,
     BMIStatus,
@@ -510,5 +515,59 @@ def get_blood_sugar_chart(user: CurrentUser, db: Session) -> BloodSugarChartData
         current_after_meal=current_after_meal,
         current_fasting=current_fasting,
         blood_sugar_category=blood_sugar_category,
+        chart_data=chart_data,
+    )
+
+
+def update_blood_pressure(request: BloodPressureItem, user: CurrentUser, db: Session):
+    current_time = datetime.now(timezone.utc)
+    new_record = HealthHistoryModel(
+        user_id=user.user_id,
+        tenant_id=user.tenant.id,
+        metric_primary=request.systolic,
+        metric_secondary=request.diastolic,
+        type=HealthHistoryType.BLOOD_PRESSURE,
+        month=current_time.strftime("%Y-%m"),
+        created_at=current_time,
+        updated_at=current_time,
+    )
+    db.add(new_record)
+    db.commit()
+
+
+def get_blood_pressure_chart(user: CurrentUser, db: Session) -> BloodPressureChartData:
+    current_data = get_current_health_history(db, user.user_id, user.tenant.id, HealthHistoryType.BLOOD_PRESSURE)
+    current_systolic = None
+    current_diastolic = None
+    blood_pressure_category = BloodPressureStatus.NOT_ENTERED
+    if current_data:
+        current_systolic = current_data.metric_primary
+        current_diastolic = current_data.metric_secondary
+        blood_pressure_category = get_blood_pressure_status(current_systolic, current_diastolic)
+
+    months_config = generate_12_months()
+    db_months = [month["db_format"] for month in months_config]
+    chart_data = []
+    all_month_data = get_health_history_by_months(db, user.user_id, user.tenant.id, db_months, HealthHistoryType.BLOOD_PRESSURE)
+    for month_config in months_config:
+        db_month = month_config["db_format"]
+        chart_month = month_config["chart_format"]
+
+        monthly_data: HealthHistoryModel = next(
+            filter(lambda item: item.month == db_month, all_month_data), HealthHistoryModel(metric_primary=0, metric_secondary=0)
+        )
+
+        chart_data.append(
+            BloodPressureMonthly(
+                month=chart_month,
+                systolic=int(monthly_data.metric_primary),
+                diastolic=int(monthly_data.metric_secondary),
+            )
+        )
+
+    return BloodPressureChartData(
+        current_systolic=current_systolic,
+        current_diastolic=current_diastolic,
+        blood_pressure_category=blood_pressure_category,
         chart_data=chart_data,
     )
