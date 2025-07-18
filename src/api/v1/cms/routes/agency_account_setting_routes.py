@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from src.api.v1.cms.schemas.account_setting_schema import (
@@ -86,7 +86,7 @@ def init_permission_table(
 @router.get(USER_ID, response_model=CommonResponse)
 def get_account_by_id(
     user_id: str,
-    tenant_id: str,
+    tenant_id: str = Query(None, alias="tenantId"),
     current_user=Depends(require_permission(Feature.ACCOUNT_SETTING.name, Action.READ.name)),
     db: Session = Depends(get_db),
 ):

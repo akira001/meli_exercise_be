@@ -1,14 +1,14 @@
 from datetime import date, datetime
 from typing import List, Optional
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import Field, model_validator
 
 from src.api.auth.schemas.auth_schemas import CurrentRole
 from src.core.commons.camel_case_model import CamelCaseModel
 from src.core.constants.data_constants import PHONE_PATTERN
 
 
-class FilterParams(BaseModel):
+class FilterParams(CamelCaseModel):
     from_date: Optional[date] = None
     to_date: Optional[date] = None
     belong_to: Optional[str] = None
