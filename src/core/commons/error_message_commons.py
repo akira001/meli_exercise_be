@@ -31,3 +31,4 @@ FAILED_SEND_WORKOUT_OUTCOME_WRS = "Failed to send information about workouts per
 FAILED_SEND_FEEDBACK_WRS = "Failed to send feedback to WRS"
 FAILED_SEND_STEP_INFO_WRS = "Failed to send step count info to WRS"
 FAILED_GET_WORKOUT_ROUTINE_MORE_WRS = "Failed to get workout routine more from WRS One Medics API"
+AT_LEAST_ONE_BLOOD_SUGAR_MEASUREMENT_REQUIRED = "At least one blood sugar measurement must be provided"

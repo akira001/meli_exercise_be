@@ -175,17 +175,15 @@ class UserStepModel(Base):
     updated_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now, onupdate=datetime.datetime.now)
 
 
-#
-# class AccountModel(Base):
-#     __tablename__ = "users"
-#     __table_args__ = {'extend_existing': True}
-#
-#     id: Mapped[str] = mapped_column(String(50), primary_key=True, default=lambda: str(uuid_pkg.uuid4()))
-#     phone: Mapped[str] = mapped_column(String(32), unique=True, nullable=False)
-#     user_name: Mapped[str] = mapped_column(String)
-#     memo: Mapped[str] = mapped_column(String)
-#     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
-#     created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now)
-#     created_by_user_id = mapped_column(Integer, ForeignKey('users.id'))
-#     created_by: Mapped["UserModel"] = relationship("UserModel", remote_side=[id])
-#     last_login: Mapped[datetime.datetime] = mapped_column(DateTime)
+class HealthHistoryModel(Base):
+    __tablename__ = "health_history"
+
+    uuid: Mapped[str] = mapped_column(String(50), primary_key=True, default=lambda: str(uuid_pkg.uuid4()))
+    user_id: Mapped[str] = mapped_column(String(50), nullable=False)
+    tenant_id: Mapped[str] = mapped_column(String(50), nullable=False)
+    metric_primary: Mapped[float] = mapped_column(Float)
+    metric_secondary: Mapped[float] = mapped_column(Float)
+    type: Mapped[str] = mapped_column(String(20), nullable=False)
+    month: Mapped[str] = mapped_column(String(20), nullable=False)
+    created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now)
+    updated_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now, onupdate=datetime.datetime.now)

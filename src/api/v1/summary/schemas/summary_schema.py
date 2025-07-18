@@ -1,5 +1,5 @@
 from datetime import date
-from typing import Optional
+from typing import List, Optional
 
 from src.core.commons.camel_case_model import CamelCaseModel
 
@@ -25,5 +25,56 @@ class RecoveryChartData(CamelCaseModel):
 
 
 class StepRecordChartData(CamelCaseModel):
-    hour: int
+    hour: str
     total_steps: int
+
+
+class BMIMonthly(CamelCaseModel):
+    month: str
+    height: float
+    weight: float
+
+
+class BMIChartData(CamelCaseModel):
+    current_bmi: Optional[float] = None
+    current_height: Optional[float] = None
+    current_weight: Optional[float] = None
+    bmi_category: str
+    chart_data: List[BMIMonthly]
+
+
+class BloodSugarItem(CamelCaseModel):
+    after_meal: Optional[int] = None
+    fasting: Optional[int] = None
+
+
+class BloodSugarMonthly(CamelCaseModel):
+    month: str
+    after_meal: int
+    fasting: int
+
+
+class BloodSugarChartData(CamelCaseModel):
+    current_blood_sugar: Optional[int] = None
+    current_after_meal: Optional[int] = None
+    current_fasting: Optional[int] = None
+    blood_sugar_category: str
+    chart_data: List[BloodSugarMonthly]
+
+
+class BloodPressureItem(CamelCaseModel):
+    systolic: int
+    diastolic: int
+
+
+class BloodPressureMonthly(CamelCaseModel):
+    month: str
+    systolic: int
+    diastolic: int
+
+
+class BloodPressureChartData(CamelCaseModel):
+    current_systolic: Optional[int] = None
+    current_diastolic: Optional[int] = None
+    blood_pressure_category: str
+    chart_data: List[BloodPressureMonthly]
