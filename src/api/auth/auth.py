@@ -68,6 +68,9 @@ def create_otp(phone: str, country_code: str, is_mobile: bool, extra_check: bool
 
     user = db.query(UserModel).filter(UserModel.phone == phone).first()
 
+    if not user.is_active:
+        raise AccountDeactivatedException(ACCOUNT_DEACTIVATED)
+
     otp = "1234"
     if not settings.IS_SANDBOX:
         otp = str(random.randint(1000, 9999))
@@ -124,7 +127,7 @@ def create_otp(phone: str, country_code: str, is_mobile: bool, extra_check: bool
 
 def verify_otp_and_login(phone: str, otp: str, api_key: str, extra_check: bool, db: Session):
     if phone in banned_numbers:
-        raise AccountDeactivatedException(ACCOUNT_DEACTIVATED.format(ATTEMPT=MAX_ATTEMPTS))
+        raise AccountDeactivatedException(ACCOUNT_DEACTIVATED)
 
     record = otp_store.get(phone)
     if not record:
@@ -143,6 +146,9 @@ def verify_otp_and_login(phone: str, otp: str, api_key: str, extra_check: bool, 
     if not user:
         raise NotFoundException(USER_NOT_FOUND)
 
+    if not user.is_active:
+        raise AccountDeactivatedException(ACCOUNT_DEACTIVATED)
+
     count = otp_attempts.get(phone, 0)
     if user.otp != otp:
         count += 1
@@ -152,7 +158,7 @@ def verify_otp_and_login(phone: str, otp: str, api_key: str, extra_check: bool, 
             raise WrongOtpException(WRONG_OTP_ATTEMPT.format(ATTEMPT=count, ATTEMPT_REMAINING=MAX_ATTEMPTS - count))
 
         # banned_numbers.add(phone)
-        raise AccountDeactivatedException(ACCOUNT_DEACTIVATED.format(ATTEMPT=MAX_ATTEMPTS))
+        raise AccountDeactivatedException(ACCOUNT_DEACTIVATED)
 
     user.last_login = datetime.now(timezone.utc)
 

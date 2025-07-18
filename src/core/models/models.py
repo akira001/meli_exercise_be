@@ -38,7 +38,7 @@ class UserModel(Base):
     invitation_link: Mapped[str] = mapped_column(Text)
     memo: Mapped[str] = mapped_column(String)
     created_by = mapped_column(Integer, ForeignKey("users.id"))
-    created_by_a: Mapped["UserModel"] = relationship("UserModel", remote_side=[id])
+    created_by_user: Mapped["UserModel"] = relationship("UserModel", remote_side=[id])
     last_login: Mapped[datetime.datetime] = mapped_column(DateTime)
 
     user_tenants: Mapped[List["UserTenantModel"]] = relationship(back_populates="user")

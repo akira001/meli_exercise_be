@@ -480,7 +480,7 @@ def __to_account_info(
         memo=account.memo,
         last_login=account.last_login,
         date_created=account.created_at,
-        registrant=account.created_by_a.user_name if account.created_by_a else "",
+        registrant=account.created_by_user.user_name if account.created_by_user else "",
         account_level=tenant.role_id if tenant else "",
         belong=tenant.tenant_id if tenant else "",
         status=account.is_active,
