@@ -1,6 +1,7 @@
+from datetime import datetime, timezone
 from typing import Callable, List
 
-from sqlalchemy import select
+from sqlalchemy import Date, cast, func, select
 from sqlalchemy.orm import Session
 
 from src.api.auth.schemas.auth_schemas import CurrentUser
@@ -38,27 +39,74 @@ def get_workout_by_body_part_region(region: str, current_user: CurrentUser, db: 
     return workout_body_part_region
 
 
+def get_progress_duration(body_parts, current_user, db):
+    workout_ids = [item.id for item in body_parts]
+
+    latest_workouts = (
+        select(WorkoutModel.uuid_wrs, func.max(WorkoutModel.updated_at).label("latest_update"))
+        .where(
+            WorkoutModel.uuid_wrs.in_(workout_ids),
+            WorkoutModel.user_id == current_user.user_id,
+            WorkoutModel.tenant_id == current_user.tenant.id,
+            WorkoutModel.routine_id.is_(None),
+        )
+        .group_by(WorkoutModel.uuid_wrs)
+        .subquery()
+    )
+
+    workout_models = (
+        db.execute(
+            select(WorkoutModel)
+            .join(
+                latest_workouts,
+                (WorkoutModel.uuid_wrs == latest_workouts.c.uuid_wrs)
+                & (WorkoutModel.updated_at == latest_workouts.c.latest_update),
+            )
+            .where(
+                WorkoutModel.user_id == current_user.user_id,
+                WorkoutModel.tenant_id == current_user.tenant.id,
+                WorkoutModel.routine_id.is_(None),
+            )
+        )
+        .scalars()
+        .all()
+    )
+
+    duration_map = {item.uuid_wrs: item.progress_duration for item in workout_models}
+
+    for workout in body_parts:
+        if workout.id in duration_map:
+            workout.progress_duration = duration_map[workout.id]
+
+
 def update_workout_duration(request: UpdateWorkoutDuration, current_user: CurrentUser, db: Session):
-    workout = db.execute(
+    today = datetime.now(timezone.utc)
+
+    today_workout = db.execute(
         select(WorkoutModel).where(
             WorkoutModel.uuid_wrs == request.workout_id,
             WorkoutModel.routine_id.is_(None),
             WorkoutModel.user_id == current_user.user_id,
             WorkoutModel.tenant_id == current_user.tenant.id,
+            cast(WorkoutModel.created_at, Date) == today.date(),
         )
     ).scalar_one_or_none()
 
-    if not workout:
+    if today_workout:
+        workout = today_workout
+    else:
         workout = WorkoutModel(
             uuid_wrs=request.workout_id,
             user_id=current_user.user_id,
             tenant_id=current_user.tenant.id,
             routine_id=None,
+            created_at=today,
         )
         db.add(workout)
 
     workout.progress_duration = request.progress_duration
     workout.is_done = request.is_done
+    workout.updated_at = today
 
     workout_upsert_data: dict[str, Callable[[WorkoutModel, UpdateWorkoutDuration], None]] = {
         "performances": lambda model, req: setattr(model, "performances", list_to_json(req.performances)),
@@ -72,24 +120,3 @@ def update_workout_duration(request: UpdateWorkoutDuration, current_user: Curren
         workout_upsert_data[key](workout, request)
 
     db.commit()
-
-
-def get_progress_duration(body_parts, current_user, db):
-    workout_ids = [item.id for item in body_parts]
-    workout_models = (
-        db.execute(
-            select(WorkoutModel).where(
-                WorkoutModel.uuid_wrs.in_(workout_ids),
-                WorkoutModel.user_id == current_user.user_id,
-                WorkoutModel.tenant_id == current_user.tenant.id,
-                WorkoutModel.routine_id.is_(None),
-            )
-        )
-        .scalars()
-        .all()
-    )
-    duration_map = {item.uuid_wrs: item.progress_duration for item in workout_models}
-
-    for workout in body_parts:
-        if workout.id in duration_map:
-            workout.progress_duration = duration_map[workout.id]

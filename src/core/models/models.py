@@ -120,6 +120,7 @@ class RoutineModel(Base):
     body_parts: Mapped[list[str]] = mapped_column(StringListType(String), nullable=True)
     feedback_difficulty_level: Mapped[str] = mapped_column(String(10), nullable=True)
     feedback_reason: Mapped[str] = mapped_column(String, nullable=True)
+    routine_ref_uuid: Mapped[str] = mapped_column(String(50), nullable=True)
     created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now)
     updated_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now, onupdate=datetime.datetime.now)
 
