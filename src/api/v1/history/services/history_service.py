@@ -18,6 +18,7 @@ from src.api.v1.history.services import (
     map_row_to_dict,
     parse_json_list,
     routine_field_map,
+    to_datetime_utc,
     workout_field_map,
 )
 from src.api.v1.workout.schemas.routine_schema import (
@@ -83,7 +84,9 @@ def get_orphan_workout_history(orphan_workouts):
                 id=item[workout_field_map[WorkoutModel.uuid_wrs]],
                 progress_duration=item[workout_field_map[WorkoutModel.progress_duration]],
                 updated_at=(
-                    item[workout_field_map[WorkoutModel.updated_at]] if item[workout_field_map[WorkoutModel.updated_at]] else None
+                    to_datetime_utc(item[workout_field_map[WorkoutModel.updated_at]])
+                    if item[workout_field_map[WorkoutModel.updated_at]]
+                    else None
                 ),
                 duration=item[workout_field_map[WorkoutModel.duration]] if item[workout_field_map[WorkoutModel.duration]] else 0,
                 thumbnail=item[workout_field_map[WorkoutModel.thumbnail]] or "",
@@ -109,7 +112,9 @@ def get_routine_workout_history(routine_workouts):
                 "id": row[workout_field_map[WorkoutModel.uuid_wrs]],
                 "progress_duration": row[workout_field_map[WorkoutModel.progress_duration]],
                 "updated_at": (
-                    row[workout_field_map[WorkoutModel.updated_at]] if row[workout_field_map[WorkoutModel.updated_at]] else None
+                    to_datetime_utc(row[workout_field_map[WorkoutModel.updated_at]])
+                    if row[workout_field_map[WorkoutModel.updated_at]]
+                    else None
                 ),
             }
             for row in items
@@ -128,7 +133,7 @@ def get_routine_workout_history(routine_workouts):
                 else 0
             ),
             "updated_at": (
-                routine_item[routine_field_map[RoutineModel.updated_at]]
+                to_datetime_utc(routine_item[routine_field_map[RoutineModel.updated_at]])
                 if routine_item[workout_field_map[WorkoutModel.updated_at]]
                 else None
             ),

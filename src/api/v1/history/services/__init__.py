@@ -1,4 +1,5 @@
 import json
+from datetime import datetime, timezone
 from json import JSONDecodeError
 
 from sqlalchemy.orm import Session
@@ -55,3 +56,8 @@ def parse_json_list(raw, item_class):
     except (JSONDecodeError, TypeError):
         parsed = []
     return [item_class(**item) for item in parsed if item.get("id") is not None and item.get("name") is not None]
+
+
+def to_datetime_utc(dt: datetime):
+    dt = dt.replace(tzinfo=timezone.utc)
+    return dt.isoformat().replace("+00:00", "Z")
