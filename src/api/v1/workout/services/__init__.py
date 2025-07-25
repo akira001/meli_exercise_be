@@ -69,14 +69,6 @@ def parse_attributes(attributes: str):
         return [{}]
 
 
-def calculate_daily_reduce(last_updated_at: datetime, current_time: datetime) -> float:
-    if not last_updated_at:
-        return 0
-
-    days_diff = (current_time - last_updated_at).days
-    return -0.1 * days_diff
-
-
 def update_scores_from_workout(current_user: CurrentUser, workout: WorkoutModel, db: Session):
     user_id = current_user.user_id
     tenant_id = current_user.tenant.id
