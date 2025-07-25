@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime
 from typing import List, Optional
 
 from src.core.commons.camel_case_model import CamelCaseModel
@@ -78,3 +78,19 @@ class BloodPressureChartData(CamelCaseModel):
     current_diastolic: Optional[int] = None
     blood_pressure_category: str
     chart_data: List[BloodPressureMonthly]
+
+
+class BodyPartScore(CamelCaseModel):
+    type: str
+    name: str
+    score: float
+    region: Optional[str] = None
+    parent_region: Optional[str] = None
+    region_classification: Optional[str] = None
+    attributes: Optional[List[str]] = None
+
+
+class BodyScoreData(CamelCaseModel):
+    total_health_balance: float
+    current_at: datetime
+    body_parts: List[BodyPartScore]

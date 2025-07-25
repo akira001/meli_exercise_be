@@ -15,6 +15,7 @@ from src.api.v1.workout.services import (
     format_datetime_utc,
     init_user_uuid,
     list_to_json,
+    update_scores_from_workout,
 )
 from src.core.commons.error_message_commons import MISSING_SENT_BASIC_INFO
 from src.core.exception.application_exceptions import NotFoundException
@@ -119,8 +120,10 @@ def update_routine_workout_duration(request: UpdateRoutineWorkoutDuration, curre
 
     for item in request.workouts:
         workout_model = workout_model_map.get(item.id)
+        prev_is_done = False
 
         if workout_model:
+            prev_is_done = workout_model.is_done
             workout_model.progress_duration = item.progress_duration
             workout_model.is_done = item.is_done
             workout_model.updated_at = today
@@ -133,21 +136,24 @@ def update_routine_workout_duration(request: UpdateRoutineWorkoutDuration, curre
             for key in item.model_fields_set & workout_upsert_data.keys():
                 workout_upsert_data[key](workout_model, item)
         else:
-            new_records.append(
-                WorkoutModel(
-                    uuid_wrs=item.id,
-                    user_id=current_user.user_id,
-                    tenant_id=current_user.tenant.id,
-                    routine_id=routine_id,
-                    progress_duration=item.progress_duration,
-                    performances=list_to_json(item.performances),
-                    body_parts=list_to_json(item.bodyparts),
-                    equipments=list_to_json(item.equipments),
-                    is_done=item.is_done,
-                    created_at=today,
-                    updated_at=today,
-                )
+            prev_is_done = False
+            workout_model = WorkoutModel(
+                uuid_wrs=item.id,
+                user_id=current_user.user_id,
+                tenant_id=current_user.tenant.id,
+                routine_id=routine_id,
+                progress_duration=item.progress_duration,
+                performances=list_to_json(item.performances),
+                body_parts=list_to_json(item.bodyparts),
+                equipments=list_to_json(item.equipments),
+                is_done=item.is_done,
+                created_at=today,
+                updated_at=today,
             )
+            new_records.append(workout_model)
+
+        if not prev_is_done and item.is_done:
+            update_scores_from_workout(current_user, workout_model, db)
 
     if new_records:
         db.add_all(new_records)

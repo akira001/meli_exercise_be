@@ -1,6 +1,6 @@
 from collections import Counter
 from datetime import date, datetime, time, timedelta, timezone
-from typing import List, Optional
+from typing import List, Optional, Tuple
 
 from sqlalchemy import Date, and_, case, cast, desc, distinct, func, select
 from sqlalchemy.orm import Session
@@ -16,6 +16,8 @@ from src.api.v1.summary.schemas.summary_schema import (
     BloodSugarMonthly,
     BMIChartData,
     BMIMonthly,
+    BodyPartScore,
+    BodyScoreData,
     RadarData,
     RecoveryChartData,
     StepRecordChartData,
@@ -29,6 +31,7 @@ from src.api.v1.summary.services import (
     get_blood_pressure_status,
     get_blood_sugar_status,
     get_bmi_status,
+    parse_attributes_from_record,
 )
 from src.api.v1.workout.schemas.routine_schema import PerformanceWorkoutItem
 from src.core.commons.error_message_commons import (
@@ -36,16 +39,34 @@ from src.core.commons.error_message_commons import (
     MISSING_SENT_BASIC_INFO,
     USER_NOT_FOUND,
 )
+from src.core.constants.body_constants import (
+    HIGHEST_REGION_BODY,
+    MAJOR_REGION_BODY,
+    MAX_BODY_SCORE,
+    MAX_DAILY_POINTS,
+    MIDDLE_SUB_REGION,
+    REGION_CLASSIFICATION_BODY,
+    REGION_TO_BODY_PART_FOR_STEP,
+    SCORE_REDUCE_RATE,
+    WALKING_TYPES,
+)
 from src.core.enums.enums import (
     BloodPressureStatus,
     BloodSugarStatus,
     BloodSugarType,
     BMIStatus,
+    BodyPartType,
     HealthHistoryType,
+    HighestRegionBody,
+    MajorRegionBody,
+    MiddleSubRegionBody,
+    RegionClassification,
+    WorkoutAttribute,
 )
 from src.core.exception.application_exceptions import NotFoundException
 from src.core.models.models import (
     HealthHistoryModel,
+    UserBodyScore,
     UserStepModel,
     UserTenantModel,
     UserTreatmentModel,
@@ -571,3 +592,247 @@ def get_blood_pressure_chart(user: CurrentUser, db: Session) -> BloodPressureCha
         blood_pressure_category=blood_pressure_category,
         chart_data=chart_data,
     )
+
+
+def get_body_score(user: CurrentUser, db: Session) -> BodyScoreData:
+    current_time = datetime.now(timezone.utc)
+    current_date = current_time.date()
+    user_id = user.user_id
+    tenant_id = user.tenant.id
+
+    step_body_part_scores = get_scores_from_steps(user, current_time, db)
+
+    today_body_part_scores = get_today_body_part_scores(user_id, tenant_id, current_date, step_body_part_scores, db)
+    previous_body_part_scores = get_previous_body_part_score(user_id, tenant_id, current_date, db)
+    total_body_part_score = combine_body_part_score_attributes(today_body_part_scores, previous_body_part_scores)
+
+    body_part_scores_final = []
+    for body_part_type, score, attributes in total_body_part_score:
+        body_part_value = BodyPartType[body_part_type].value if hasattr(BodyPartType, body_part_type) else ""
+        region, parent_region = get_region_info(body_part_type)
+        region_classification = get_region_classification(body_part_type)
+        weak_attributes_list = [WorkoutAttribute[attr].value for attr in attributes] if isinstance(attributes, list) else []
+
+        body_part_score = BodyPartScore(
+            type=body_part_type,
+            name=body_part_value,
+            score=score,
+            region=region,
+            parent_region=parent_region,
+            region_classification=region_classification,
+            attributes=weak_attributes_list,
+        )
+        body_part_scores_final.append(body_part_score)
+
+    total_score = 0
+    count_fields = 0
+    for body_part_score in body_part_scores_final:
+        total_score += body_part_score.score
+        count_fields += 1
+
+    total_health_balance = round(total_score / count_fields, 1) if count_fields > 0 else 0
+
+    return BodyScoreData(
+        current_at=current_time,
+        total_health_balance=total_health_balance,
+        body_parts=body_part_scores_final,
+    )
+
+
+def get_scores_from_steps(user: CurrentUser, current_time: datetime, db: Session):
+    steps = (
+        db.execute(
+            select(UserStepModel)
+            .where(
+                UserStepModel.user_id == user.user_id,
+                UserStepModel.tenant_id == user.tenant.id,
+                UserStepModel.step_count > 0,
+                cast(UserStepModel.start_at, Date) >= current_time.date(),
+                UserStepModel.end_at <= current_time,
+            )
+            .order_by(UserStepModel.start_at)
+        )
+        .scalars()
+        .all()
+    )
+
+    if not steps:
+        return {}
+
+    region_max_points = {}
+    body_part_points = {}
+
+    for step_record in steps:
+        if step_record.start_at and step_record.end_at:
+            duration_minutes = (step_record.end_at - step_record.start_at).total_seconds() / 60
+            if duration_minutes > 0:
+                steps_per_minute = step_record.step_count / duration_minutes
+
+                walking_type = None
+                for w_type, params in WALKING_TYPES.items():
+                    if params["steps_per_minute"][0] <= steps_per_minute < params["steps_per_minute"][1]:
+                        walking_type = w_type
+                        break
+
+                if walking_type:
+                    for category in WALKING_TYPES[walking_type]["categories"]:
+                        if category["range"][0] <= step_record.step_count <= category["range"][1]:
+                            for region, points in category["points"].items():
+                                region_max_points[region] = max(region_max_points.get(region, 0), points)
+                            break
+
+    for region, max_points in region_max_points.items():
+        if region in REGION_TO_BODY_PART_FOR_STEP:
+            for body_part in REGION_TO_BODY_PART_FOR_STEP[region]:
+                body_part_points[body_part] = min(1.4, max_points)
+
+    return body_part_points
+
+
+def combine_body_part_score_attributes(today_body_part_scores, previous_body_part_scores):
+    body_part_scores: List[Tuple[str, float, List[str]]] = []
+    for body_part in BodyPartType:
+        body_part_name = body_part.name
+
+        # Get today and previous scores with attributes
+        today_record = next((item for item in today_body_part_scores if item[0] == body_part_name), None)
+        previous_record = next((item for item in previous_body_part_scores if item[0] == body_part_name), None)
+
+        today_score = today_record[1] if today_record else 0.0
+        previous_score = previous_record[1] if previous_record else 0.0
+        final_score = min(MAX_BODY_SCORE, round(today_score + previous_score, 1))
+
+        # Parse attributes from both records
+        today_attrs = parse_attributes_from_record(today_record[2] if today_record else None)
+        previous_attrs = parse_attributes_from_record(previous_record[2] if previous_record else None)
+
+        combined_attrs = {}
+        all_keys = set(today_attrs.keys()) | set(previous_attrs.keys())
+        for key in all_keys:
+            combined_attrs[key] = today_attrs.get(key, 0) + previous_attrs.get(key, 0)
+
+        all_workout_attrs = {attr.name for attr in WorkoutAttribute}
+
+        if combined_attrs:
+            missing_attrs = all_workout_attrs - set(combined_attrs.keys())
+
+            if missing_attrs:
+                weak_attributes = list(missing_attrs)
+            else:
+                min_value = min(combined_attrs.values())
+                weak_attributes = [attr for attr, value in combined_attrs.items() if value == min_value]
+        else:
+            weak_attributes = list(all_workout_attrs)
+
+        body_part_scores.append((body_part_name, final_score, weak_attributes))
+    return body_part_scores
+
+
+def get_today_body_part_scores(
+    user_id: str, tenant_id: str, current_date: date, body_part_score_steps: dict, db: Session
+) -> List[Tuple[str, float, str]]:
+    today_body_part_scores: List[Tuple[str, float, str]] = []
+
+    body_part_name = [item.name for item in BodyPartType]
+    today_score_records = (
+        db.execute(
+            select(UserBodyScore)
+            .where(
+                UserBodyScore.user_id == user_id,
+                UserBodyScore.tenant_id == tenant_id,
+                UserBodyScore.type.in_(body_part_name),
+                UserBodyScore.start_date == current_date,
+            )
+            .order_by(UserBodyScore.start_date.desc())
+        )
+        .scalars()
+        .all()
+    )
+
+    for body_part in BodyPartType:
+        body_part_name = body_part.name
+
+        record = next(filter(lambda r: r.type == body_part_name, today_score_records), None)
+        if record:
+            today_total_score = record.score
+            current_day_step_score = body_part_score_steps.get(body_part_name, 0.0)
+            total_score_today = min(MAX_DAILY_POINTS, today_total_score + current_day_step_score)
+
+            today_body_part_scores.append((body_part_name, total_score_today, record.attributes))
+        else:
+            today_body_part_scores.append((body_part_name, round(body_part_score_steps.get(body_part_name, 0.0), 1), ""))
+
+    return today_body_part_scores
+
+
+def get_previous_body_part_score(user_id: str, tenant_id: str, current_date: date, db: Session) -> List[Tuple[str, float, str]]:
+    body_part_names = [body_part.name for body_part in BodyPartType]
+
+    all_records = (
+        db.execute(
+            select(UserBodyScore)
+            .where(
+                UserBodyScore.user_id == user_id,
+                UserBodyScore.tenant_id == tenant_id,
+                UserBodyScore.type.in_(body_part_names),
+                UserBodyScore.start_date < current_date,
+            )
+            .order_by(UserBodyScore.type, UserBodyScore.start_date.desc())
+        )
+        .scalars()
+        .all()
+    )
+
+    records_by_type = {}
+    for record in all_records:
+        if record.type not in records_by_type:
+            records_by_type[record.type] = []
+        records_by_type[record.type].append(record)
+
+    previous_body_part_scores = []
+    for body_part in BodyPartType:
+        body_part_name = body_part.name
+        previous_records = records_by_type.get(body_part_name, [])
+
+        total_score = 0.0
+
+        if previous_records:
+            for record in previous_records:
+                days_since_update = (current_date - record.start_date).days
+                reduced_score = max(0.0, round(float(record.score) - (days_since_update * SCORE_REDUCE_RATE), 1))
+                total_score += reduced_score
+                previous_body_part_scores.append((body_part_name, round(total_score, 1), record.attributes))
+        else:
+            previous_body_part_scores.append((body_part_name, 0.0, ""))
+
+    return previous_body_part_scores
+
+
+def get_region_info(body_part_type: str) -> tuple[str, str]:
+    for middle, sub in MIDDLE_SUB_REGION.items():
+        if body_part_type in sub:
+            middle_value = MiddleSubRegionBody[middle].value
+            return middle_value, middle_value
+
+    for major, middle in MAJOR_REGION_BODY.items():
+        if body_part_type in middle:
+            region = BodyPartType[body_part_type].value
+            parent_region = MajorRegionBody[major].value
+            return region, parent_region
+
+    if body_part_type in HIGHEST_REGION_BODY:
+        parent_region = HighestRegionBody[body_part_type].value
+        return parent_region, parent_region
+
+    return "", ""
+
+
+def get_region_classification(body_part_type: str) -> str:
+    for classification, body_parts in REGION_CLASSIFICATION_BODY.items():
+        if body_part_type in body_parts:
+            try:
+                return RegionClassification[classification].value
+            except (KeyError, ValueError):
+                return ""
+
+    return ""
