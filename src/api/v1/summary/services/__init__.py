@@ -131,8 +131,8 @@ def get_blood_pressure_status(systolic: Optional[float], diastolic: Optional[flo
             break
 
     status_severity = [
-        BloodPressureStatus.HYPOTENSION,
         BloodPressureStatus.NORMAL,
+        BloodPressureStatus.HYPOTENSION,
         BloodPressureStatus.CAUTION,
         BloodPressureStatus.STAGE_ONE_HYPERTENSION,
         BloodPressureStatus.STAGE_TWO_HYPERTENSION,
