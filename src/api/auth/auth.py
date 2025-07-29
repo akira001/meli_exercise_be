@@ -68,7 +68,7 @@ def create_otp(phone: str, country_code: str, is_mobile: bool, extra_check: bool
 
     user = db.query(UserModel).filter(UserModel.phone == phone).first()
 
-    if not user.is_active:
+    if user and not user.is_active:
         raise AccountDeactivatedException(ACCOUNT_DEACTIVATED)
 
     otp = "1234"
@@ -79,7 +79,7 @@ def create_otp(phone: str, country_code: str, is_mobile: bool, extra_check: bool
         if not is_mobile:
             raise NotFoundException(PHONE_NOT_FOUND)
 
-        role = db.query(RoleModel).filter(RoleModel.id == enums.Role.USER_PLAYER.name).first()
+        role = db.query(RoleModel).filter(RoleModel.id == enums.Role.USER_PLAYER.value[0]).first()
         user = UserModel(phone=phone, otp=otp)
         db.add(user)
         db.flush()

@@ -60,7 +60,6 @@ MOBILE_ROUTES = [
     sign_cookies_route,
     treatment_route,
     equipment_route,
-    history_route,
     step_route,
 ]
 

@@ -17,7 +17,7 @@ router = APIRouter(prefix=EXERCISE + V1 + HISTORY, tags=["history"])
 
 @router.get("", response_model=CommonResponse)
 def get_history_workout(
-    start_date: date = Query(None, alias="startDate"),
+    start_date: date = Query(alias="startDate"),
     end_date: Optional[date] = Query(None, alias="endDate"),
     current_user=Depends(require_permission(Feature.WORKOUT.name, Action.READ.name)),
     db: Session = Depends(get_db),
