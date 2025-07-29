@@ -19,9 +19,12 @@ from src.api.v1.cms.schemas.account_setting_schema import (
     UpdateAccount,
 )
 from src.core.commons.error_message_commons import DUPLICATE_PHONE_NUMBER
-from src.core.commons.message_commons import PERMISSION_DENIED
+from src.core.commons.message_commons import PERMISSION_DENIED, SMS_REGISTER_MESSAGE_AGENCY, \
+    SMS_REGISTER_MESSAGE_SERVICE
 from src.core.commons.response_commons import CommonResponse, Message, PaginatedResponse
-from src.core.enums.enums import Action, Feature, FeatureDetail, Role
+from src.core.configs import settings
+from src.core.constants.path_constants import AGENCY_WEB, SERVICE_WEB
+from src.core.enums.enums import Action, Feature, FeatureDetail, Role, WebType, CountryCode
 from src.core.exception.application_exceptions import (
     PermissionDeniedException,
     ValidationException,
@@ -33,6 +36,7 @@ from src.core.models.models import (
     UserTenantModel,
     UserTenantPermissionModel,
 )
+from src.wrs.api import wrs_auth
 
 
 def get_accounts_by_agency(request: FilterParams, current_user: CurrentUser, db: Session) -> PaginatedResponse:
@@ -163,7 +167,7 @@ def create_account_by_agency(request: CreateAccount, current_user: CurrentUser, 
         db.scalars(select(TenantModel.id).where(TenantModel.parent_id == current_user.tenant.id)).all()
     )
 
-    return __create_account(request, permission_mapping, related_tenant, current_user, db)
+    return __create_account(request, permission_mapping, related_tenant, current_user, db, WebType.AGENCY)
 
 
 def create_account_by_service(request: CreateAccount, current_user: CurrentUser, db: Session):
@@ -183,7 +187,7 @@ def create_account_by_service(request: CreateAccount, current_user: CurrentUser,
         db.scalars(select(TenantModel.id).where(TenantModel.parent_id == current_user.tenant.id)).all()
     )
 
-    return __create_account(request, permission_mapping, related_tenant, current_user, db)
+    return __create_account(request, permission_mapping, related_tenant, current_user, db, WebType.SERVICE)
 
 
 def __update_account(
@@ -293,6 +297,7 @@ def __create_account(
     related_tenants: List[str],
     current_user: CurrentUser,
     db: Session,
+    web_type: WebType,
 ):
     roles: List[Role] = permission_mapping.get(current_user.role.id, [])
 
@@ -310,7 +315,7 @@ def __create_account(
     try:
 
         db.execute(
-            insert(UserModel).values(id=user_id, phone=request.phone, user_name=request.name, memo=request.memo, is_active=True)
+            insert(UserModel).values(id=user_id, phone=request.phone, user_name=request.name, memo=request.memo, is_active=True, created_by=current_user.user_id)
         )
 
         db.execute(insert(UserTenantModel).values(user_id=user_id, tenant_id=request.belong, role_id=request.account_level))
@@ -328,6 +333,9 @@ def __create_account(
             )
 
         db.commit()
+        if not settings.IS_SANDBOX:
+            send_message_to_user(request.name, request.phone, request.account_level, request.country_code, web_type)
+
     except IntegrityError as e:
         db.rollback()
         if isinstance(e.orig, UniqueViolation):
@@ -388,7 +396,7 @@ def __get_accounts(
         page=page,
         size=size,
         total=total,
-        data=[__to_account_info(user, [], permission_key_map) for user in user_list],
+        data=[__to_account_info(user, [], permission_key_map, db) for user in user_list],
     )
 
 
@@ -424,7 +432,7 @@ def __get_account_by_id(
 
     return CommonResponse(
         message=Message(code=status.HTTP_200_OK),
-        data=__to_account_info(user, [p.permission_id for p in permissions], permission_key_map),
+        data=__to_account_info(user, [p.permission_id for p in permissions], permission_key_map, db),
         success=True,
     )
 
@@ -470,9 +478,17 @@ def __get_permission_mapping(
 
 
 def __to_account_info(
-    account: UserModel, permissions: List[str], permission_key_map: dict[tuple[str, str, str], bool]
+    account: UserModel, permissions: List[str], permission_key_map: dict[tuple[str, str, str], bool], db: Session
 ) -> AccountInfo:
     tenant = account.user_tenants[0] if account.user_tenants else None
+
+    registrant: List[str] = []
+    if account.created_by:
+        created_by_user = db.execute(
+            select(UserModel.user_name, UserModel.phone).where(UserModel.id == account.created_by)).first()
+        if created_by_user:
+            registrant.extend([created_by_user.user_name, created_by_user.phone])
+
     return AccountInfo(
         id=account.id,
         phone=account.phone,
@@ -480,7 +496,7 @@ def __to_account_info(
         memo=account.memo,
         last_login=account.last_login,
         date_created=account.created_at,
-        registrant=account.created_by_user.user_name if account.created_by_user else "",
+        registrant=registrant,
         account_level=tenant.role_id if tenant else "",
         belong=tenant.tenant_id if tenant else "",
         status=account.is_active,
@@ -548,3 +564,22 @@ def __init_permission_table_mapping(
             final_result[key].extend(result[v])
 
     return final_result
+
+
+def send_message_to_user(
+    user_name: str, phone: str, role: str, country_code: str, web_type: WebType,
+):
+    body = ""
+    if web_type == WebType.AGENCY:
+        body = SMS_REGISTER_MESSAGE_AGENCY.format(user_name=user_name, role=role, web_url=AGENCY_WEB)
+    elif web_type == WebType.SERVICE:
+        body = SMS_REGISTER_MESSAGE_SERVICE.format(user_name=user_name, role=role, web_url=SERVICE_WEB)
+
+    params = {
+        "body": body,
+        "recipientNo": phone,
+    }
+    if country_code and country_code != CountryCode.KOREAN.value:
+        params["countryCode"] = country_code
+
+    wrs_auth.sent_message(params)

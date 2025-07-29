@@ -161,6 +161,7 @@ def verify_otp_and_login(phone: str, otp: str, api_key: str, extra_check: bool, 
         raise AccountDeactivatedException(ACCOUNT_DEACTIVATED)
 
     user.last_login = datetime.now(timezone.utc)
+    db.commit()
 
     otp_attempts.pop(phone, None)
     banned_numbers.discard(phone)

@@ -51,6 +51,16 @@ class FeatureDetail(Enum):
     CHAT_CHANNEL = "User Customer Consultant & Support Chat Channel"
 
 
+class WebType(Enum):
+    AGENCY = "AGENCY"
+    API_AGENT = "API_AGENT"
+    SERVICE = "SERVICE"
+
+
+class CountryCode(Enum):
+    KOREAN = "82"
+
+
 class MediaType(Enum):
     THUMBNAIL = "thumbnail"
     MEDIA = "media"

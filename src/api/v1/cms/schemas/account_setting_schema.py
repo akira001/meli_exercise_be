@@ -49,6 +49,7 @@ class CreateAccount(CamelCaseModel):
     account_level: str
     memo: Optional[str] = None
     permissions: List[str]
+    country_code: Optional[str] = None
 
 
 class AccountInfo(CamelCaseModel):
@@ -60,7 +61,7 @@ class AccountInfo(CamelCaseModel):
     memo: Optional[str] = None
     last_login: Optional[datetime] = None
     date_created: datetime
-    registrant: Optional[str]
+    registrant: Optional[List[str]] = None
     status: bool
     updatable: bool
     deletable: bool

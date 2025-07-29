@@ -69,7 +69,7 @@ def init_permission_table(
     )
 
 
-@router.get(USER_ID, response_model=PaginatedResponse)
+@router.get(USER_ID, response_model=CommonResponse)
 def get_account_by_id(
     user_id: str,
     tenant_id: str = Query(None, alias="tenantId"),

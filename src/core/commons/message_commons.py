@@ -13,3 +13,15 @@ GET_BASIC_INFO_SUCCESSFULLY = "Get basic information successfully"
 SEND_STEP_COUNT_SUCCESSFULLY = "Send step count information successfully"
 UPDATE_BLOOD_SUGAR_SUCCESSFULLY = "Update blood sugar information successfully"
 UPDATE_BLOOD_PRESSURE_SUCCESSFULLY = "Update blood pressure information successfully"
+SMS_REGISTER_MESSAGE_AGENCY = (
+    "Hi [{user_name}]!\n"
+    "You've been invited to join Agency Admin Management as a [{role}].\n"
+    "Please access the link below, log in using your phone number and enter the OTP code to get started.\n"
+    "Agency Admin Web: [{web_url}]"
+)
+SMS_REGISTER_MESSAGE_SERVICE = (
+    "Hi [{user_name}]!\n"
+    "You've been invited to join Service Admin Management as a [{role}].\n"
+    "Please access the link below, log in using your phone number and enter the OTP code to get started.\n"
+    "Service Admin Web: [{web_url}]"
+)
