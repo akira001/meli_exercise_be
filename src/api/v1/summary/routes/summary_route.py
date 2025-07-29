@@ -15,6 +15,7 @@ from src.core.constants.path_constants import (
     BLOOD_PRESSURE_CHART,
     BLOOD_SUGAR_CHART,
     BMI_CHART,
+    BODY_SCORE,
     EXERCISE,
     RADAR_CHART,
     RECOVERY_CHART,
@@ -144,5 +145,17 @@ def get_blood_pressure_chart(
     return CommonResponse(
         message=Message(code=status.HTTP_200_OK),
         data=summary_service.get_blood_pressure_chart(current_user, db),
+        success=True,
+    )
+
+
+@router.get(BODY_SCORE, response_model=CommonResponse)
+def get_body_score(
+    current_user=Depends(require_permission(Feature.SUMMARY.name, Action.READ.name)),
+    db: Session = Depends(get_db),
+):
+    return CommonResponse(
+        message=Message(code=status.HTTP_200_OK),
+        data=summary_service.get_body_score(current_user, db),
         success=True,
     )

@@ -125,6 +125,7 @@ class RoutineModel(Base):
     body_parts: Mapped[list[str]] = mapped_column(StringListType(String), nullable=True)
     feedback_difficulty_level: Mapped[str] = mapped_column(String(10), nullable=True)
     feedback_reason: Mapped[str] = mapped_column(String, nullable=True)
+    routine_ref_uuid: Mapped[str] = mapped_column(String(50), nullable=True)
     created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now)
     updated_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now, onupdate=datetime.datetime.now)
 
@@ -186,3 +187,19 @@ class HealthHistoryModel(Base):
     month: Mapped[str] = mapped_column(String(20), nullable=False)
     created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now)
     updated_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now, onupdate=datetime.datetime.now)
+
+
+class UserBodyScore(Base):
+    __tablename__ = "user_body_scores"
+
+    uuid: Mapped[str] = mapped_column(String(50), primary_key=True, default=lambda: str(uuid_pkg.uuid4()))
+    user_id: Mapped[str] = mapped_column(String(50), nullable=False)
+    tenant_id: Mapped[str] = mapped_column(String(50), nullable=False)
+    type: Mapped[str] = mapped_column(String(20), nullable=False)
+    start_date: Mapped[datetime.date] = mapped_column(Date, nullable=False)
+    score: Mapped[float] = mapped_column(Float)
+    attributes: Mapped[str] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now)
+    updated_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now, onupdate=datetime.datetime.now)
+
+    __table_args__ = (UniqueConstraint("user_id", "tenant_id", "type", "start_date"),)
