@@ -78,6 +78,61 @@ class BloodPressureStatus(str, Enum):
     STAGE_TWO_HYPERTENSION = "2기고혈압"
 
 
+class BodyPartType(str, Enum):
+    BRAIN_HEALTH = "두뇌활동"
+    CARDIOVASCULAR = "심혈관"
+    CHEST = "가슴"
+    NECK = "목"
+    UPPER_ARMS = "상완"
+    SHOULDER = "어깨"
+    FOREARMS = "전완"
+    BACK = "등"
+    ABDOMEN = "배"
+    ELBOWS = "팔꿈치"
+    WAIST = "허리"
+    WRISTS = "손목"
+    HIPS = "엉덩이"
+    FINGERS = "손가락"
+    THIGHS = "허벅지"
+    HIP_JOINT = "고관절"
+    CALF = "종아리"
+    KNEES = "무릎"
+    TOES = "발가락"
+    ANKLES = "발목"
+
+
+class HighestRegionBody(str, Enum):
+    BRAIN_HEALTH = "두뇌활동"
+    CARDIOVASCULAR = "심혈관"
+    FULL_BODY = "전신"
+
+
+class MajorRegionBody(str, Enum):
+    UPPER_BODY = "상체"
+    LOWER_BODY = "하체"
+
+
+class MiddleSubRegionBody(str, Enum):
+    ARM = "팔"
+    HAND = "손"
+    PELVIS = "골반"
+    LEG = "다리"
+    FOOT = "발"
+
+
+class WorkoutAttribute(str, Enum):
+    BALANCE = "밸런스"
+    ENDURANCE = "지구력"
+    STRENGTH = "근력"
+    MOBILITY = "가동성"
+    FLEXIBILITY = "유연성"
+
+
+class RegionClassification(str, Enum):
+    JOINT = "관절"
+    MUSCLE = "근육"
+
+
 EXTENSION_MAP = {
     # Thumbnail
     ".jpg": MediaType.THUMBNAIL,

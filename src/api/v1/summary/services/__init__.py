@@ -1,4 +1,5 @@
 import calendar
+import json
 from datetime import datetime, timezone
 from typing import List, Optional
 
@@ -141,3 +142,14 @@ def get_blood_pressure_status(systolic: Optional[float], diastolic: Optional[flo
     diastolic_severity = status_severity.index(diastolic_status)
 
     return status_severity[max(systolic_severity, diastolic_severity)]
+
+
+def parse_attributes_from_record(record_attributes: str) -> dict:
+    if not record_attributes:
+        return {}
+
+    try:
+        parsed = json.loads(record_attributes)
+        return parsed[0] if parsed else {}
+    except (json.JSONDecodeError, TypeError, IndexError):
+        return {}

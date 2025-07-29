@@ -12,7 +12,7 @@ from src.api.v1.workout.schemas.body_part_schema import (
     BodyPartRegionItem,
     UpdateWorkoutDuration,
 )
-from src.api.v1.workout.services import list_to_json
+from src.api.v1.workout.services import list_to_json, update_scores_from_workout
 from src.core.models.models import WorkoutModel
 from src.wrs.api import bodypart as external_service
 
@@ -92,7 +92,9 @@ def update_workout_duration(request: UpdateWorkoutDuration, current_user: Curren
         )
     ).scalar_one_or_none()
 
+    today_workout_status = False
     if today_workout:
+        today_workout_status = today_workout.is_done
         workout = today_workout
     else:
         workout = WorkoutModel(
@@ -118,5 +120,11 @@ def update_workout_duration(request: UpdateWorkoutDuration, current_user: Curren
 
     for key in request.model_fields_set & workout_upsert_data.keys():
         workout_upsert_data[key](workout, request)
+
+    if today_workout is None and request.is_done:
+        update_scores_from_workout(current_user, workout, db)
+    elif today_workout is not None:
+        if not today_workout_status and request.is_done:
+            update_scores_from_workout(current_user, workout, db)
 
     db.commit()
