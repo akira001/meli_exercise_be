@@ -1,6 +1,6 @@
-from typing import Optional, TypeVar
+from typing import List, Optional, TypeVar
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 T = TypeVar("T")
 
@@ -16,3 +16,11 @@ class CommonResponse(BaseModel):
     data: T
     totalPages: Optional[int] = None
     success: bool
+
+
+class PaginatedResponse(BaseModel):
+    message: Message
+    page: int = 1
+    size: int = 20
+    total: int = 0
+    data: List[T] = Field(default_factory=list)

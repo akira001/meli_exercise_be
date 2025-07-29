@@ -36,6 +36,9 @@ class UserModel(Base):
     updated_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now, onupdate=datetime.datetime.now)
     invited_by_user_id: Mapped[str] = mapped_column(String(50))
     invitation_link: Mapped[str] = mapped_column(Text)
+    memo: Mapped[str] = mapped_column(String)
+    created_by: Mapped[str] = mapped_column(String(50))
+    last_login: Mapped[datetime.datetime] = mapped_column(DateTime)
 
     user_tenants: Mapped[List["UserTenantModel"]] = relationship(back_populates="user")
 
@@ -88,6 +91,8 @@ class PermissionModel(Base):
     action: Mapped[str] = mapped_column(String, nullable=False)
     role_id: Mapped[str] = mapped_column(String(50), ForeignKey("roles.id"), nullable=False)
     description: Mapped[str] = mapped_column(Text)
+    label: Mapped[str] = mapped_column(Text)
+    belong_to: Mapped[str] = mapped_column(String, nullable=False)
 
     role: Mapped["RoleModel"] = relationship(back_populates="permissions")
     user_tenant_permissions: Mapped[List["UserTenantPermissionModel"]] = relationship(back_populates="permission")

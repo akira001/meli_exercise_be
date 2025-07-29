@@ -15,9 +15,7 @@ class GeneralException(ApplicationException):
 
 class AuthenticationException(ApplicationException):
     def __init__(self):
-        super().__init__(
-            HTTPStatus.UNAUTHORIZED.phrase, status_code=HTTPStatus.UNAUTHORIZED
-        )
+        super().__init__(HTTPStatus.UNAUTHORIZED.phrase, status_code=HTTPStatus.UNAUTHORIZED)
 
 
 class NoDataException(ApplicationException):

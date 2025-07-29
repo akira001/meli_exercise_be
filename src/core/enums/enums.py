@@ -7,7 +7,15 @@ from src.core.exception.application_exceptions import UnsupportedMediaTypeExcept
 
 
 class Role(Enum):
-    USER = "USER"
+    SUPER_ADMIN = ("SA", "Super Admin")
+    GENERAL_CONTENT_MANAGER = ("GCM", "General Content Manager")
+    GENERAL_SERVICE_MANAGER = ("GSM", "General Service Manager")
+    API_AGENT = ("AA", "API Agent")
+    SERVICE_SUPER_ADMIN = ("SSA", "Service Super Admin")
+    SERVICE_SUB_ADMIN = ("SUB", "Service Sub Admin")
+    USER_PLAYER = ("USER", "User / Player")
+    USER_SUBSCRIBER = ("SRB", "User/ Subscriber")
+    CHANEL_ADMIN = ("CHA", "Channel Admin")
 
 
 class Action(Enum):
@@ -27,6 +35,30 @@ class Feature(Enum):
     WORKOUT = "WORKOUT"
     STEP = "STEP"
     SUMMARY = "SUMMARY"
+    ACCOUNT_SETTING = "ACCOUNT_SETTING"
+    QUESTIONNAIRE = "QUESTIONNAIRE"
+
+
+class FeatureDetail(Enum):
+    ACCOUNT_SETTING_AGENT_ADMIN = "Account Setting: API Agent Admin"
+    ACCOUNT_SETTING_AGENT_CONTENT_MANAGER = "Account Setting: General Content Manager"
+    ACCOUNT_SETTING_SERVICE_MANAGER = "Account Setting: General Service Manager"
+    ACCOUNT_SETTING_SUPER_ADMIN = "Account Setting: Super Admin"
+    ACCOUNT_SETTING_SERVICE_SUPER_ADMIN = "Account Setting: Service Super Admin"
+    ACCOUNT_SETTING_SERVICE_SUB_ADMIN = "Account Setting: Service Sub Admin"
+    ACCOUNT_SETTING_SERVICE_USER = "Account Setting: Service User/Player"
+    QUESTIONNAIRE = "Details Questionnaire"
+    CHAT_CHANNEL = "User Customer Consultant & Support Chat Channel"
+
+
+class WebType(Enum):
+    AGENCY = "AGENCY"
+    API_AGENT = "API_AGENT"
+    SERVICE = "SERVICE"
+
+
+class CountryCode(Enum):
+    KOREAN = "82"
 
 
 class MediaType(Enum):
