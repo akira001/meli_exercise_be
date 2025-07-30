@@ -40,7 +40,7 @@ FASTING_BLOOD_SUGAR_THRESHOLDS = {
     126: BloodSugarStatus.DIABETES,
     110: BloodSugarStatus.DIABETES_RISK,
     100: BloodSugarStatus.CAUTION,
-    99: BloodSugarStatus.NORMAL,
+    71: BloodSugarStatus.NORMAL,
     float("-inf"): BloodSugarStatus.HYPOGLYCEMIA,
 }
 
