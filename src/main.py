@@ -77,6 +77,6 @@ for route in SERVICE_ROUTES:
     service_app.include_router(route.router)
 
 
-main_app.mount("/api/agency", agency_app)
-main_app.mount("/api/service", service_app)
+main_app.mount(API + "/agency", agency_app)
+main_app.mount(API + "/service", service_app)
 main_app.mount("/", mobile_app)
