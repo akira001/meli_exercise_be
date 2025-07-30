@@ -33,15 +33,15 @@ from src.core.middleware import (
 
 main_app = FastAPI(title="Main Gateway", docs_url=None, redoc_url=None, openapi_url=None)
 mobile_app = FastAPI(
-    docs_url="/api/docs", openapi_url="/api/docs/openapi.json", middleware=[Middleware(UserValidationMiddleware)]
+    docs_url="/docs", openapi_url="/api/docs/openapi.json", middleware=[Middleware(UserValidationMiddleware)]
 )
 
 agency_app = FastAPI(
-    docs_url="/api/docs/agency", openapi_url="/api/docs/agency/openapi.json", middleware=[Middleware(AgencyValidationMiddleware)]
+    docs_url="/docs", openapi_url="/api/docs/openapi.json", middleware=[Middleware(AgencyValidationMiddleware)]
 )
 
 service_app = FastAPI(
-    docs_url="/api/docs/service", openapi_url="/api/docs/service/openapi.json", middleware=[Middleware(ServiceValidationMiddleware)]
+    docs_url="/docs", openapi_url="/api/docs/openapi.json", middleware=[Middleware(ServiceValidationMiddleware)]
 )
 #
 register_exception_handlers(agency_app)
