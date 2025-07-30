@@ -37,11 +37,11 @@ mobile_app = FastAPI(
 )
 
 agency_app = FastAPI(
-    docs_url="/api/docs", openapi_url="/api/docs/openapi.json", middleware=[Middleware(AgencyValidationMiddleware)]
+    docs_url="/api/docs/agency", openapi_url="/api/docs/agency/openapi.json", middleware=[Middleware(AgencyValidationMiddleware)]
 )
 
 service_app = FastAPI(
-    docs_url="/api/docs", openapi_url="/api/docs/openapi.json", middleware=[Middleware(ServiceValidationMiddleware)]
+    docs_url="/api/docs/service", openapi_url="/api/docs/service/openapi.json", middleware=[Middleware(ServiceValidationMiddleware)]
 )
 #
 register_exception_handlers(agency_app)
@@ -71,12 +71,12 @@ for route in MOBILE_ROUTES:
     mobile_app.include_router(route.router, prefix=API + MELI)
 
 for route in AGENCY_ROUTES:
-    agency_app.include_router(route.router, prefix=API)
+    agency_app.include_router(route.router)
 
 for route in SERVICE_ROUTES:
-    service_app.include_router(route.router, prefix=API)
+    service_app.include_router(route.router)
 
 
-main_app.mount("/agency", agency_app)
-main_app.mount("/service", service_app)
+main_app.mount("/api/agency", agency_app)
+main_app.mount("/api/service", service_app)
 main_app.mount("/", mobile_app)
