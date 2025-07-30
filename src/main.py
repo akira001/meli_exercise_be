@@ -37,11 +37,11 @@ mobile_app = FastAPI(
 )
 
 agency_app = FastAPI(
-    docs_url="/docs", openapi_url="/api/docs/openapi.json", middleware=[Middleware(AgencyValidationMiddleware)]
+    docs_url="/docs", openapi_url="/docs/openapi.json", middleware=[Middleware(AgencyValidationMiddleware)]
 )
 
 service_app = FastAPI(
-    docs_url="/docs", openapi_url="/api/docs/openapi.json", middleware=[Middleware(ServiceValidationMiddleware)]
+    docs_url="/docs", openapi_url="/docs/openapi.json", middleware=[Middleware(ServiceValidationMiddleware)]
 )
 #
 register_exception_handlers(agency_app)
