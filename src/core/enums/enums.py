@@ -37,6 +37,7 @@ class Feature(Enum):
     SUMMARY = "SUMMARY"
     ACCOUNT_SETTING = "ACCOUNT_SETTING"
     QUESTIONNAIRE = "QUESTIONNAIRE"
+    MEMBER_SETTING = "MEMBER_SETTING"
 
 
 class FeatureDetail(Enum):
@@ -49,6 +50,7 @@ class FeatureDetail(Enum):
     ACCOUNT_SETTING_SERVICE_USER = "Account Setting: Service User/Player"
     QUESTIONNAIRE = "Details Questionnaire"
     CHAT_CHANNEL = "User Customer Consultant & Support Chat Channel"
+    MEMBER_SETTING_SERVICE_SUPER_ADMIN = "Member Setting: Service Super Admin"
 
 
 class WebType(Enum):
@@ -163,6 +165,12 @@ class WorkoutAttribute(str, Enum):
 class RegionClassification(str, Enum):
     JOINT = "관절"
     MUSCLE = "근육"
+
+
+class OperatingSystem(str, Enum):
+    ANDROID = "ANDROID"
+    IOS = "IOS"
+    OTHER = "OTHER"
 
 
 EXTENSION_MAP = {

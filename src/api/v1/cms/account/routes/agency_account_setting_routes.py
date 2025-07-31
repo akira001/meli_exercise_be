@@ -1,12 +1,12 @@
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
-from src.api.v1.cms.schemas.account_setting_schema import (
+from src.api.v1.cms.account.schemas.account_setting_schema import (
     CreateAccount,
     FilterParams,
     UpdateAccount,
 )
-from src.api.v1.cms.services import account_setting_service
+from src.api.v1.cms.account.services import account_setting_service
 from src.core.commons.response_commons import CommonResponse, Message, PaginatedResponse
 from src.core.constants.path_constants import (
     ACCOUNT_SETTING,
@@ -29,7 +29,7 @@ def get_accounts(
     current_user=Depends(require_permission(Feature.ACCOUNT_SETTING.name, Action.READ.name)),
     db: Session = Depends(get_db),
 ):
-    return account_setting_service.get_accounts_by_service(request, current_user, db)
+    return account_setting_service.get_accounts_by_agency(request, current_user, db)
 
 
 @router.get(PERMISSION_MAPPING, response_model=CommonResponse)
@@ -39,7 +39,21 @@ def get_permission_mapping(
 ):
     return CommonResponse(
         message=Message(code=status.HTTP_200_OK),
-        data=account_setting_service.get_permission_mapping_by_service(current_user, db),
+        data=account_setting_service.get_permission_mapping_by_agency(current_user, db),
+        success=True,
+    )
+
+
+@router.put(USER_ID, response_model=CommonResponse)
+def update(
+    user_id: str,
+    request: UpdateAccount,
+    current_user=Depends(require_permission(Feature.ACCOUNT_SETTING.name, Action.UPDATE.name)),
+    db: Session = Depends(get_db),
+):
+    return CommonResponse(
+        message=Message(code=status.HTTP_200_OK),
+        data=account_setting_service.update_account_by_agency(user_id, request, current_user, db),
         success=True,
     )
 
@@ -52,7 +66,7 @@ def create(
 ):
     return CommonResponse(
         message=Message(code=status.HTTP_200_OK),
-        data=account_setting_service.create_account_by_service(request, current_user, db),
+        data=account_setting_service.create_account_by_agency(request, current_user, db),
         success=True,
     )
 
@@ -64,7 +78,7 @@ def init_permission_table(
 ):
     return CommonResponse(
         message=Message(code=status.HTTP_200_OK),
-        data=account_setting_service.init_permission_table_mapping_by_service(current_user, db),
+        data=account_setting_service.init_permission_table_mapping_by_agency(current_user, db),
         success=True,
     )
 
@@ -76,18 +90,4 @@ def get_account_by_id(
     current_user=Depends(require_permission(Feature.ACCOUNT_SETTING.name, Action.READ.name)),
     db: Session = Depends(get_db),
 ):
-    return account_setting_service.get_user_service_by_id(user_id, tenant_id, current_user, db)
-
-
-@router.put(USER_ID, response_model=CommonResponse)
-def update(
-    user_id: str,
-    request: UpdateAccount,
-    current_user=Depends(require_permission(Feature.ACCOUNT_SETTING.name, Action.UPDATE.name)),
-    db: Session = Depends(get_db),
-):
-    return CommonResponse(
-        message=Message(code=status.HTTP_200_OK),
-        data=account_setting_service.update_account_by_service(user_id, request, current_user, db),
-        success=True,
-    )
+    return account_setting_service.get_user_agency_by_id(user_id, tenant_id, current_user, db)

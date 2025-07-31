@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session, joinedload, load_only
 
 from src.api.auth.schemas.auth_schemas import CurrentUser
 from src.core.enums.enums import Action, Feature, Role
+from src.core.models.models import PermissionModel, UserTenantPermissionModel
 
 
 def get_related_permission(
@@ -37,6 +38,3 @@ def get_related_permission(
                 valid_roles.append(role.value[0])
 
     return valid_tenant, valid_roles, permission_key_map
-
-
-from src.core.models.models import PermissionModel, UserTenantPermissionModel

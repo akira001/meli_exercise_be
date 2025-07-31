@@ -25,3 +25,4 @@ SMS_REGISTER_MESSAGE_SERVICE = (
     "Please access the link below, log in using your phone number and enter the OTP code to get started.\n"
     "Service Admin Web: [{web_url}]"
 )
+CREATE_MEMBER_SUCCESSFULLY = "Member created successfully"
