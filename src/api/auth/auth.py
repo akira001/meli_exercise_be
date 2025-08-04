@@ -31,7 +31,7 @@ from src.core.commons.message_commons import (
 from src.core.configs import settings
 from src.core.constants.data_constants import COUNTRY_CODE_TO_TIMEZONE, PHONE_PATTERN
 from src.core.enums import enums
-from src.core.enums.enums import Role
+from src.core.enums.enums import JoinMethod, MemberStatus, Role
 from src.core.exception.application_exceptions import (
     AccountDeactivatedException,
     AuthenticationException,
@@ -82,7 +82,7 @@ def create_otp(phone: str, country_code: str, is_mobile: bool, extra_check: bool
             raise NotFoundException(PHONE_NOT_FOUND)
 
         role = db.query(RoleModel).filter(RoleModel.id == enums.Role.USER_PLAYER.value[0]).first()
-        user = UserModel(phone=phone, otp=otp)
+        user = UserModel(phone=phone, otp=otp, member_status=MemberStatus.GENERAL.name, join_method=JoinMethod.JOIN.name)
         db.add(user)
         db.flush()
 

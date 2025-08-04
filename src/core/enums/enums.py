@@ -180,6 +180,12 @@ class MemberStatus(str, Enum):
     WITHDRAWN = "Withdrawn"
 
 
+class JoinMethod(str, Enum):
+    JOIN = "Join"
+    Invitation = "Invitation"
+    Registration = "Registration"
+
+
 EXTENSION_MAP = {
     # Thumbnail
     ".jpg": MediaType.THUMBNAIL,
