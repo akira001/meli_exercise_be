@@ -13,16 +13,23 @@ from src.api.v1.cms.service.member.schemas.member_setting_schema import (
     MemberFilterParams,
     MemberInfo,
     SurgeryItem,
+    TenantMember,
 )
 from src.api.v1.exercise.schemas import convert_date_to_utc_z
-from src.core.commons.error_message_commons import DUPLICATE_PHONE_NUMBER
+from src.core.commons.error_message_commons import (
+    DUPLICATE_PHONE_NUMBER,
+    INVALID_MEMBER_STATUS,
+    INVALID_OPERATING_SYSTEM,
+)
 from src.core.commons.response_commons import Message, PaginatedResponse
 from src.core.configs import settings
-from src.core.enums.enums import CountryCode, OperatingSystem, Role
+from src.core.constants.path_constants import APP_STORE_URL
+from src.core.enums.enums import CountryCode, MemberStatus, OperatingSystem, Role
 from src.core.exception.application_exceptions import ValidationException
 from src.core.models.models import (
     AccessLogModel,
     RoleModel,
+    TenantModel,
     UserModel,
     UserTenantModel,
     UserTenantPermissionModel,
@@ -47,6 +54,14 @@ def get_members_info(request: MemberFilterParams, current_user: CurrentUser, db:
 
     if request.status:
         query = query.where(UserModel.member_status == request.status.upper())
+
+    if request.app_os:
+        if request.app_os.upper() not in [e.name for e in OperatingSystem]:
+            raise ValidationException(message=INVALID_OPERATING_SYSTEM)
+
+    if request.status:
+        if request.status.upper() not in [e.name for e in MemberStatus]:
+            raise ValidationException(message=INVALID_MEMBER_STATUS)
 
     query = query.offset(skip).limit(size)
     user_list = db.execute(query).scalars().all()
@@ -74,7 +89,7 @@ def get_members_info(request: MemberFilterParams, current_user: CurrentUser, db:
         if access_log:
             last_login = access_log.start_at
             app_version = access_log.app_version if access_log.app_version else ""
-            app_os = access_log.app_os if access_log.app_os else ""
+            app_os = access_log.app_os.upper() if access_log.app_os else ""
             country_code = access_log.country_code if access_log.country_code else ""
 
         treatments = (
@@ -94,6 +109,18 @@ def get_members_info(request: MemberFilterParams, current_user: CurrentUser, db:
             else []
         )
 
+        member_status = member.member_status or ""
+        if last_login and (current_time.date() - last_login.date()).days > 365:
+            member_status = MemberStatus.DORMANT.name
+        elif member.phone == "":
+            member_status = MemberStatus.WITHDRAWN.name
+        elif not member.member_status:
+            member_status = MemberStatus.GENERAL.name
+
+        if member.member_status != member_status:
+            member.member_status = member_status
+            db.add(member)
+
         member_info = MemberInfo(
             id=user_id if user_id else "",
             phone=member.phone,
@@ -108,14 +135,16 @@ def get_members_info(request: MemberFilterParams, current_user: CurrentUser, db:
             belong_id=tenant_id if tenant_id else "",
             belong_name=item.tenant.name,
             last_login=last_login,
-            status=member.member_status if member.member_status else "",
+            status=member_status,
             join_via=member.join_method + " (" + item.tenant.name + ")" if member.join_method else "",
             created_at=member.created_at,
         )
         members_info.append(member_info)
 
+    db.commit()
+
     if request.app_os is not None:
-        if request.app_os.upper() == OperatingSystem.OTHER:
+        if request.app_os.upper() == OperatingSystem.OTHERS:
             members_info = list(filter(lambda x: x.app_os not in (OperatingSystem.ANDROID, OperatingSystem.IOS), members_info))
         else:
             members_info = list(filter(lambda x: x.app_os == request.app_os.upper(), members_info))
@@ -212,7 +241,7 @@ def create_member(request: CreateMember, current_user: CurrentUser, db: Session)
     db.commit()
 
     if not settings.IS_SANDBOX and request.is_send_invitation and request.message_invitation is not None:
-        send_message_to_member(request.phone, request.country_code, request.message_invitation)
+        send_message_to_member(request.name, request.phone, request.country_code, request.message_invitation)
 
 
 def create_member_client(
@@ -251,12 +280,32 @@ def create_member_client(
     return user_id_recommendation
 
 
-def send_message_to_member(phone: str, country_code: str, message: str):
+def send_message_to_member(name: str, phone: str, country_code: str, message: str):
+    body = message.format(
+        link=APP_STORE_URL,
+    )
     params = {
-        "body": message,
+        "body": body,
         "recipientNo": phone,
     }
     if country_code and country_code != CountryCode.KOREAN.value:
         params["countryCode"] = country_code
 
     wrs_auth.sent_message(params)
+
+
+def get_tenant_member(tenant_id: str, current_user: CurrentUser, db: Session) -> List[TenantMember]:
+    tenant_models = (
+        db.execute(select(TenantModel).where((TenantModel.id == tenant_id) | (TenantModel.parent_id == tenant_id)))
+        .scalars()
+        .all()
+    )
+
+    tenant_members = [
+        TenantMember(
+            id=tenant.id,
+            name=tenant.name,
+        )
+        for tenant in tenant_models
+    ]
+    return tenant_members

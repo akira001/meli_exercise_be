@@ -168,9 +168,16 @@ class RegionClassification(str, Enum):
 
 
 class OperatingSystem(str, Enum):
-    ANDROID = "ANDROID"
-    IOS = "IOS"
-    OTHER = "OTHER"
+    ANDROID = "Android"
+    IOS = "iOS"
+    OTHERS = "others"
+
+
+class MemberStatus(str, Enum):
+    REHAB = "Rehab"
+    GENERAL = "General"
+    DORMANT = "Dormant"
+    WITHDRAWN = "Withdrawn"
 
 
 EXTENSION_MAP = {

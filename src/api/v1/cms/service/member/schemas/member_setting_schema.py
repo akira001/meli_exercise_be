@@ -67,3 +67,8 @@ class CreateMember(CamelCaseModel):
     surgeries: List[SurgeryItem] = Field(default_factory=list)
     message_invitation: Optional[str] = None
     is_send_invitation: bool = False
+
+
+class TenantMember(CamelCaseModel):
+    id: str
+    name: str
