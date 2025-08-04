@@ -595,6 +595,9 @@ def send_message_to_user(
     country_code: str,
     web_type: WebType,
 ):
+    if country_code and country_code != CountryCode.KOREAN.value:
+        return
+
     body = ""
     if web_type == WebType.AGENCY:
         body = SMS_REGISTER_MESSAGE_AGENCY.format(user_name=user_name, role=role, web_url=AGENCY_WEB)
@@ -605,7 +608,4 @@ def send_message_to_user(
         "body": body,
         "recipientNo": phone,
     }
-    if country_code and country_code != CountryCode.KOREAN.value:
-        params["countryCode"] = country_code
-
-    wrs_auth.sent_message(params)
+    wrs_auth.send_message(params)

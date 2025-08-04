@@ -241,7 +241,7 @@ def create_member(request: CreateMember, current_user: CurrentUser, db: Session)
     db.commit()
 
     if not settings.IS_SANDBOX and request.is_send_invitation and request.message_invitation is not None:
-        send_message_to_member(request.name, request.phone, request.country_code, request.message_invitation)
+        send_message_to_member(request.phone, request.country_code, request.message_invitation)
 
 
 def create_member_client(
@@ -280,7 +280,10 @@ def create_member_client(
     return user_id_recommendation
 
 
-def send_message_to_member(name: str, phone: str, country_code: str, message: str):
+def send_message_to_member(phone: str, country_code: str | None, message: str):
+    if country_code and country_code != CountryCode.KOREAN.value:
+        return
+
     body = message.format(
         link=APP_STORE_URL,
     )
@@ -288,10 +291,7 @@ def send_message_to_member(name: str, phone: str, country_code: str, message: st
         "body": body,
         "recipientNo": phone,
     }
-    if country_code and country_code != CountryCode.KOREAN.value:
-        params["countryCode"] = country_code
-
-    wrs_auth.sent_message(params)
+    wrs_auth.send_message(params)
 
 
 def get_tenant_member(tenant_id: str, current_user: CurrentUser, db: Session) -> List[TenantMember]:
