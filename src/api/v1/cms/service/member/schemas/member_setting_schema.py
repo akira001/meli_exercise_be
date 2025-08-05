@@ -5,12 +5,14 @@ from pydantic import Field, model_validator
 
 from src.core.commons.camel_case_model import CamelCaseModel
 from src.core.constants.data_constants import PHONE_PATTERN
-from src.core.enums.enums import Gender
+from src.core.enums.enums import Gender, SearchType
 
 
 class MemberFilterParams(CamelCaseModel):
     from_date: Optional[date] = None
     to_date: Optional[date] = None
+    search_type: Optional[SearchType] = None
+    search_value: Optional[str] = None
     gender: Optional[Gender] = None
     app_os: Optional[str] = None
     status: Optional[str] = None

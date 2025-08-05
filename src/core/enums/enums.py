@@ -186,6 +186,12 @@ class JoinMethod(str, Enum):
     Registration = "Registration"
 
 
+class SearchType(str, Enum):
+    PHONE = "PHONE"
+    SURGERY = "SURGERY"
+    CHANEL = "CHANEL"
+
+
 EXTENSION_MAP = {
     # Thumbnail
     ".jpg": MediaType.THUMBNAIL,
