@@ -39,6 +39,8 @@ class UserModel(Base):
     memo: Mapped[str] = mapped_column(String)
     created_by: Mapped[str] = mapped_column(String(50))
     last_login: Mapped[datetime.datetime] = mapped_column(DateTime)
+    member_status: Mapped[str] = mapped_column(String(20))
+    join_method: Mapped[str] = mapped_column(Text)
 
     user_tenants: Mapped[List["UserTenantModel"]] = relationship(back_populates="user")
 
@@ -203,3 +205,20 @@ class UserBodyScore(Base):
     updated_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now, onupdate=datetime.datetime.now)
 
     __table_args__ = (UniqueConstraint("user_id", "tenant_id", "type", "start_date"),)
+
+
+class AccessLogModel(Base):
+    __tablename__ = "access_log"
+
+    uuid: Mapped[str] = mapped_column(String(50), primary_key=True, default=lambda: str(uuid_pkg.uuid4()))
+    user_id: Mapped[str] = mapped_column(String(50), nullable=False)
+    tenant_id: Mapped[str] = mapped_column(String(50), nullable=False)
+    app_os: Mapped[str] = mapped_column(Text)
+    app_version: Mapped[str] = mapped_column(Text)
+    app_model: Mapped[str] = mapped_column(Text)
+    country_code: Mapped[str] = mapped_column(String(10))
+    time_zone: Mapped[str] = mapped_column(String(20))
+    start_at: Mapped[datetime.datetime] = mapped_column(DateTime)
+    end_at: Mapped[datetime.datetime] = mapped_column(DateTime)
+    created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now)
+    updated_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now, onupdate=datetime.datetime.now)

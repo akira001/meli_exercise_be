@@ -68,7 +68,7 @@ def save_basic_information(
         weight=basic_info_request.weight,
     )
 
-    client_user = user_client.create_user_client(wrs_basic_info)
+    client_user = user_client.create_user_client(wrs_basic_info.model_dump())
     if client_user:
         user.user_id_recommendation = client_user.userUuid
         db.add(user)

@@ -11,16 +11,16 @@ from src.core.constants.external_api_constants import (
 )
 from src.core.exception.application_exceptions import WRSException
 from src.wrs.api.wrs_auth import get_wrs_access_token
-from src.wrs.schemas.user_schemas import ClientUser, UserBasicInfoWRS
+from src.wrs.schemas.user_schemas import ClientUser
 
 
-def create_user_client(user_basic_info_wrs: UserBasicInfoWRS):
+def create_user_client(user_basic_info_wrs: dict):
     wrs_access_token = get_wrs_access_token()
     headers = {"Authorization": "Bearer " + wrs_access_token}
     try:
         response = requests.post(
             WRS_ONE_MEDICS + WRS_ONE_MEDICS_VERSION + CLIENT_USER_API,
-            json=user_basic_info_wrs.model_dump(),
+            json=user_basic_info_wrs,
             headers=headers,
             timeout=10.0,
         )

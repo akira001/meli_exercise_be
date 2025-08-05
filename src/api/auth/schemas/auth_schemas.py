@@ -12,6 +12,10 @@ class OtpRequest(CamelCaseModel):
 class OtpVerify(CamelCaseModel):
     phone_number: str
     otp: str
+    app_os: Optional[str] = None
+    app_version: Optional[str] = None
+    app_model: Optional[str] = None
+    country_code: Optional[str] = None
 
 
 class TokenResponse(CamelCaseModel):

@@ -10,8 +10,8 @@ from sqlalchemy.orm import Session
 from starlette import status
 
 from src.api.auth.schemas.auth_schemas import CurrentRole, CurrentUser
-from src.api.v1.cms.routes import get_related_permission
-from src.api.v1.cms.schemas.account_setting_schema import (
+from src.api.v1.cms.account.routes import get_related_permission
+from src.api.v1.cms.account.schemas.account_setting_schema import (
     AccountInfo,
     CreateAccount,
     FilterParams,
@@ -19,12 +19,22 @@ from src.api.v1.cms.schemas.account_setting_schema import (
     UpdateAccount,
 )
 from src.core.commons.error_message_commons import DUPLICATE_PHONE_NUMBER
-from src.core.commons.message_commons import PERMISSION_DENIED, SMS_REGISTER_MESSAGE_AGENCY, \
-    SMS_REGISTER_MESSAGE_SERVICE
+from src.core.commons.message_commons import (
+    PERMISSION_DENIED,
+    SMS_REGISTER_MESSAGE_AGENCY,
+    SMS_REGISTER_MESSAGE_SERVICE,
+)
 from src.core.commons.response_commons import CommonResponse, Message, PaginatedResponse
 from src.core.configs import settings
 from src.core.constants.path_constants import AGENCY_WEB, SERVICE_WEB
-from src.core.enums.enums import Action, Feature, FeatureDetail, Role, WebType, CountryCode
+from src.core.enums.enums import (
+    Action,
+    CountryCode,
+    Feature,
+    FeatureDetail,
+    Role,
+    WebType,
+)
 from src.core.exception.application_exceptions import (
     PermissionDeniedException,
     ValidationException,
@@ -315,7 +325,14 @@ def __create_account(
     try:
 
         db.execute(
-            insert(UserModel).values(id=user_id, phone=request.phone, user_name=request.name, memo=request.memo, is_active=True, created_by=current_user.user_id)
+            insert(UserModel).values(
+                id=user_id,
+                phone=request.phone,
+                user_name=request.name,
+                memo=request.memo,
+                is_active=True,
+                created_by=current_user.user_id,
+            )
         )
 
         db.execute(insert(UserTenantModel).values(user_id=user_id, tenant_id=request.belong, role_id=request.account_level))
@@ -485,7 +502,8 @@ def __to_account_info(
     registrant: List[str] = []
     if account.created_by:
         created_by_user = db.execute(
-            select(UserModel.user_name, UserModel.phone).where(UserModel.id == account.created_by)).first()
+            select(UserModel.user_name, UserModel.phone).where(UserModel.id == account.created_by)
+        ).first()
         if created_by_user:
             registrant.extend([created_by_user.user_name, created_by_user.phone])
 
@@ -528,8 +546,12 @@ def init_permission_table_mapping_by_service(current_user: CurrentUser, db: Sess
             FeatureDetail.ACCOUNT_SETTING_SERVICE_SUPER_ADMIN.value,
             FeatureDetail.ACCOUNT_SETTING_SERVICE_SUB_ADMIN.value,
             FeatureDetail.ACCOUNT_SETTING_SERVICE_USER.value,
+            FeatureDetail.MEMBER_SETTING_SERVICE_SUPER_ADMIN.value,
         ],
-        Role.SERVICE_SUB_ADMIN.value[0]: [FeatureDetail.ACCOUNT_SETTING_SERVICE_USER.value],
+        Role.SERVICE_SUB_ADMIN.value[0]: [
+            FeatureDetail.ACCOUNT_SETTING_SERVICE_USER.value,
+            FeatureDetail.MEMBER_SETTING_SERVICE_SUPER_ADMIN.value,
+        ],
         Role.USER_PLAYER.value[0]: [FeatureDetail.CHAT_CHANNEL.value],
     }
 
@@ -567,8 +589,15 @@ def __init_permission_table_mapping(
 
 
 def send_message_to_user(
-    user_name: str, phone: str, role: str, country_code: str, web_type: WebType,
+    user_name: str,
+    phone: str,
+    role: str,
+    country_code: str,
+    web_type: WebType,
 ):
+    if country_code and country_code != CountryCode.KOREAN.value:
+        return
+
     body = ""
     if web_type == WebType.AGENCY:
         body = SMS_REGISTER_MESSAGE_AGENCY.format(user_name=user_name, role=role, web_url=AGENCY_WEB)
@@ -579,7 +608,4 @@ def send_message_to_user(
         "body": body,
         "recipientNo": phone,
     }
-    if country_code and country_code != CountryCode.KOREAN.value:
-        params["countryCode"] = country_code
-
-    wrs_auth.sent_message(params)
+    wrs_auth.send_message(params)

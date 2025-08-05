@@ -14,14 +14,16 @@ SEND_STEP_COUNT_SUCCESSFULLY = "Send step count information successfully"
 UPDATE_BLOOD_SUGAR_SUCCESSFULLY = "Update blood sugar information successfully"
 UPDATE_BLOOD_PRESSURE_SUCCESSFULLY = "Update blood pressure information successfully"
 SMS_REGISTER_MESSAGE_AGENCY = (
-    "Hi [{user_name}]!\n"
-    "You've been invited to join Agency Admin Management as a [{role}].\n"
-    "Please access the link below, log in using your phone number and enter the OTP code to get started.\n"
-    "Agency Admin Web: [{web_url}]"
+    "안녕하세요 {user_name}님! \n"
+    "에이전시 관리웹에 {role}으로 초대되었습니다.\n"
+    "아래 링크에 접속하여 휴대폰 번호로 로그인하고 OTP 코드를 입력해 주세요.\n"
+    "에이전시 관리웹: {web_url}"
 )
+
 SMS_REGISTER_MESSAGE_SERVICE = (
-    "Hi [{user_name}]!\n"
-    "You've been invited to join Service Admin Management as a [{role}].\n"
-    "Please access the link below, log in using your phone number and enter the OTP code to get started.\n"
-    "Service Admin Web: [{web_url}]"
+    "안녕하세요 {user_name}님!\n"
+    "맬리 관리웹에 {role}으로 초대되었습니다.\n"
+    "아래 링크에 접속하여 휴대폰 번호로 로그인하고 OTP 코드를 입력해 주세요.\n"
+    "서비스 관리웹: {web_url}"
 )
+CREATE_MEMBER_SUCCESSFULLY = "Member created successfully"

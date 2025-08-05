@@ -10,6 +10,7 @@ from src.api.auth.schemas.auth_schemas import (
     CurrentRole,
     CurrentTenant,
     CurrentUser,
+    OtpVerify,
     TokenResponse,
 )
 from src.core.commons.error_message_commons import (
@@ -28,9 +29,9 @@ from src.core.commons.message_commons import (
     REFRESHED_TOKEN_EXPIRED,
 )
 from src.core.configs import settings
-from src.core.constants.data_constants import PHONE_PATTERN
+from src.core.constants.data_constants import COUNTRY_CODE_TO_TIMEZONE, PHONE_PATTERN
 from src.core.enums import enums
-from src.core.enums.enums import Role
+from src.core.enums.enums import JoinMethod, MemberStatus, Role
 from src.core.exception.application_exceptions import (
     AccountDeactivatedException,
     AuthenticationException,
@@ -42,6 +43,7 @@ from src.core.exception.application_exceptions import (
     WrongOtpException,
 )
 from src.core.models.models import (
+    AccessLogModel,
     PermissionModel,
     RoleModel,
     TenantModel,
@@ -80,7 +82,7 @@ def create_otp(phone: str, country_code: str, is_mobile: bool, extra_check: bool
             raise NotFoundException(PHONE_NOT_FOUND)
 
         role = db.query(RoleModel).filter(RoleModel.id == enums.Role.USER_PLAYER.value[0]).first()
-        user = UserModel(phone=phone, otp=otp)
+        user = UserModel(phone=phone, otp=otp, member_status=MemberStatus.GENERAL.name, join_method=JoinMethod.JOIN.name)
         db.add(user)
         db.flush()
 
@@ -125,7 +127,10 @@ def create_otp(phone: str, country_code: str, is_mobile: bool, extra_check: bool
         wrs_auth.sent_otp(phone, country_code, otp)
 
 
-def verify_otp_and_login(phone: str, otp: str, api_key: str, extra_check: bool, db: Session):
+def verify_otp_and_login(request: OtpVerify, api_key: str, extra_check: bool, db: Session):
+    phone = request.phone_number
+    otp = request.otp
+
     if phone in banned_numbers:
         raise AccountDeactivatedException(ACCOUNT_DEACTIVATED)
 
@@ -133,8 +138,9 @@ def verify_otp_and_login(phone: str, otp: str, api_key: str, extra_check: bool, 
     if not record:
         raise NoDataException(OTP_EXPIRED_NOT_FOUND)
 
+    current_time = datetime.now(timezone.utc)
     stored_otp, expires_at = record
-    if datetime.now(timezone.utc) > expires_at:
+    if current_time > expires_at:
         otp_store.pop(phone, None)
         raise NoDataException(OTP_EXPIRED)
 
@@ -160,7 +166,13 @@ def verify_otp_and_login(phone: str, otp: str, api_key: str, extra_check: bool, 
         # banned_numbers.add(phone)
         raise AccountDeactivatedException(ACCOUNT_DEACTIVATED)
 
-    user.last_login = datetime.now(timezone.utc)
+    user.last_login = current_time
+
+    access_log = create_access_log(
+        user.id, tenant.id, request.app_os, request.app_version, request.app_model, request.country_code, current_time
+    )
+    db.add(access_log)
+
     db.commit()
 
     otp_attempts.pop(phone, None)
@@ -303,3 +315,28 @@ def get_permissions_basic_info_user(role, db):
         PermissionModel.role_id == role.id,
     )
     return db.execute(permissions_stmt).scalars().all()
+
+
+def create_access_log(
+    user_id: str,
+    tenant_id: str,
+    app_os: str | None,
+    app_version: str | None,
+    app_model: str | None,
+    country_code: str | None,
+    current_time: datetime,
+) -> AccessLogModel:
+    time_zone = COUNTRY_CODE_TO_TIMEZONE.get(int(country_code) if country_code else None)
+    access_log = AccessLogModel(
+        user_id=user_id,
+        tenant_id=tenant_id,
+        app_os=app_os,
+        app_version=app_version,
+        app_model=app_model,
+        country_code=country_code,
+        time_zone=time_zone,
+        start_at=current_time,
+        created_at=current_time,
+        updated_at=current_time,
+    )
+    return access_log
