@@ -10,11 +10,13 @@ from src.api.v1.exercise.schemas.exercise_schemas import (
     BasicInformation,
     BasicInformationUpdate,
     TreatmentBasicInfo,
+    UserInfor,
 )
 from src.core.commons.error_message_commons import (
     MISSING_SENT_BASIC_INFO,
     USER_NOT_FOUND,
 )
+from src.core.constants.data_constants import PHONE_DEFAULT
 from src.core.enums.enums import Gender, HealthHistoryType
 from src.core.exception.application_exceptions import NotFoundException
 from src.core.models.models import (
@@ -234,7 +236,7 @@ def update_basic_information(
     db.commit()
 
 
-def get_basic_information(api_key: str, current_user: CurrentUser, db: Session) -> BasicInformation:
+def get_basic_information(api_key: str, current_user: CurrentUser, db: Session) -> UserInfor:
     user: UserModel | None = db.query(UserModel).filter(UserModel.id == current_user.user_id).first()
     if not user:
         raise NotFoundException(USER_NOT_FOUND)
@@ -269,13 +271,13 @@ def get_basic_information(api_key: str, current_user: CurrentUser, db: Session) 
                 occurrence_date=treatment.occurrence_date,
             )
         )
-
-    return BasicInformation(
-        name=user.user_name,
+    return UserInfor(
+        phone_number="" if user.phone == PHONE_DEFAULT else user.phone,
+        name=user.user_name or "",
         date_of_birth=user_tenant.date_of_birth,
-        gender=Gender.MALE if user_tenant.gender == Gender.MALE.value else Gender.FEMALE,
-        height=user_tenant.height,
-        weight=user_tenant.weight,
+        gender=user_tenant.gender or "",
+        height=user_tenant.height or 0.0,
+        weight=user_tenant.weight or 0.0,
         treatments=treatments,
     )
 
