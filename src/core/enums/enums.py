@@ -182,8 +182,8 @@ class MemberStatus(str, Enum):
 
 class JoinMethod(str, Enum):
     JOIN = "Join"
-    Invitation = "Invitation"
-    Registration = "Registration"
+    INVITATION = "Invitation"
+    REGISTRATION = "Registration"
 
 
 class SearchType(str, Enum):

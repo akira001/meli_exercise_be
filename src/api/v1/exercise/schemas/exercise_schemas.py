@@ -45,3 +45,13 @@ class BasicInformationUpdate(CamelCaseModel):
         if value is None:
             return None
         return date_parser(value)
+
+
+class UserInfo(CamelCaseModel):
+    phone_number: str = ""
+    name: str = ""
+    date_of_birth: Optional[date] = None
+    gender: str = ""
+    height: float = 0.0
+    weight: float = 0.0
+    treatments: Optional[List[TreatmentBasicInfo]] = None

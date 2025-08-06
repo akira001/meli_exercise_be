@@ -30,7 +30,10 @@ class MemberFilterParams(CamelCaseModel):
 class SurgeryItem(CamelCaseModel):
     id: Optional[str] = None
     name: str
-    occurrence_date: date
+    occurrence_date: Optional[date] = None
+    count_days: Optional[int] = None
+    create_at: Optional[datetime] = None
+    is_match_protocol: Optional[bool] = False
 
 
 class MemberInfo(CamelCaseModel):
@@ -74,3 +77,52 @@ class CreateMember(CamelCaseModel):
 class TenantMember(CamelCaseModel):
     id: str
     name: str
+
+
+class BmiMember(CamelCaseModel):
+    bmi_category: Optional[str] = None
+    current_bmi: Optional[float] = None
+    current_height: Optional[float] = None
+    current_weight: Optional[float] = None
+    last_recorded: Optional[datetime] = None
+
+
+class BloodSugarMember(CamelCaseModel):
+    blood_sugar_category: Optional[str] = None
+    current_after_meal: Optional[int] = None
+    current_fasting: Optional[int] = None
+    last_recorded: Optional[datetime] = None
+
+
+class BloodPressureMember(CamelCaseModel):
+    blood_pressure_category: Optional[str] = None
+    current_systolic: Optional[int] = None
+    current_diastolic: Optional[int] = None
+    last_recorded: Optional[datetime] = None
+
+
+class MemberDetail(CamelCaseModel):
+    user_id: str
+    belong_id: str
+    gender: str
+    join_via: str = ""
+    is_match_protocol: bool = False
+    apply_protocol_at: Optional[datetime] = None
+    name: str
+    date_of_birth: Optional[date] = None
+    status: str
+    surgeries: List[SurgeryItem] = Field(default_factory=list)
+    phone: str = ""
+    bmi_data: Optional[BmiMember] = None
+    blood_sugar_data: Optional[BloodSugarMember] = None
+    blood_pressure_data: Optional[BloodPressureMember] = None
+    created_at: Optional[datetime] = None
+    last_login: Optional[datetime] = None
+    app_os: Optional[str] = None
+    app_version: Optional[str] = None
+    app_model: Optional[str] = None
+
+
+class SendInvitation(CamelCaseModel):
+    phone: str
+    country_code: str
