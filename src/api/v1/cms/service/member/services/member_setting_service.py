@@ -84,15 +84,18 @@ def get_members_info(request: MemberFilterParams, current_user: CurrentUser, db:
         query = query.where(UserTenantModel.gender == request.gender.value)
 
     if request.status:
-        query = query.where(UserModel.member_status == request.status.upper())
-
-    if request.app_os:
-        if request.app_os.upper() not in [e.name for e in OperatingSystem]:
-            raise ValidationException(message=INVALID_OPERATING_SYSTEM)
-
-    if request.status:
-        if request.status.upper() not in [e.name for e in MemberStatus]:
+        status_list = [st.strip().upper() for st in request.status.split(",") if st.strip()]
+        valid_status = {e.name for e in MemberStatus}
+        if not set(status_list).issubset(valid_status):
             raise ValidationException(message=INVALID_MEMBER_STATUS)
+        query = query.where(UserModel.member_status.in_(status_list))
+
+    app_os_list = []
+    if request.app_os:
+        app_os_list = [os.strip().upper() for os in request.app_os.split(",") if os.strip()]
+        valid_os = {e.name for e in OperatingSystem}
+        if not set(app_os_list).issubset(valid_os):
+            raise ValidationException(message=INVALID_OPERATING_SYSTEM)
 
     user_list = db.execute(query).scalars().all()
 
@@ -174,11 +177,13 @@ def get_members_info(request: MemberFilterParams, current_user: CurrentUser, db:
 
     db.commit()
 
-    if request.app_os is not None:
-        if request.app_os.upper() == OperatingSystem.OTHERS:
-            members_info = list(filter(lambda x: x.app_os not in (OperatingSystem.ANDROID, OperatingSystem.IOS), members_info))
+    if app_os_list:
+        if OperatingSystem.OTHERS.name in app_os_list:
+            members_info = list(
+                filter(lambda x: x.app_os not in (OperatingSystem.ANDROID.name, OperatingSystem.IOS.name), members_info)
+            )
         else:
-            members_info = list(filter(lambda x: x.app_os == request.app_os.upper(), members_info))
+            members_info = list(filter(lambda x: x.app_os in app_os_list, members_info))
 
     if request.is_surgery is not None:
         members_info = list(filter(lambda x: bool(x.surgeries) if request.is_surgery else not x.surgeries, members_info))
