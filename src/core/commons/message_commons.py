@@ -27,3 +27,10 @@ SMS_REGISTER_MESSAGE_SERVICE = (
     "서비스 관리웹: {web_url}"
 )
 CREATE_MEMBER_SUCCESSFULLY = "Member created successfully"
+SMS_REGISTER_MEMBER = (
+    "‘맬리재활팀’에서\n"
+    "‘맬리 운동’에 초대 하였습니다.\n"
+    "앱스토어에서 ‘맬리 운동’앱을 설치하신 후\n"
+    "본인의 휴대폰 번호로 로그인 하세요.\n"
+    "앱스토어 가기: {link}"
+)

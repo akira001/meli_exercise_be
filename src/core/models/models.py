@@ -27,7 +27,7 @@ class UserModel(Base):
     __tablename__ = "users"
 
     id: Mapped[str] = mapped_column(String(50), primary_key=True, default=lambda: str(uuid_pkg.uuid4()))
-    phone: Mapped[str] = mapped_column(String(32), unique=True, nullable=False)
+    phone: Mapped[str] = mapped_column(String(32), nullable=False)
     user_name: Mapped[str] = mapped_column(String)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     otp: Mapped[str] = mapped_column(String(4))
