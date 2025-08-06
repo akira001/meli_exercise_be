@@ -47,7 +47,7 @@ class BasicInformationUpdate(CamelCaseModel):
         return date_parser(value)
 
 
-class UserInfor(CamelCaseModel):
+class UserInfo(CamelCaseModel):
     phone_number: str = ""
     name: str = ""
     date_of_birth: Optional[date] = None

@@ -10,7 +10,7 @@ from src.api.v1.exercise.schemas.exercise_schemas import (
     BasicInformation,
     BasicInformationUpdate,
     TreatmentBasicInfo,
-    UserInfor,
+    UserInfo,
 )
 from src.core.commons.error_message_commons import (
     MISSING_SENT_BASIC_INFO,
@@ -236,7 +236,7 @@ def update_basic_information(
     db.commit()
 
 
-def get_basic_information(api_key: str, current_user: CurrentUser, db: Session) -> UserInfor:
+def get_basic_information(api_key: str, current_user: CurrentUser, db: Session) -> UserInfo:
     user: UserModel | None = db.query(UserModel).filter(UserModel.id == current_user.user_id).first()
     if not user:
         raise NotFoundException(USER_NOT_FOUND)
@@ -271,7 +271,7 @@ def get_basic_information(api_key: str, current_user: CurrentUser, db: Session) 
                 occurrence_date=treatment.occurrence_date,
             )
         )
-    return UserInfor(
+    return UserInfo(
         phone_number="" if user.phone == PHONE_DEFAULT else user.phone,
         name=user.user_name or "",
         date_of_birth=user_tenant.date_of_birth,
