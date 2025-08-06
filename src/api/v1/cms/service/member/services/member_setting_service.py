@@ -24,7 +24,13 @@ from src.core.commons.error_message_commons import (
 from src.core.commons.response_commons import Message, PaginatedResponse
 from src.core.configs import settings
 from src.core.constants.path_constants import APP_STORE_URL
-from src.core.enums.enums import CountryCode, MemberStatus, OperatingSystem, Role
+from src.core.enums.enums import (
+    CountryCode,
+    MemberStatus,
+    OperatingSystem,
+    Role,
+    SearchType,
+)
 from src.core.exception.application_exceptions import ValidationException
 from src.core.models.models import (
     AccessLogModel,
@@ -63,7 +69,6 @@ def get_members_info(request: MemberFilterParams, current_user: CurrentUser, db:
         if request.status.upper() not in [e.name for e in MemberStatus]:
             raise ValidationException(message=INVALID_MEMBER_STATUS)
 
-    query = query.offset(skip).limit(size)
     user_list = db.execute(query).scalars().all()
 
     members_info = []
@@ -152,12 +157,20 @@ def get_members_info(request: MemberFilterParams, current_user: CurrentUser, db:
     if request.is_surgery is not None:
         members_info = list(filter(lambda x: bool(x.surgeries) if request.is_surgery else not x.surgeries, members_info))
 
+    if request.search_type is not None and request.search_value is not None:
+        members_info = _apply_search_filters(members_info, request)
+
+    total_count = len(members_info)
+    start_index = skip
+    end_index = skip + size
+    members_info_final = members_info[start_index:end_index]
+
     return PaginatedResponse(
         message=Message(code=status.HTTP_200_OK),
         page=page,
         size=size,
-        total=len(members_info),
-        data=members_info,
+        total=total_count,
+        data=members_info_final,
     )
 
 
@@ -309,3 +322,20 @@ def get_tenant_member(tenant_id: str, current_user: CurrentUser, db: Session) ->
         for tenant in tenant_models
     ]
     return tenant_members
+
+
+def _apply_search_filters(members_info: List[MemberInfo], request: MemberFilterParams) -> List[MemberInfo]:
+    if request.search_type == SearchType.PHONE:
+        return list(filter(lambda x: request.search_value in x.phone, members_info))
+    elif request.search_type == SearchType.CHANEL:
+        return list(filter(lambda x: request.search_value.upper() in x.belong_name.upper(), members_info))
+    elif request.search_type == SearchType.SURGERY:
+        surgeries_filtered = []
+        for info in members_info:
+            if info.surgeries:
+                matched = list(filter(lambda x: request.search_value.upper() in x.name.upper(), info.surgeries))
+                if matched:
+                    surgeries_filtered.append(info)
+        return surgeries_filtered if surgeries_filtered else members_info
+
+    return members_info
