@@ -11,7 +11,10 @@ from src.api.v1.cms.account.routes import (
     agency_account_setting_routes,
     service_account_setting_routes,
 )
-from src.api.v1.cms.service.member.routes import member_setting_routes
+from src.api.v1.cms.service.member.routes import (
+    member_history_routes,
+    member_setting_routes,
+)
 from src.api.v1.exercise.routes import exercise_routes
 from src.api.v1.history.routes import history_route
 from src.api.v1.step.routes import step_route
@@ -62,7 +65,7 @@ MOBILE_ROUTES = [
 
 AGENCY_ROUTES = [auth_routes, agency_auth_routes, agency_account_setting_routes]
 
-SERVICE_ROUTES = [service_auth_routes, service_account_setting_routes, member_setting_routes]
+SERVICE_ROUTES = [service_auth_routes, service_account_setting_routes, member_setting_routes, member_history_routes]
 
 for route in MOBILE_ROUTES:
     mobile_app.include_router(route.router, prefix=API + MELI)
