@@ -75,7 +75,9 @@ def get_members_info(request: MemberFilterParams, current_user: CurrentUser, db:
     size = request.size
     skip = (page - 1) * size
 
-    query = select(UserTenantModel).join(UserModel).where(UserModel.id != current_user.user_id)
+    query = (
+        select(UserTenantModel).join(UserModel).where(UserModel.id != current_user.user_id).order_by(UserModel.created_at.desc())
+    )
 
     if request.from_date and request.to_date:
         query = query.where(func.date(UserModel.created_at).between(request.from_date, request.to_date))
