@@ -112,6 +112,11 @@ class BloodPressureStatus(str, Enum):
     STAGE_TWO_HYPERTENSION = "2기고혈압"
 
 
+class BloodPressureType(str, Enum):
+    SYSTOLIC = "SYSTOLIC"
+    DIASTOLIC = "DIASTOLIC"
+
+
 class BodyPartType(str, Enum):
     BRAIN_HEALTH = "두뇌활동"
     CARDIOVASCULAR = "심혈관"
@@ -190,6 +195,17 @@ class SearchType(str, Enum):
     PHONE = "PHONE"
     SURGERY = "SURGERY"
     CHANEL = "CHANEL"
+
+
+class ExerciseDivisionType(str, Enum):
+    INDIVIDUAL = "Individual"
+    RECOMMENDATION = "Recommendation"
+    FILL = "Fill"
+
+
+class ExerciseType(str, Enum):
+    WORKOUT = "Workout"
+    ROUTINE = "Routine"
 
 
 EXTENSION_MAP = {
