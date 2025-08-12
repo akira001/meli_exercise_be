@@ -1,0 +1,141 @@
+from fastapi import APIRouter, Depends
+from sqlalchemy.orm import Session
+from starlette import status
+
+from src.api.v1.cms.service.member.schemas.member_history_schema import (
+    MemberSummaryFilter,
+)
+from src.api.v1.cms.service.member.services import member_history_service
+from src.core.commons.response_commons import CommonResponse, Message
+from src.core.constants.path_constants import (
+    ADMIN,
+    BLOOD_PRESSURE_CHART,
+    BLOOD_SUGAR_CHART,
+    BMI_CHART,
+    BODY_SCORE,
+    HISTORY,
+    MEMBER_SETTING,
+    RADAR_CHART,
+    RECOVERY_CHART,
+    STEP_RECORD_CHART,
+    V1,
+    WORKOUT_TIME_CHART,
+)
+from src.core.constants.path_variable_constants import USER_ID
+from src.core.database import get_db
+from src.core.enums.enums import Action, Feature
+from src.deps.deps import require_permission
+
+router = APIRouter(prefix=ADMIN + V1 + MEMBER_SETTING + HISTORY, tags=["member_history"])
+
+
+@router.get(RADAR_CHART + USER_ID, response_model=CommonResponse)
+def get_member_radar_chart(
+    user_id: str,
+    request: MemberSummaryFilter = Depends(),
+    current_user=Depends(require_permission(Feature.MEMBER_SETTING.name, Action.READ.name)),
+    db: Session = Depends(get_db),
+):
+    return CommonResponse(
+        message=Message(code=status.HTTP_200_OK),
+        data=member_history_service.get_member_radar_chart(user_id, request, current_user, db),
+        success=True,
+    )
+
+
+@router.get(WORKOUT_TIME_CHART + USER_ID, response_model=CommonResponse, response_model_exclude_none=True)
+def get_member_workout_time_chart(
+    user_id: str,
+    request: MemberSummaryFilter = Depends(),
+    current_user=Depends(require_permission(Feature.MEMBER_SETTING.name, Action.READ.name)),
+    db: Session = Depends(get_db),
+):
+    return CommonResponse(
+        message=Message(code=status.HTTP_200_OK),
+        data=member_history_service.get_member_workout_time_chart(user_id, request, current_user, db),
+        success=True,
+    )
+
+
+@router.get(RECOVERY_CHART + USER_ID, response_model=CommonResponse)
+def get_member_recovery_chart(
+    user_id: str,
+    request: MemberSummaryFilter = Depends(),
+    current_user=Depends(require_permission(Feature.MEMBER_SETTING.name, Action.READ.name)),
+    db: Session = Depends(get_db),
+):
+    return CommonResponse(
+        message=Message(code=status.HTTP_200_OK),
+        data=member_history_service.get_member_recovery_chart(user_id, request, current_user, db),
+        success=True,
+    )
+
+
+@router.get(STEP_RECORD_CHART + USER_ID, response_model=CommonResponse)
+def get_member_step_record_chart(
+    user_id: str,
+    request: MemberSummaryFilter = Depends(),
+    current_user=Depends(require_permission(Feature.MEMBER_SETTING.name, Action.READ.name)),
+    db: Session = Depends(get_db),
+):
+    return CommonResponse(
+        message=Message(code=status.HTTP_200_OK),
+        data=member_history_service.get_member_step_record_chart(user_id, request, current_user, db),
+        success=True,
+    )
+
+
+@router.get(BMI_CHART + USER_ID, response_model=CommonResponse)
+def get_member_bmi_chart(
+    user_id: str,
+    request: MemberSummaryFilter = Depends(),
+    current_user=Depends(require_permission(Feature.MEMBER_SETTING.name, Action.READ.name)),
+    db: Session = Depends(get_db),
+):
+    return CommonResponse(
+        message=Message(code=status.HTTP_200_OK),
+        data=member_history_service.get_member_bmi_chart(user_id, request, current_user, db),
+        success=True,
+    )
+
+
+@router.get(BLOOD_SUGAR_CHART + USER_ID, response_model=CommonResponse)
+def get_member_blood_sugar_chart(
+    user_id: str,
+    request: MemberSummaryFilter = Depends(),
+    current_user=Depends(require_permission(Feature.MEMBER_SETTING.name, Action.READ.name)),
+    db: Session = Depends(get_db),
+):
+    return CommonResponse(
+        message=Message(code=status.HTTP_200_OK),
+        data=member_history_service.get_member_blood_sugar_chart(user_id, request, current_user, db),
+        success=True,
+    )
+
+
+@router.get(BLOOD_PRESSURE_CHART + USER_ID, response_model=CommonResponse)
+def get_member_blood_pressure_chart(
+    user_id: str,
+    request: MemberSummaryFilter = Depends(),
+    current_user=Depends(require_permission(Feature.MEMBER_SETTING.name, Action.READ.name)),
+    db: Session = Depends(get_db),
+):
+    return CommonResponse(
+        message=Message(code=status.HTTP_200_OK),
+        data=member_history_service.get_member_blood_pressure_chart(user_id, request, current_user, db),
+        success=True,
+    )
+
+
+@router.get(BODY_SCORE + USER_ID, response_model=CommonResponse)
+def get_member_body_score(
+    user_id: str,
+    request: MemberSummaryFilter = Depends(),
+    current_user=Depends(require_permission(Feature.MEMBER_SETTING.name, Action.READ.name)),
+    db: Session = Depends(get_db),
+):
+    return CommonResponse(
+        message=Message(code=status.HTTP_200_OK),
+        data=member_history_service.get_member_body_score(user_id, request, current_user, db),
+        success=True,
+    )

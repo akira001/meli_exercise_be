@@ -1,0 +1,49 @@
+from datetime import date, datetime
+from typing import List, Optional
+
+from pydantic import Field
+
+from src.core.commons.camel_case_model import CamelCaseModel
+
+
+class ActivityFilterParams(CamelCaseModel):
+    belong_id: str
+    page: int = Field(default=1, ge=1)
+    size: int = Field(default=10, ge=1, le=100)
+
+
+class MemberHealthHistory(CamelCaseModel):
+    division: str
+    type: str
+    value: float
+    created_at: datetime
+
+    class Config:
+        json_encoders = {datetime: lambda v: v.strftime("%Y-%m-%dT%H:%M:%SZ")}
+
+
+class MemberWorkoutHistory(CamelCaseModel):
+    division: str
+    type: str
+    information: Optional[List[str]] = None
+    combinations: int
+    total_duration: int
+    progress_duration: int
+    progress_rate: float
+    feedback: str
+    update_at: datetime
+
+    class Config:
+        json_encoders = {datetime: lambda v: v.strftime("%Y-%m-%dT%H:%M:%SZ")}
+
+
+class MemberSummaryFilter(CamelCaseModel):
+    start_date: Optional[date] = None
+    end_date: Optional[date] = None
+    belong_id: str
+
+
+class MemberInfoHistory(CamelCaseModel):
+    id: str
+    belong_id: str
+    role: Optional[str] = None
