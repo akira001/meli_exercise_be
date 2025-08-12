@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from typing import Callable, List
+from typing import List
 
 from sqlalchemy import Date, cast, func, select
 from sqlalchemy.orm import Session
@@ -83,7 +83,7 @@ def update_workout_duration(request: UpdateWorkoutDuration, current_user: Curren
     today = datetime.now(timezone.utc)
 
     today_workout = db.execute(
-        select(WorkoutModel).where(
+        select(WorkoutModel.is_done).where(
             WorkoutModel.uuid_wrs == request.workout_id,
             WorkoutModel.routine_id.is_(None),
             WorkoutModel.user_id == current_user.user_id,
@@ -92,39 +92,25 @@ def update_workout_duration(request: UpdateWorkoutDuration, current_user: Curren
         )
     ).scalar_one_or_none()
 
-    today_workout_status = False
-    if today_workout:
-        today_workout_status = today_workout.is_done
-        workout = today_workout
-    else:
-        workout = WorkoutModel(
-            uuid_wrs=request.workout_id,
-            user_id=current_user.user_id,
-            tenant_id=current_user.tenant.id,
-            routine_id=None,
-            created_at=today,
-        )
-        db.add(workout)
+    workout = WorkoutModel(
+        uuid_wrs=request.workout_id,
+        user_id=current_user.user_id,
+        tenant_id=current_user.tenant.id,
+        routine_id=None,
+        created_at=today,
+        updated_at=today,
+        progress_duration=request.progress_duration,
+        is_done=request.is_done,
+        duration=request.duration or 0,
+        performances=list_to_json(request.performances) if request.performances else None,
+        body_parts=list_to_json(request.bodyparts) if request.bodyparts else None,
+        equipments=list_to_json(request.equipments) if request.equipments else None,
+        thumbnail=request.thumbnail,
+    )
+    db.add(workout)
 
-    workout.progress_duration = request.progress_duration
-    workout.is_done = request.is_done
-    workout.updated_at = today
-
-    workout_upsert_data: dict[str, Callable[[WorkoutModel, UpdateWorkoutDuration], None]] = {
-        "performances": lambda model, req: setattr(model, "performances", list_to_json(req.performances)),
-        "bodyparts": lambda model, req: setattr(model, "body_parts", list_to_json(req.bodyparts)),
-        "equipments": lambda model, req: setattr(model, "equipments", list_to_json(req.equipments)),
-        "thumbnail": lambda model, req: setattr(model, "thumbnail", req.thumbnail),
-        "duration": lambda model, req: setattr(model, "duration", req.duration),
-    }
-
-    for key in request.model_fields_set & workout_upsert_data.keys():
-        workout_upsert_data[key](workout, request)
-
-    if today_workout is None and request.is_done:
+    previous_done_status = today_workout if today_workout else False
+    if request.is_done and not previous_done_status:
         update_scores_from_workout(current_user, workout, db)
-    elif today_workout is not None:
-        if not today_workout_status and request.is_done:
-            update_scores_from_workout(current_user, workout, db)
 
     db.commit()
