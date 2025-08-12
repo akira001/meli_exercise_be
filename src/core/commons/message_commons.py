@@ -34,3 +34,4 @@ SMS_REGISTER_MEMBER = (
     "본인의 휴대폰 번호로 로그인 하세요.\n"
     "앱스토어 가기: {link}"
 )
+WITHDRAW_USER_SUCCESSFULLY = "Withdraw user successfully"

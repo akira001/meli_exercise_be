@@ -185,6 +185,12 @@ class MemberStatus(str, Enum):
     WITHDRAWN = "Withdrawn"
 
 
+class ProtocolStatus(str, Enum):
+    APPLY = "APPLY"
+    IN_PROGRESS = "IN_PROGRESS"
+    COMPLETED = "COMPLETED"
+
+
 class JoinMethod(str, Enum):
     JOIN = "Join"
     INVITATION = "Invitation"

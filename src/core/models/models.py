@@ -41,6 +41,7 @@ class UserModel(Base):
     last_login: Mapped[datetime.datetime] = mapped_column(DateTime)
     member_status: Mapped[str] = mapped_column(String(20))
     join_method: Mapped[str] = mapped_column(Text)
+    deleted_at: Mapped[datetime.datetime] = mapped_column(DateTime)
 
     user_tenants: Mapped[List["UserTenantModel"]] = relationship(back_populates="user")
 

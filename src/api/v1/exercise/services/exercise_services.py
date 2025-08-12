@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session, joinedload
 from src.api.auth.schemas.auth_schemas import CurrentUser
 from src.api.v1.exercise.schemas import convert_date_to_utc_z
 from src.api.v1.exercise.schemas.exercise_schemas import (
+    ApplyProtocol,
     BasicInformation,
     BasicInformationUpdate,
     TreatmentBasicInfo,
@@ -17,7 +18,8 @@ from src.core.commons.error_message_commons import (
     USER_NOT_FOUND,
 )
 from src.core.constants.data_constants import PHONE_DEFAULT
-from src.core.enums.enums import Gender, HealthHistoryType
+from src.core.constants.protocol_constants import PROTOCOL_TYPE
+from src.core.enums.enums import Gender, HealthHistoryType, MemberStatus, ProtocolStatus
 from src.core.exception.application_exceptions import NotFoundException
 from src.core.models.models import (
     HealthHistoryModel,
@@ -31,7 +33,6 @@ from src.wrs.schemas.user_schemas import UserBasicInfoWRS
 
 def save_basic_information(
     basic_info_request: BasicInformation,
-    api_key: str,
     current_user: CurrentUser,
     db: Session,
 ):
@@ -40,12 +41,13 @@ def save_basic_information(
         raise NotFoundException(USER_NOT_FOUND)
 
     user.user_name = basic_info_request.name
+    tenant_id = current_user.tenant.id
 
     user_tenant: UserTenantModel | None = (
         db.query(UserTenantModel)
         .filter(
             UserTenantModel.user_id == current_user.user_id,
-            UserTenantModel.tenant_id == api_key,
+            UserTenantModel.tenant_id == tenant_id,
         )
         .options(joinedload(UserTenantModel.role))
         .first()
@@ -81,7 +83,6 @@ def save_basic_information(
 
 def update_basic_information(
     basic_info_request: BasicInformationUpdate,
-    api_key: str,
     current_user: CurrentUser,
     db: Session,
 ):
@@ -96,14 +97,17 @@ def update_basic_information(
     if "name" in basic_info_request.model_fields_set:
         user.user_name = basic_info_request.name
 
+    tenant_id = current_user.tenant.id
     user_tenant = db.execute(
         select(UserTenantModel)
-        .where(UserTenantModel.user_id == current_user.user_id, UserTenantModel.tenant_id == api_key)
+        .where(UserTenantModel.user_id == current_user.user_id, UserTenantModel.tenant_id == tenant_id)
         .options(joinedload(UserTenantModel.role))
     ).scalar_one_or_none()
 
     if not user_tenant:
         raise NotFoundException(USER_NOT_FOUND)
+
+    user_id = user.id
 
     user_tenant_upsert_data: dict[str, Callable[[UserTenantModel, BasicInformationUpdate], None]] = {
         "date_of_birth": lambda model, req: setattr(model, "date_of_birth", req.date_of_birth),
@@ -122,13 +126,13 @@ def update_basic_information(
     if "treatments" in basic_info_request.model_fields_set:
         if not basic_info_request.treatments:
             db.query(UserTreatmentModel).filter(
-                UserTreatmentModel.user_id == user.id, UserTreatmentModel.tenant_id == user_tenant.tenant.id
+                UserTreatmentModel.user_id == user_id, UserTreatmentModel.tenant_id == tenant_id
             ).delete(synchronize_session="fetch")
         else:
             treatment_models = (
                 db.execute(
                     select(UserTreatmentModel).where(
-                        UserTreatmentModel.user_id == user.id, UserTreatmentModel.tenant_id == user_tenant.tenant.id
+                        UserTreatmentModel.user_id == user_id, UserTreatmentModel.tenant_id == tenant_id
                     )
                 )
                 .scalars()
@@ -167,8 +171,8 @@ def update_basic_information(
                     else:
                         new_models.append(
                             UserTreatmentModel(
-                                user_id=user.id,
-                                tenant_id=user_tenant.tenant.id,
+                                user_id=user_id,
+                                tenant_id=tenant_id,
                                 treatment_uuid=treatment_uuid,
                                 treatment_name=item.name,
                                 occurrence_date=item.occurrence_date,
@@ -178,28 +182,28 @@ def update_basic_information(
             uuids_to_delete = [uuid for uuid in existing_treatments.keys() if uuid not in request_treatment_ids]
             if uuids_to_delete:
                 db.query(UserTreatmentModel).filter(
-                    UserTreatmentModel.user_id == user.id,
-                    UserTreatmentModel.tenant_id == user_tenant.tenant.id,
+                    UserTreatmentModel.user_id == user_id,
+                    UserTreatmentModel.tenant_id == tenant_id,
                     UserTreatmentModel.treatment_uuid.in_(uuids_to_delete),
                 ).delete(synchronize_session="fetch")
 
             if treatment_other and not has_other_treatment:
                 db.query(UserTreatmentModel).filter(
-                    UserTreatmentModel.user_id == user.id,
-                    UserTreatmentModel.tenant_id == user_tenant.tenant.id,
+                    UserTreatmentModel.user_id == user_id,
+                    UserTreatmentModel.tenant_id == tenant_id,
                     UserTreatmentModel.treatment_uuid.is_(None),
                 ).delete(synchronize_session="fetch")
 
     if new_models:
         db.add_all(new_models)
+    db.flush()
+    update_member_status_by_treatment(user_id, tenant_id, user, db)
 
     treatment_requests = basic_info_request.treatments if basic_info_request.treatments else []
     if "treatments" not in basic_info_request.model_fields_set:
         treatment_models = (
             db.execute(
-                select(UserTreatmentModel).where(
-                    UserTreatmentModel.user_id == user.id, UserTreatmentModel.tenant_id == user_tenant.tenant.id
-                )
+                select(UserTreatmentModel).where(UserTreatmentModel.user_id == user_id, UserTreatmentModel.tenant_id == tenant_id)
             )
             .scalars()
             .all()
@@ -236,14 +240,16 @@ def update_basic_information(
     db.commit()
 
 
-def get_basic_information(api_key: str, current_user: CurrentUser, db: Session) -> UserInfo:
+def get_basic_information(current_user: CurrentUser, db: Session) -> UserInfo:
     user: UserModel | None = db.query(UserModel).filter(UserModel.id == current_user.user_id).first()
     if not user:
         raise NotFoundException(USER_NOT_FOUND)
+    member_status = user.member_status or ""
 
+    tenant_id = current_user.tenant.id
     user_tenant = db.execute(
         select(UserTenantModel)
-        .where(UserTenantModel.user_id == current_user.user_id, UserTenantModel.tenant_id == api_key)
+        .where(UserTenantModel.user_id == current_user.user_id, UserTenantModel.tenant_id == tenant_id)
         .options(joinedload(UserTenantModel.role))
     ).scalar_one_or_none()
 
@@ -269,6 +275,7 @@ def get_basic_information(api_key: str, current_user: CurrentUser, db: Session) 
                 id=treatment.treatment_uuid,
                 name=treatment.treatment_name,
                 occurrence_date=treatment.occurrence_date,
+                protocol_status=calculate_protocol_status(member_status, treatment),
             )
         )
     return UserInfo(
@@ -295,4 +302,85 @@ def create_bmi_history(current_user: CurrentUser, height: float, weight: float, 
         updated_at=current_time,
     )
     db.add(new_record)
+    db.commit()
+
+
+def apply_protocol(apply_protocol_request: ApplyProtocol, current_user: CurrentUser, db: Session):
+    user = db.execute(select(UserModel).where(UserModel.id == current_user.user_id)).scalar_one_or_none()
+    if not user:
+        raise NotFoundException(USER_NOT_FOUND)
+    update_member_status_by_protocol(apply_protocol_request, user, db)
+
+
+def update_member_status_by_protocol(apply_protocol_request: ApplyProtocol, user: UserModel, db: Session):
+    current_time = datetime.now(timezone.utc)
+    treatment_id = PROTOCOL_TYPE["TKRA"]["treatment_id"]
+    duration_days = PROTOCOL_TYPE["TKRA"]["duration_days"]
+    if apply_protocol_request.treatment_id == treatment_id:
+        occurrence_date = apply_protocol_request.occurrence_date
+        days_since_surgery = max(0, (current_time.date() - occurrence_date).days)
+        protocol_duration = duration_days
+        if days_since_surgery <= protocol_duration:
+            user.member_status = MemberStatus.REHAB.name
+        else:
+            user.member_status = MemberStatus.GENERAL.name
+        db.commit()
+
+
+def calculate_protocol_status(member_status: str, treatment) -> str:
+    treatment_id = PROTOCOL_TYPE["TKRA"]["treatment_id"]
+    protocol_duration = PROTOCOL_TYPE["TKRA"]["duration_days"]
+
+    if treatment.treatment_uuid != treatment_id or not treatment.occurrence_date:
+        return ""
+
+    occurrence_date = treatment.occurrence_date
+    current_time = datetime.now(timezone.utc).date()
+    days_since_surgery = (current_time - occurrence_date).days
+
+    if days_since_surgery <= protocol_duration:
+        return ProtocolStatus.IN_PROGRESS.name
+    elif protocol_duration < days_since_surgery <= 180:
+        if member_status == MemberStatus.REHAB.name:
+            return ProtocolStatus.IN_PROGRESS.name
+        else:
+            return ProtocolStatus.APPLY.name
+    else:
+        return ProtocolStatus.COMPLETED.name
+
+
+def update_member_status_by_treatment(
+    user_id: str,
+    tenant_id: str,
+    user: UserModel,
+    db: Session,
+):
+    treatment_protocol = (
+        db.execute(
+            select(UserTreatmentModel).where(
+                UserTreatmentModel.user_id == user_id,
+                UserTreatmentModel.tenant_id == tenant_id,
+            )
+        )
+        .scalars()
+        .all()
+    )
+
+    for item in treatment_protocol:
+        protocol = ApplyProtocol(
+            treatment_id=item.treatment_uuid,
+            occurrence_date=item.occurrence_date,
+        )
+        update_member_status_by_protocol(protocol, user, db)
+
+
+def withdraw_user_account(current_user: CurrentUser, db: Session):
+    user = db.execute(select(UserModel).where(UserModel.id == current_user.user_id)).scalar_one_or_none()
+    if not user:
+        raise NotFoundException(USER_NOT_FOUND)
+    current_time = datetime.now(timezone.utc)
+    user.is_active = False
+    user.member_status = MemberStatus.WITHDRAWN.name
+    user.deleted_at = current_time
+    user.updated_at = current_time
     db.commit()
