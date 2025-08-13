@@ -103,6 +103,7 @@ def send_feedback(request: FeedbackOutcome, current_user: CurrentUser, db: Sessi
             cast(RoutineModel.created_at, Date) == today.date(),
         )
         .order_by(RoutineModel.created_at.desc())
+        .limit(1)
     ).scalar_one_or_none()
 
     if not routine_model:

@@ -2,7 +2,7 @@ from collections import defaultdict
 from datetime import date, timedelta
 from typing import List
 
-from sqlalchemy import func, literal, select, union_all
+from sqlalchemy import func, join, literal, select, union_all
 from sqlalchemy.orm import Session
 
 from src.api.auth.schemas.auth_schemas import CurrentUser
@@ -145,9 +145,59 @@ def get_routine_workout_history(routine_workouts):
 
 
 def routine_workout_stmt(user, start_date, end_date):
-    # Get all routine
-    routines_sub = (
-        select(*[field.label(label) for field, label in ROUTINE_FIELDS])
+    routine_roots = (
+        select(
+            RoutineModel.uuid,
+            RoutineModel.routine_ref_uuid,
+            RoutineModel.uuid.label("root_uuid"),
+            RoutineModel.tenant_id,
+            RoutineModel.user_id,
+        )
+        .where(
+            RoutineModel.routine_ref_uuid.is_(None),
+            RoutineModel.tenant_id == user.tenant.id,
+            RoutineModel.user_id == user.user_id,
+        )
+        .cte(name="routine_roots", recursive=True)
+    )
+
+    routine_roots_recursive = (
+        select(
+            RoutineModel.uuid,
+            RoutineModel.routine_ref_uuid,
+            routine_roots.c.root_uuid,
+            RoutineModel.tenant_id,
+            RoutineModel.user_id,
+        )
+        .select_from(
+            join(
+                RoutineModel,
+                routine_roots,
+                (RoutineModel.routine_ref_uuid == routine_roots.c.uuid)
+                & (RoutineModel.tenant_id == routine_roots.c.tenant_id)
+                & (RoutineModel.user_id == routine_roots.c.user_id),
+            )
+        )
+        .where(RoutineModel.tenant_id == user.tenant.id, RoutineModel.user_id == user.user_id)
+    )
+
+    routine_roots = routine_roots.union_all(routine_roots_recursive)
+
+    routine_with_workout_stmt = (
+        select(
+            *[field.label(label) for field, label in ROUTINE_FIELDS],
+            *[getattr(WorkoutModel, field.name).label(label) for field, label in WORKOUT_FIELDS],
+            routine_roots.c.root_uuid,
+        )
+        .select_from(
+            join(
+                join(RoutineModel, routine_roots, RoutineModel.uuid == routine_roots.c.uuid),
+                WorkoutModel,
+                (WorkoutModel.user_id == RoutineModel.user_id)
+                & (WorkoutModel.tenant_id == RoutineModel.tenant_id)
+                & (WorkoutModel.routine_id == RoutineModel.uuid),
+            )
+        )
         .where(
             RoutineModel.user_id == user.user_id,
             RoutineModel.tenant_id == user.tenant.id,
@@ -155,49 +205,10 @@ def routine_workout_stmt(user, start_date, end_date):
             RoutineModel.updated_at >= start_date,
             RoutineModel.updated_at < end_date + timedelta(days=1),
         )
-        .distinct(func.date(RoutineModel.updated_at), RoutineModel.uuid)
-        .order_by(func.date(RoutineModel.updated_at), RoutineModel.uuid, RoutineModel.updated_at.desc())
-        .subquery()
+        .distinct(func.date(RoutineModel.updated_at), routine_roots.c.root_uuid)
+        .order_by(func.date(RoutineModel.updated_at), routine_roots.c.root_uuid, RoutineModel.updated_at.desc())
     )
 
-    # Get latest routine
-    latest_routine_sub = (
-        select(*[routines_sub.c[label] for _, label in ROUTINE_FIELDS])
-        .select_from(routines_sub)
-        .where(
-            routines_sub.c[routine_field_map[RoutineModel.uuid]].in_(
-                select(WorkoutModel.routine_id.distinct()).where(
-                    WorkoutModel.user_id == user.user_id,
-                    WorkoutModel.tenant_id == user.tenant.id,
-                    WorkoutModel.progress_duration.is_not(None),
-                    WorkoutModel.updated_at >= start_date,
-                    WorkoutModel.updated_at < end_date + timedelta(days=1),
-                )
-            )
-        )
-        .distinct(func.date(routines_sub.c[routine_field_map[RoutineModel.updated_at]]))
-        .order_by(
-            func.date(routines_sub.c[routine_field_map[RoutineModel.updated_at]]),
-            routines_sub.c[routine_field_map[RoutineModel.updated_at]].desc(),
-        )
-        .subquery()
-    )
-
-    # Get all Workout in routine
-    routine_with_workout_stmt = (
-        select(
-            *[latest_routine_sub.c[label] for _, label in ROUTINE_FIELDS],
-            *[getattr(WorkoutModel, field.name).label(label) for field, label in WORKOUT_FIELDS],
-        )
-        .select_from(latest_routine_sub)
-        .join(
-            WorkoutModel,
-            (WorkoutModel.user_id == latest_routine_sub.c.user_id)
-            & (WorkoutModel.tenant_id == latest_routine_sub.c.tenant_id)
-            & (WorkoutModel.routine_id == latest_routine_sub.c[routine_field_map[RoutineModel.uuid]]),
-        )
-        .order_by(latest_routine_sub.c[routine_field_map[RoutineModel.created_at]].asc(), WorkoutModel.created_at.asc())
-    )
     return routine_with_workout_stmt
 
 
@@ -206,6 +217,7 @@ def orphan_workout_stmt(user, start_date, end_date):
         select(
             *[literal(None).label(label) for _, label in ROUTINE_FIELDS],
             *[getattr(WorkoutModel, field.name).label(label) for field, label in WORKOUT_FIELDS],
+            literal(None).label("root_uuid"),
         )
         .where(
             WorkoutModel.user_id == user.user_id,
