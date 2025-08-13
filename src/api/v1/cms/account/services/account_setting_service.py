@@ -537,7 +537,7 @@ def init_permission_table_mapping_by_agency(current_user: CurrentUser, db: Sessi
         Role.GENERAL_SERVICE_MANAGER.value[0]: [FeatureDetail.ACCOUNT_SETTING_AGENT_ADMIN.value],
     }
 
-    return __init_permission_table_mapping(["AGENCY", "API_AGENT"], permission_mapping, current_user, db)
+    return __init_permission_table_mapping([WebType.AGENCY.name, WebType.API_AGENT.name], permission_mapping, current_user, db)
 
 
 def init_permission_table_mapping_by_service(current_user: CurrentUser, db: Session):
@@ -550,12 +550,12 @@ def init_permission_table_mapping_by_service(current_user: CurrentUser, db: Sess
         ],
         Role.SERVICE_SUB_ADMIN.value[0]: [
             FeatureDetail.ACCOUNT_SETTING_SERVICE_USER.value,
-            FeatureDetail.MEMBER_SETTING_SERVICE_SUPER_ADMIN.value,
+            FeatureDetail.MEMBER_SETTING_SERVICE_SUB_ADMIN.value,
         ],
         Role.USER_PLAYER.value[0]: [FeatureDetail.CHAT_CHANNEL.value],
     }
 
-    return __init_permission_table_mapping(["SERVICE"], permission_mapping, current_user, db)
+    return __init_permission_table_mapping([WebType.SERVICE.name], permission_mapping, current_user, db)
 
 
 def __init_permission_table_mapping(

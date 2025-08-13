@@ -42,7 +42,7 @@ def get_radar_chart(
 ):
     return CommonResponse(
         message=Message(code=status.HTTP_200_OK),
-        data=summary_service.get_radar_data(start_date, end_date, current_user, db),
+        data=summary_service.get_radar_data(start_date, end_date, current_user, db, None),
         success=True,
     )
 
@@ -56,7 +56,7 @@ def get_workout_time_chart(
 ):
     return CommonResponse(
         message=Message(code=status.HTTP_200_OK),
-        data=summary_service.get_workout_time_chart(start_date, end_date, current_user, db),
+        data=summary_service.get_workout_time_chart(start_date, end_date, current_user, db, None),
         success=True,
     )
 
@@ -68,7 +68,7 @@ def get_recovery_chart(
 ):
     return CommonResponse(
         message=Message(code=status.HTTP_200_OK),
-        data=summary_service.get_recovery_chart(current_user, db),
+        data=summary_service.get_recovery_chart(current_user, db, None),
         success=True,
     )
 
@@ -80,7 +80,7 @@ def get_step_record_chart(
 ):
     return CommonResponse(
         message=Message(code=status.HTTP_200_OK),
-        data=summary_service.get_step_record_chart(current_user, db),
+        data=summary_service.get_step_record_chart(current_user, db, None),
         success=True,
     )
 
@@ -92,7 +92,7 @@ def get_bmi_chart(
 ):
     return CommonResponse(
         message=Message(code=status.HTTP_200_OK),
-        data=summary_service.get_bmi_chart(current_user, db),
+        data=summary_service.get_bmi_chart(current_user, db, None),
         success=True,
     )
 
@@ -118,7 +118,7 @@ def get_blood_sugar_chart(
 ):
     return CommonResponse(
         message=Message(code=status.HTTP_200_OK),
-        data=summary_service.get_blood_sugar_chart(current_user, db),
+        data=summary_service.get_blood_sugar_chart(current_user, db, None),
         success=True,
     )
 
@@ -144,7 +144,7 @@ def get_blood_pressure_chart(
 ):
     return CommonResponse(
         message=Message(code=status.HTTP_200_OK),
-        data=summary_service.get_blood_pressure_chart(current_user, db),
+        data=summary_service.get_blood_pressure_chart(current_user, db, None),
         success=True,
     )
 
@@ -156,6 +156,6 @@ def get_body_score(
 ):
     return CommonResponse(
         message=Message(code=status.HTTP_200_OK),
-        data=summary_service.get_body_score(current_user, db),
+        data=summary_service.get_body_score(current_user, db, None),
         success=True,
     )
