@@ -31,7 +31,7 @@ class MemberWorkoutHistory(CamelCaseModel):
     progress_duration: int
     progress_rate: float
     feedback: str
-    update_at: datetime
+    update_at: Optional[datetime] = None
 
     class Config:
         json_encoders = {datetime: lambda v: v.strftime("%Y-%m-%dT%H:%M:%SZ")}
