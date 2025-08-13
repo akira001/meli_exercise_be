@@ -35,3 +35,5 @@ AT_LEAST_ONE_BLOOD_SUGAR_MEASUREMENT_REQUIRED = "At least one blood sugar measur
 FAILED_SEND_MESSAGE_WRS = "Failed to send message via WRS One Medics API"
 INVALID_OPERATING_SYSTEM = "Invalid operating system"
 INVALID_MEMBER_STATUS = "Invalid member status"
+MISSING_START_AND_END_DATE = "Start date and end date are required"
+AT_LEAST_ONE_BLOOD_PRESSURE_MEASUREMENT_REQUIRED = "At least one blood pressure measurement must be provided"

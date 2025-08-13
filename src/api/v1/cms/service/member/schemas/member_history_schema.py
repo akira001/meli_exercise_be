@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import List, Optional
 
 from pydantic import Field
@@ -35,3 +35,15 @@ class MemberWorkoutHistory(CamelCaseModel):
 
     class Config:
         json_encoders = {datetime: lambda v: v.strftime("%Y-%m-%dT%H:%M:%SZ")}
+
+
+class MemberSummaryFilter(CamelCaseModel):
+    start_date: Optional[date] = None
+    end_date: Optional[date] = None
+    belong_id: str
+
+
+class MemberInfoHistory(CamelCaseModel):
+    id: str
+    belong_id: str
+    role: Optional[str] = None

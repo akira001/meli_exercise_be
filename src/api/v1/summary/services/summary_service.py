@@ -6,6 +6,9 @@ from sqlalchemy import Date, and_, case, cast, desc, distinct, func, select
 from sqlalchemy.orm import Session
 
 from src.api.auth.schemas.auth_schemas import CurrentUser
+from src.api.v1.cms.service.member.schemas.member_history_schema import (
+    MemberInfoHistory,
+)
 from src.api.v1.history.services import parse_json_list
 from src.api.v1.summary.schemas.summary_schema import (
     BloodPressureChartData,
@@ -36,7 +39,6 @@ from src.api.v1.summary.services import (
 from src.api.v1.workout.schemas.routine_schema import PerformanceWorkoutItem
 from src.core.commons.error_message_commons import (
     AT_LEAST_ONE_BLOOD_SUGAR_MEASUREMENT_REQUIRED,
-    MISSING_SENT_BASIC_INFO,
     USER_NOT_FOUND,
 )
 from src.core.constants.body_constants import (
@@ -74,13 +76,16 @@ from src.core.models.models import (
 )
 
 
-def get_radar_data(start_date: date, end_date: date, user: CurrentUser, db: Session) -> List[RadarData]:
+def get_radar_data(
+    start_date: date, end_date: date, user: CurrentUser, db: Session, member: MemberInfoHistory | None
+) -> List[RadarData]:
+    user_id, tenant_id = extract_user_identity(user, member)
 
     performances = (
         db.execute(
             select(WorkoutModel.performances).where(
-                WorkoutModel.user_id == user.user_id,
-                WorkoutModel.tenant_id == user.tenant.id,
+                WorkoutModel.user_id == user_id,
+                WorkoutModel.tenant_id == tenant_id,
                 WorkoutModel.is_done.is_(True),
                 WorkoutModel.performances.is_not(None),
                 WorkoutModel.performances != "",
@@ -121,25 +126,34 @@ def get_radar_data(start_date: date, end_date: date, user: CurrentUser, db: Sess
     return radars_data
 
 
-def get_workout_time_chart(start_date: date, end_date: date, user: CurrentUser, db: Session) -> WorkoutTimeChartData:
-    if user.user_uuid is None:
-        raise NotFoundException(MISSING_SENT_BASIC_INFO)
+def get_workout_time_chart(
+    start_date: date, end_date: date, user: CurrentUser, db: Session, member: MemberInfoHistory | None
+) -> WorkoutTimeChartData:
+    user_id, tenant_id = extract_user_identity(user, member)
 
     my_user_tenant_model = db.execute(
-        select(UserTenantModel).where(UserTenantModel.user_id == user.user_id, UserTenantModel.tenant_id == user.tenant.id)
+        select(UserTenantModel).where(UserTenantModel.user_id == user_id, UserTenantModel.tenant_id == tenant_id)
     ).scalar_one_or_none()
 
     if not my_user_tenant_model:
         raise NotFoundException(USER_NOT_FOUND)
 
+    if not my_user_tenant_model.user.user_id_recommendation:
+        return WorkoutTimeChartData(
+            my_average=0,
+            normal_group_average=0,
+        )
+
     # My Average
     my_bmi_status = get_bmi_status(my_user_tenant_model.weight, my_user_tenant_model.height)
-    my_avg = average_workout_time(db, [user.user_id], user.tenant.id, start_date, end_date)
+    my_avg = average_workout_time(db, [user_id], tenant_id, start_date, end_date)
 
     treatment_models = (
         db.execute(
             select(UserTreatmentModel).where(
-                UserTreatmentModel.tenant_id == user.tenant.id, UserTreatmentModel.treatment_uuid.is_not(None)
+                UserTreatmentModel.tenant_id == tenant_id,
+                UserTreatmentModel.user_id == user_id,
+                UserTreatmentModel.treatment_uuid.is_not(None),
             )
         )
         .scalars()
@@ -150,8 +164,8 @@ def get_workout_time_chart(start_date: date, end_date: date, user: CurrentUser, 
     user_models = (
         db.execute(
             select(UserTenantModel).where(
-                UserTenantModel.tenant_id == user.tenant.id,
-                UserTenantModel.user_id != user.user_id,
+                UserTenantModel.tenant_id == tenant_id,
+                UserTenantModel.user_id != user_id,
                 UserTenantModel.role_id == user.role.id,
                 UserTenantModel.height.is_not(None),
                 UserTenantModel.weight.is_not(None),
@@ -167,18 +181,18 @@ def get_workout_time_chart(start_date: date, end_date: date, user: CurrentUser, 
         if get_bmi_status(item.weight, item.height) == BMIStatus.NORMAL and item.user_id not in treatment_user_ids:
             normal_user_ids.append(item.user_id)
 
-    normal_avg = average_workout_time(db, normal_user_ids, user.tenant.id, start_date, end_date)
+    normal_avg = average_workout_time(db, normal_user_ids, tenant_id, start_date, end_date)
 
     # Rehab Group Average
     rehab_avg: Optional[int] = None
-    my_treatments = list(filter(lambda treatment: treatment.user_id == user.user_id, treatment_models))
+    my_treatments = list(filter(lambda treatment: treatment.user_id == user_id, treatment_models))
 
     if my_treatments:
         same_treatment_ids = get_same_treatment_ids(db, user, my_treatments)
         user_tenant_same_treatment_models = (
             db.execute(
                 select(UserTenantModel).where(
-                    UserTenantModel.tenant_id == user.tenant.id,
+                    UserTenantModel.tenant_id == tenant_id,
                     UserTenantModel.user_id.in_(same_treatment_ids),
                     UserTenantModel.height.is_not(None),
                     UserTenantModel.weight.is_not(None),
@@ -194,7 +208,7 @@ def get_workout_time_chart(start_date: date, end_date: date, user: CurrentUser, 
                 rehab_user_ids.append(item.user_id)
 
         if rehab_user_ids:
-            rehab_avg = average_workout_time(db, rehab_user_ids, user.tenant.id, start_date, end_date)
+            rehab_avg = average_workout_time(db, rehab_user_ids, tenant_id, start_date, end_date)
 
     return WorkoutTimeChartData(my_average=my_avg, normal_group_average=normal_avg, rehab_group_average=rehab_avg)
 
@@ -278,11 +292,13 @@ def get_same_treatment_ids(db: Session, user, my_treatments):
     return data
 
 
-def get_recovery_chart(user: CurrentUser, db: Session):
+def get_recovery_chart(user: CurrentUser, db: Session, member: MemberInfoHistory | None):
+    user_id, tenant_id = extract_user_identity(user, member)
+
     treatment_model = db.execute(
         select(UserTreatmentModel).where(
-            UserTreatmentModel.tenant_id == user.tenant.id,
-            UserTreatmentModel.user_id == user.user_id,
+            UserTreatmentModel.tenant_id == tenant_id,
+            UserTreatmentModel.user_id == user_id,
             UserTreatmentModel.treatment_uuid == TKRA_PROTOCOL["treatment_id"],
         )
     ).scalar_one_or_none()
@@ -307,8 +323,8 @@ def get_recovery_chart(user: CurrentUser, db: Session):
     workout_days = (
         db.execute(
             select(func.count(func.distinct(func.date(WorkoutModel.updated_at)))).where(
-                WorkoutModel.user_id == user.user_id,
-                WorkoutModel.tenant_id == user.tenant.id,
+                WorkoutModel.user_id == user_id,
+                WorkoutModel.tenant_id == tenant_id,
                 WorkoutModel.is_done.is_(True),
                 WorkoutModel.updated_at >= treatment_create_date,
             )
@@ -330,15 +346,17 @@ def get_recovery_chart(user: CurrentUser, db: Session):
     )
 
 
-def get_step_record_chart(user: CurrentUser, db: Session) -> List[StepRecordChartData]:
+def get_step_record_chart(user: CurrentUser, db: Session, member: MemberInfoHistory | None) -> List[StepRecordChartData]:
+    user_id, tenant_id = extract_user_identity(user, member)
+
     current_date = datetime.now(timezone.utc).date()
     user_steps = db.execute(
         select(
             func.extract("hour", UserStepModel.start_at).label("hour"), func.sum(UserStepModel.step_count).label("total_steps")
         )
         .where(
-            UserStepModel.user_id == user.user_id,
-            UserStepModel.tenant_id == user.tenant.id,
+            UserStepModel.user_id == user_id,
+            UserStepModel.tenant_id == tenant_id,
             UserStepModel.step_count.is_not(None),
             UserStepModel.start_at >= current_date,
             UserStepModel.start_at < current_date + timedelta(days=1),
@@ -357,8 +375,10 @@ def get_step_record_chart(user: CurrentUser, db: Session) -> List[StepRecordChar
     return results
 
 
-def get_bmi_chart(user: CurrentUser, db: Session) -> BMIChartData:
-    current_data = get_current_health_history(db, user.user_id, user.tenant.id, HealthHistoryType.BMI)
+def get_bmi_chart(user: CurrentUser, db: Session, member: MemberInfoHistory | None) -> BMIChartData:
+    user_id, tenant_id = extract_user_identity(user, member)
+
+    current_data = get_current_health_history(db, user_id, tenant_id, HealthHistoryType.BMI)
     current_height = None
     current_weight = None
     current_bmi = None
@@ -373,7 +393,7 @@ def get_bmi_chart(user: CurrentUser, db: Session) -> BMIChartData:
     db_months = [month["db_format"] for month in months_config]
 
     chart_data = []
-    all_month_data = get_health_history_by_months(db, user.user_id, user.tenant.id, db_months, HealthHistoryType.BMI)
+    all_month_data = get_health_history_by_months(db, user_id, tenant_id, db_months, HealthHistoryType.BMI)
     for month_config in months_config:
         db_month = month_config["db_format"]
         chart_month = month_config["chart_format"]
@@ -475,8 +495,10 @@ def update_blood_sugar(request: BloodSugarItem, user: CurrentUser, db: Session):
     db.commit()
 
 
-def get_blood_sugar_chart(user: CurrentUser, db: Session) -> BloodSugarChartData:
-    current_data = get_current_health_history(db, user.user_id, user.tenant.id, HealthHistoryType.BLOOD_SUGAR)
+def get_blood_sugar_chart(user: CurrentUser, db: Session, member: MemberInfoHistory | None) -> BloodSugarChartData:
+    user_id, tenant_id = extract_user_identity(user, member)
+
+    current_data = get_current_health_history(db, user_id, tenant_id, HealthHistoryType.BLOOD_SUGAR)
     current_blood_sugar = None
     current_after_meal = None
     current_fasting = None
@@ -512,7 +534,7 @@ def get_blood_sugar_chart(user: CurrentUser, db: Session) -> BloodSugarChartData
     months_config = generate_12_months()
     db_months = [month["db_format"] for month in months_config]
     chart_data = []
-    all_month_data = get_health_history_by_months(db, user.user_id, user.tenant.id, db_months, HealthHistoryType.BLOOD_SUGAR)
+    all_month_data = get_health_history_by_months(db, user_id, tenant_id, db_months, HealthHistoryType.BLOOD_SUGAR)
     for month_config in months_config:
         db_month = month_config["db_format"]
         chart_month = month_config["chart_format"]
@@ -556,8 +578,10 @@ def update_blood_pressure(request: BloodPressureItem, user: CurrentUser, db: Ses
     db.commit()
 
 
-def get_blood_pressure_chart(user: CurrentUser, db: Session) -> BloodPressureChartData:
-    current_data = get_current_health_history(db, user.user_id, user.tenant.id, HealthHistoryType.BLOOD_PRESSURE)
+def get_blood_pressure_chart(user: CurrentUser, db: Session, member: MemberInfoHistory | None) -> BloodPressureChartData:
+    user_id, tenant_id = extract_user_identity(user, member)
+
+    current_data = get_current_health_history(db, user_id, tenant_id, HealthHistoryType.BLOOD_PRESSURE)
     current_systolic = None
     current_diastolic = None
     blood_pressure_category = BloodPressureStatus.NOT_ENTERED
@@ -569,7 +593,7 @@ def get_blood_pressure_chart(user: CurrentUser, db: Session) -> BloodPressureCha
     months_config = generate_12_months()
     db_months = [month["db_format"] for month in months_config]
     chart_data = []
-    all_month_data = get_health_history_by_months(db, user.user_id, user.tenant.id, db_months, HealthHistoryType.BLOOD_PRESSURE)
+    all_month_data = get_health_history_by_months(db, user_id, tenant_id, db_months, HealthHistoryType.BLOOD_PRESSURE)
     for month_config in months_config:
         db_month = month_config["db_format"]
         chart_month = month_config["chart_format"]
@@ -594,13 +618,12 @@ def get_blood_pressure_chart(user: CurrentUser, db: Session) -> BloodPressureCha
     )
 
 
-def get_body_score(user: CurrentUser, db: Session) -> BodyScoreData:
+def get_body_score(user: CurrentUser, db: Session, member: MemberInfoHistory | None) -> BodyScoreData:
     current_time = datetime.now(timezone.utc)
     current_date = current_time.date()
-    user_id = user.user_id
-    tenant_id = user.tenant.id
+    user_id, tenant_id = extract_user_identity(user, member)
 
-    step_body_part_scores = get_scores_from_steps(user, current_time, db)
+    step_body_part_scores = get_scores_from_steps(user_id, tenant_id, current_time, db)
 
     today_body_part_scores = get_today_body_part_scores(user_id, tenant_id, current_date, step_body_part_scores, db)
     previous_body_part_scores = get_previous_body_part_score(user_id, tenant_id, current_date, db)
@@ -639,13 +662,13 @@ def get_body_score(user: CurrentUser, db: Session) -> BodyScoreData:
     )
 
 
-def get_scores_from_steps(user: CurrentUser, current_time: datetime, db: Session):
+def get_scores_from_steps(user_id: str, tenant_id: str, current_time: datetime, db: Session):
     steps = (
         db.execute(
             select(UserStepModel)
             .where(
-                UserStepModel.user_id == user.user_id,
-                UserStepModel.tenant_id == user.tenant.id,
+                UserStepModel.user_id == user_id,
+                UserStepModel.tenant_id == tenant_id,
                 UserStepModel.step_count > 0,
                 cast(UserStepModel.start_at, Date) >= current_time.date(),
                 UserStepModel.end_at <= current_time,
@@ -836,3 +859,9 @@ def get_region_classification(body_part_type: str) -> str:
                 return ""
 
     return ""
+
+
+def extract_user_identity(current_user: CurrentUser, member: MemberInfoHistory | None) -> tuple[str, str]:
+    user_id = member.id if member is not None else current_user.user_id
+    tenant_id = member.belong_id if member is not None else current_user.tenant.id
+    return user_id, tenant_id

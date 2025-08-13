@@ -51,6 +51,7 @@ class FeatureDetail(Enum):
     QUESTIONNAIRE = "Details Questionnaire"
     CHAT_CHANNEL = "User Customer Consultant & Support Chat Channel"
     MEMBER_SETTING_SERVICE_SUPER_ADMIN = "Member Setting: Service Super Admin"
+    MEMBER_SETTING_SERVICE_SUB_ADMIN = "Member Setting: Service Sub Admin"
 
 
 class WebType(Enum):

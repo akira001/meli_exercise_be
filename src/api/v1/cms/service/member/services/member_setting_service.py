@@ -29,6 +29,7 @@ from src.api.v1.summary.services import (
     get_bmi_status,
 )
 from src.core.commons.error_message_commons import (
+    AT_LEAST_ONE_BLOOD_PRESSURE_MEASUREMENT_REQUIRED,
     AT_LEAST_ONE_BLOOD_SUGAR_MEASUREMENT_REQUIRED,
     DUPLICATE_PHONE_NUMBER,
     INVALID_MEMBER_STATUS,
@@ -700,7 +701,10 @@ def create_bmi_member(request_bmi: BmiMember, user_id: str, tenant_id: str, curr
 def create_blood_sugar_member(
     request_blood_sugar: BloodSugarMember, user_id: str, tenant_id: str, current_time: datetime, db: Session
 ):
-    if not request_blood_sugar.current_after_meal and not request_blood_sugar.current_fasting:
+    if not request_blood_sugar:
+        return
+
+    if request_blood_sugar and not request_blood_sugar.current_after_meal and not request_blood_sugar.current_fasting:
         raise NotFoundException(AT_LEAST_ONE_BLOOD_SUGAR_MEASUREMENT_REQUIRED)
 
     new_record = HealthHistoryModel(
@@ -720,6 +724,12 @@ def create_blood_sugar_member(
 def create_blood_pressure_member(
     request_blood_pressure: BloodPressureMember, user_id: str, tenant_id: str, current_time: datetime, db: Session
 ):
+    if not request_blood_pressure:
+        return
+
+    if request_blood_pressure and not request_blood_pressure.current_systolic and not request_blood_pressure.current_diastolic:
+        raise NotFoundException(AT_LEAST_ONE_BLOOD_PRESSURE_MEASUREMENT_REQUIRED)
+
     new_record = HealthHistoryModel(
         user_id=user_id,
         tenant_id=tenant_id,
