@@ -15,7 +15,6 @@ from src.api.v1.history.services import (
     init_user_uuid,
     parse_json_list,
     routine_field_map,
-    to_datetime_utc,
     workout_field_map,
 )
 from src.api.v1.workout.schemas.routine_schema import (
@@ -87,11 +86,7 @@ def get_orphan_workout_history(orphan_workouts):
             WorkoutBodyPartHistory(
                 id=item[workout_field_map[WorkoutModel.uuid_wrs]],
                 progress_duration=item[workout_field_map[WorkoutModel.progress_duration]],
-                updated_at=(
-                    to_datetime_utc(item[workout_field_map[WorkoutModel.created_at]])
-                    if item[workout_field_map[WorkoutModel.created_at]]
-                    else None
-                ),
+                updated_at=item[workout_field_map[WorkoutModel.created_at]] or None,
                 duration=item[workout_field_map[WorkoutModel.duration]] if item[workout_field_map[WorkoutModel.duration]] else 0,
                 thumbnail=item[workout_field_map[WorkoutModel.thumbnail]] or "",
                 performances=[performance.name for performance in performances],
@@ -115,36 +110,40 @@ def get_routine_workout_history(routine_workouts):
             {
                 "id": row[workout_field_map[WorkoutModel.uuid_wrs]],
                 "progress_duration": row[workout_field_map[WorkoutModel.progress_duration]],
-                "updated_at": (
-                    to_datetime_utc(row[workout_field_map[WorkoutModel.created_at]])
-                    if row[workout_field_map[WorkoutModel.created_at]]
-                    else None
-                ),
+                "updated_at": row[workout_field_map[WorkoutModel.created_at]] or None,
             }
             for row in items
         ]
 
         routine_item = items[0]
-        performances = parse_json_list(routine_item[routine_field_map[RoutineModel.performances]], PerformanceWorkoutItem)
-        equipments = parse_json_list(routine_item[routine_field_map[RoutineModel.equipments]], EquipmentWorkoutItem)
-        body_parts = parse_json_list(routine_item[routine_field_map[RoutineModel.body_parts]], BodyPartWorkoutItem)
+        performances = (
+            routine_item[routine_field_map[RoutineModel.performances]].split(",")
+            if routine_item[routine_field_map[RoutineModel.performances]]
+            else []
+        )
+        equipments = (
+            routine_item[routine_field_map[RoutineModel.equipments]].split(",")
+            if routine_item[routine_field_map[RoutineModel.equipments]]
+            else []
+        )
+        body_parts = (
+            routine_item[routine_field_map[RoutineModel.body_parts]].split(",")
+            if routine_item[routine_field_map[RoutineModel.body_parts]]
+            else []
+        )
 
         routine = {
             "id": routine_uuid,
-            "performances": [performance.name for performance in performances],
-            "body_parts": [body_part.name for body_part in body_parts],
-            "equipments": [equipment.name for equipment in equipments],
+            "performances": performances,
+            "body_parts": body_parts,
+            "equipments": equipments,
             "thumbnail": routine_item[routine_field_map[RoutineModel.thumbnail]] or "",
             "duration": (
                 routine_item[routine_field_map[RoutineModel.duration]]
                 if routine_item[routine_field_map[RoutineModel.duration]]
                 else 0
             ),
-            "updated_at": (
-                to_datetime_utc(routine_item[routine_field_map[RoutineModel.updated_at]])
-                if routine_item[routine_field_map[RoutineModel.updated_at]]
-                else None
-            ),
+            "updated_at": routine_item[routine_field_map[RoutineModel.updated_at]] or None,
             "workouts": workouts,
         }
         routine_history.append(RoutineHistory(**routine))
