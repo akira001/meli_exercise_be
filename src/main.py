@@ -3,7 +3,6 @@ from starlette.middleware import Middleware
 
 from src.api.auth.routes import (
     agency_auth_routes,
-    auth_routes,
     service_auth_routes,
     user_auth_routes,
 )
@@ -49,7 +48,6 @@ register_exception_handlers(service_app)
 register_exception_handlers(mobile_app)
 
 MOBILE_ROUTES = [
-    auth_routes,
     user_auth_routes,
     exercise_routes,
     history_route,
@@ -63,7 +61,7 @@ MOBILE_ROUTES = [
     step_route,
 ]
 
-AGENCY_ROUTES = [auth_routes, agency_auth_routes, agency_account_setting_routes]
+AGENCY_ROUTES = [agency_auth_routes, agency_account_setting_routes]
 
 SERVICE_ROUTES = [service_auth_routes, service_account_setting_routes, member_setting_routes, member_history_routes]
 

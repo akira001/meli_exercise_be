@@ -29,7 +29,11 @@ from src.core.commons.message_commons import (
     REFRESHED_TOKEN_EXPIRED,
 )
 from src.core.configs import settings
-from src.core.constants.data_constants import COUNTRY_CODE_TO_TIMEZONE, PHONE_PATTERN
+from src.core.constants.data_constants import (
+    COUNTRY_CODE_TO_TIMEZONE,
+    PHONE_DEFAULT,
+    PHONE_PATTERN,
+)
 from src.core.enums import enums
 from src.core.enums.enums import JoinMethod, MemberStatus, Role
 from src.core.exception.application_exceptions import (
@@ -70,6 +74,16 @@ def create_otp(phone: str, country_code: str, is_mobile: bool, extra_check: bool
 
     user = db.query(UserModel).filter(UserModel.phone == phone).first()
 
+    current_time = datetime.now(timezone.utc)
+    if user and user.deleted_at:
+        days_since_deletion = (current_time.date() - user.deleted_at.date()).days
+        if days_since_deletion < 30:
+            raise AccountDeactivatedException(ACCOUNT_DEACTIVATED)
+        else:
+            user.phone = PHONE_DEFAULT
+            db.flush()
+            user = None
+
     if user and not user.is_active:
         raise AccountDeactivatedException(ACCOUNT_DEACTIVATED)
 
@@ -82,7 +96,14 @@ def create_otp(phone: str, country_code: str, is_mobile: bool, extra_check: bool
             raise NotFoundException(PHONE_NOT_FOUND)
 
         role = db.query(RoleModel).filter(RoleModel.id == enums.Role.USER_PLAYER.value[0]).first()
-        user = UserModel(phone=phone, otp=otp, member_status=MemberStatus.GENERAL.name, join_method=JoinMethod.JOIN.name)
+        user = UserModel(
+            phone=phone,
+            otp=otp,
+            member_status=MemberStatus.GENERAL.name,
+            join_method=JoinMethod.JOIN.name,
+            created_at=current_time,
+            updated_at=current_time,
+        )
         db.add(user)
         db.flush()
 
@@ -100,8 +121,11 @@ def create_otp(phone: str, country_code: str, is_mobile: bool, extra_check: bool
         db.refresh(user)
     else:
 
+        current_tenant_id = get_current_tenant_id(user)
         user_tenant_role = (
-            db.query(UserTenantModel).filter(UserTenantModel.user_id == user.id, UserTenantModel.tenant_id == tenant.id).first()
+            db.query(UserTenantModel)
+            .filter(UserTenantModel.user_id == user.id, UserTenantModel.tenant_id == current_tenant_id)
+            .first()
         )
 
         if not user_tenant_role and extra_check:
@@ -144,10 +168,6 @@ def verify_otp_and_login(request: OtpVerify, api_key: str, extra_check: bool, db
         otp_store.pop(phone, None)
         raise NoDataException(OTP_EXPIRED)
 
-    tenant: TenantModel | None = db.query(TenantModel).filter(TenantModel.id == api_key).first()
-    if not tenant:
-        raise NotFoundException(TENANT_NOT_FOUND)
-
     user: UserModel | None = db.query(UserModel).filter(UserModel.phone == phone).first()
     if not user:
         raise NotFoundException(USER_NOT_FOUND)
@@ -168,8 +188,10 @@ def verify_otp_and_login(request: OtpVerify, api_key: str, extra_check: bool, db
 
     user.last_login = current_time
 
+    current_tenant_id = get_current_tenant_id(user)
+
     access_log = create_access_log(
-        user.id, tenant.id, request.app_os, request.app_version, request.app_model, request.country_code, current_time
+        user.id, current_tenant_id, request.app_os, request.app_version, request.app_model, request.country_code, current_time
     )
     db.add(access_log)
 
@@ -179,7 +201,7 @@ def verify_otp_and_login(request: OtpVerify, api_key: str, extra_check: bool, db
     banned_numbers.discard(phone)
     otp_store.pop(phone, None)
 
-    user_tenant = get_user_tenant(user.id, tenant.id, extra_check, db)
+    user_tenant = get_user_tenant(user.id, current_tenant_id, extra_check, db)
 
     access_token, refresh_token_data = create_token(user, user_tenant.role, user_tenant)
 
@@ -230,7 +252,10 @@ def refresh_token(refresh_token_data: str, api_key: str, extra_check: bool, db: 
 
         new_refresh_exp = datetime.now(timezone.utc) + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAY)
 
-        user_tenant = get_user_tenant(decoded.get("userId"), api_key, extra_check, db)
+        user_id = decoded.get("userId")
+        user = db.execute(select(UserModel).where(UserModel.id == user_id)).scalar_one_or_none()
+        current_tenant_id = get_current_tenant_id(user)
+        user_tenant = get_user_tenant(user_id, current_tenant_id, extra_check, db)
 
         if not user_tenant:
             raise NotFoundException(USER_NOT_FOUND)
@@ -340,3 +365,11 @@ def create_access_log(
         updated_at=current_time,
     )
     return access_log
+
+
+def get_current_tenant_id(user: UserModel) -> str:
+    user_tenant = user.user_tenants[0] if user.user_tenants else None
+    if not user_tenant:
+        raise NotFoundException(TENANT_NOT_FOUND)
+    tenant_id = user_tenant.tenant_id
+    return tenant_id

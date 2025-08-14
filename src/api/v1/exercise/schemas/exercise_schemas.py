@@ -12,6 +12,7 @@ class TreatmentBasicInfo(CamelCaseModel):
     id: Optional[str] = None
     name: str
     occurrence_date: Optional[date] = None
+    protocol_status: Optional[str] = None
 
     @field_validator("occurrence_date", mode="before")
     def validate_date(cls, value):
@@ -55,3 +56,8 @@ class UserInfo(CamelCaseModel):
     height: float = 0.0
     weight: float = 0.0
     treatments: Optional[List[TreatmentBasicInfo]] = None
+
+
+class ApplyProtocol(CamelCaseModel):
+    treatment_id: str
+    occurrence_date: date
