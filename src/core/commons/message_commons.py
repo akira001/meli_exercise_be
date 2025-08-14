@@ -35,3 +35,4 @@ SMS_REGISTER_MEMBER = (
     "앱스토어 가기: {link}"
 )
 WITHDRAW_USER_SUCCESSFULLY = "Withdraw user successfully"
+APPLY_PROTOCOL_SUCCESSFULLY = "Apply protocol successfully"

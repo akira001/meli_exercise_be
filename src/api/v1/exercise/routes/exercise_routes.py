@@ -9,6 +9,7 @@ from src.api.v1.exercise.schemas.exercise_schemas import (
 )
 from src.api.v1.exercise.services import exercise_services
 from src.core.commons.message_commons import (
+    APPLY_PROTOCOL_SUCCESSFULLY,
     BASIC_INFO_SUCCESSFULLY,
     GET_BASIC_INFO_SUCCESSFULLY,
     UPDATE_BASIC_INFO_SUCCESSFULLY,
@@ -71,7 +72,7 @@ def apply_protocol(
 ):
     exercise_services.apply_protocol(apply_protocol_request, current_user, db)
     return CommonResponse(
-        message=Message(description=UPDATE_BASIC_INFO_SUCCESSFULLY, code=status.HTTP_200_OK), data=None, success=True
+        message=Message(description=APPLY_PROTOCOL_SUCCESSFULLY, code=status.HTTP_200_OK), data=None, success=True
     )
 
 
