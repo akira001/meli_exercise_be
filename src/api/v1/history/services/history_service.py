@@ -183,21 +183,18 @@ def routine_workout_stmt(user, start_date, end_date):
 
     routine_roots = routine_roots.union_all(routine_roots_recursive)
 
-    routine_with_workout_stmt = (
+    ranked_routines = (
         select(
-            *[field.label(label) for field, label in ROUTINE_FIELDS],
-            *[getattr(WorkoutModel, field.name).label(label) for field, label in WORKOUT_FIELDS],
+            RoutineModel.uuid,
             routine_roots.c.root_uuid,
-        )
-        .select_from(
-            join(
-                join(RoutineModel, routine_roots, RoutineModel.uuid == routine_roots.c.uuid),
-                WorkoutModel,
-                (WorkoutModel.user_id == RoutineModel.user_id)
-                & (WorkoutModel.tenant_id == RoutineModel.tenant_id)
-                & (WorkoutModel.routine_id == RoutineModel.uuid),
+            func.row_number()
+            .over(
+                partition_by=[func.date(RoutineModel.updated_at), routine_roots.c.root_uuid],
+                order_by=RoutineModel.updated_at.desc(),
             )
+            .label("rn"),
         )
+        .select_from(join(RoutineModel, routine_roots, RoutineModel.uuid == routine_roots.c.uuid))
         .where(
             RoutineModel.user_id == user.user_id,
             RoutineModel.tenant_id == user.tenant.id,
@@ -205,8 +202,31 @@ def routine_workout_stmt(user, start_date, end_date):
             RoutineModel.updated_at >= start_date,
             RoutineModel.updated_at < end_date + timedelta(days=1),
         )
-        .distinct(func.date(RoutineModel.updated_at), routine_roots.c.root_uuid)
-        .order_by(func.date(RoutineModel.updated_at), routine_roots.c.root_uuid, RoutineModel.updated_at.desc())
+    ).cte("ranked_routines")
+
+    distinct_routines = (
+        select(
+            ranked_routines.c.uuid,
+            ranked_routines.c.root_uuid,
+        ).where(ranked_routines.c.rn == 1)
+    ).cte("distinct_routines")
+
+    routine_with_workout_stmt = (
+        select(
+            *[field.label(label) for field, label in ROUTINE_FIELDS],
+            *[getattr(WorkoutModel, field.name).label(label) for field, label in WORKOUT_FIELDS],
+            distinct_routines.c.root_uuid,
+        )
+        .select_from(
+            join(
+                join(RoutineModel, distinct_routines, RoutineModel.uuid == distinct_routines.c.uuid),
+                WorkoutModel,
+                (WorkoutModel.user_id == RoutineModel.user_id)
+                & (WorkoutModel.tenant_id == RoutineModel.tenant_id)
+                & (WorkoutModel.routine_id == RoutineModel.uuid),
+            )
+        )
+        .order_by(RoutineModel.updated_at.desc(), WorkoutModel.updated_at.desc())
     )
 
     return routine_with_workout_stmt
