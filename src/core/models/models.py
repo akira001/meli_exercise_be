@@ -32,8 +32,10 @@ class UserModel(Base):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     otp: Mapped[str] = mapped_column(String(4))
     user_id_recommendation: Mapped[str] = mapped_column(String(50))
-    created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now)
-    updated_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now, onupdate=datetime.datetime.now)
+    created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now(datetime.timezone.utc))
+    updated_at: Mapped[datetime.datetime] = mapped_column(
+        DateTime, default=datetime.datetime.now(datetime.timezone.utc), onupdate=datetime.datetime.now(datetime.timezone.utc)
+    )
     invited_by_user_id: Mapped[str] = mapped_column(String(50))
     invitation_link: Mapped[str] = mapped_column(Text)
     memo: Mapped[str] = mapped_column(String)
@@ -129,8 +131,10 @@ class RoutineModel(Base):
     feedback_reason: Mapped[str] = mapped_column(String, nullable=True)
     routine_ref_uuid: Mapped[str] = mapped_column(String(50), nullable=True)
     division_type: Mapped[str] = mapped_column(String(50), nullable=True)
-    created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now)
-    updated_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now, onupdate=datetime.datetime.now)
+    created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now(datetime.timezone.utc))
+    updated_at: Mapped[datetime.datetime] = mapped_column(
+        DateTime, default=datetime.datetime.now(datetime.timezone.utc), onupdate=datetime.datetime.now(datetime.timezone.utc)
+    )
 
 
 class WorkoutModel(Base):
@@ -141,8 +145,10 @@ class WorkoutModel(Base):
     user_id: Mapped[str] = mapped_column(String(50), nullable=False)
     tenant_id: Mapped[str] = mapped_column(String(50), nullable=False)
     routine_id: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
-    created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now)
-    updated_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now, onupdate=datetime.datetime.now)
+    created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now(datetime.timezone.utc))
+    updated_at: Mapped[datetime.datetime] = mapped_column(
+        DateTime, default=datetime.datetime.now(datetime.timezone.utc), onupdate=datetime.datetime.now(datetime.timezone.utc)
+    )
     progress_duration: Mapped[int] = mapped_column(Integer, nullable=False)
     thumbnail: Mapped[str] = mapped_column(String, nullable=True)
     duration: Mapped[int] = mapped_column(Integer, nullable=True)
@@ -161,8 +167,10 @@ class UserTreatmentModel(Base):
     treatment_uuid: Mapped[str] = mapped_column(String(50))
     treatment_name: Mapped[str] = mapped_column(String(100), nullable=False)
     occurrence_date: Mapped[datetime.date] = mapped_column(Date)
-    created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now)
-    updated_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now, onupdate=datetime.datetime.now)
+    created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now(datetime.timezone.utc))
+    updated_at: Mapped[datetime.datetime] = mapped_column(
+        DateTime, default=datetime.datetime.now(datetime.timezone.utc), onupdate=datetime.datetime.now(datetime.timezone.utc)
+    )
 
 
 class UserStepModel(Base):
@@ -174,8 +182,10 @@ class UserStepModel(Base):
     step_count: Mapped[int] = mapped_column(Integer)
     start_at: Mapped[datetime.datetime] = mapped_column(DateTime)
     end_at: Mapped[datetime.datetime] = mapped_column(DateTime)
-    created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now)
-    updated_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now, onupdate=datetime.datetime.now)
+    created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now(datetime.timezone.utc))
+    updated_at: Mapped[datetime.datetime] = mapped_column(
+        DateTime, default=datetime.datetime.now(datetime.timezone.utc), onupdate=datetime.datetime.now(datetime.timezone.utc)
+    )
 
 
 class HealthHistoryModel(Base):
@@ -188,8 +198,10 @@ class HealthHistoryModel(Base):
     metric_secondary: Mapped[float] = mapped_column(Float)
     type: Mapped[str] = mapped_column(String(20), nullable=False)
     month: Mapped[str] = mapped_column(String(20), nullable=False)
-    created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now)
-    updated_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now, onupdate=datetime.datetime.now)
+    created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now(datetime.timezone.utc))
+    updated_at: Mapped[datetime.datetime] = mapped_column(
+        DateTime, default=datetime.datetime.now(datetime.timezone.utc), onupdate=datetime.datetime.now(datetime.timezone.utc)
+    )
 
 
 class UserBodyScore(Base):
@@ -202,8 +214,10 @@ class UserBodyScore(Base):
     start_date: Mapped[datetime.date] = mapped_column(Date, nullable=False)
     score: Mapped[float] = mapped_column(Float)
     attributes: Mapped[str] = mapped_column(Text, nullable=True)
-    created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now)
-    updated_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now, onupdate=datetime.datetime.now)
+    created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now(datetime.timezone.utc))
+    updated_at: Mapped[datetime.datetime] = mapped_column(
+        DateTime, default=datetime.datetime.now(datetime.timezone.utc), onupdate=datetime.datetime.now(datetime.timezone.utc)
+    )
 
     __table_args__ = (UniqueConstraint("user_id", "tenant_id", "type", "start_date"),)
 
@@ -221,5 +235,7 @@ class AccessLogModel(Base):
     time_zone: Mapped[str] = mapped_column(String(20))
     start_at: Mapped[datetime.datetime] = mapped_column(DateTime)
     end_at: Mapped[datetime.datetime] = mapped_column(DateTime)
-    created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now)
-    updated_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now, onupdate=datetime.datetime.now)
+    created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now(datetime.timezone.utc))
+    updated_at: Mapped[datetime.datetime] = mapped_column(
+        DateTime, default=datetime.datetime.now(datetime.timezone.utc), onupdate=datetime.datetime.now(datetime.timezone.utc)
+    )
