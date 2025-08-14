@@ -23,7 +23,7 @@ ROUTINE_FIELDS = [
 WORKOUT_FIELDS = [
     (WorkoutModel.uuid_wrs, "workout_uuid_wrs"),
     (WorkoutModel.progress_duration, "progress_duration"),
-    (WorkoutModel.updated_at, "workout_updated_at"),
+    (WorkoutModel.created_at, "workout_created_at"),
     (WorkoutModel.duration, "workout_duration"),
     (WorkoutModel.thumbnail, "workout_thumbnail"),
     (WorkoutModel.equipments, "workout_equipments"),
