@@ -40,6 +40,7 @@ def save_basic_information(
     if not user:
         raise NotFoundException(USER_NOT_FOUND)
 
+    current_time = datetime.now(timezone.utc)
     user.user_name = basic_info_request.name
     tenant_id = current_user.tenant.id
 
@@ -75,6 +76,7 @@ def save_basic_information(
     client_user = user_client.create_user_client(wrs_basic_info.model_dump())
     if client_user:
         user.user_id_recommendation = client_user.userUuid
+        user.registered_at = current_time
         db.add(user)
 
     create_bmi_history(current_user, basic_info_request.height, basic_info_request.weight, db)
@@ -309,10 +311,10 @@ def apply_protocol(apply_protocol_request: ApplyProtocol, current_user: CurrentU
     user = db.execute(select(UserModel).where(UserModel.id == current_user.user_id)).scalar_one_or_none()
     if not user:
         raise NotFoundException(USER_NOT_FOUND)
-    update_member_status_by_protocol(apply_protocol_request, user, db)
+    update_member_status_by_protocol(apply_protocol_request, user, current_user.tenant.id, db)
 
 
-def update_member_status_by_protocol(apply_protocol_request: ApplyProtocol, user: UserModel, db: Session):
+def update_member_status_by_protocol(apply_protocol_request: ApplyProtocol, user: UserModel, tenant_id: str, db: Session):
     current_time = datetime.now(timezone.utc)
     treatment_id = PROTOCOL_TYPE["TKRA"]["treatment_id"]
     duration_days = PROTOCOL_TYPE["TKRA"]["duration_days"]
@@ -324,6 +326,18 @@ def update_member_status_by_protocol(apply_protocol_request: ApplyProtocol, user
             user.member_status = MemberStatus.REHAB.name
         else:
             user.member_status = MemberStatus.GENERAL.name
+
+        treatment_model = db.execute(
+            select(UserTreatmentModel).where(
+                UserTreatmentModel.user_id == user.id,
+                UserTreatmentModel.tenant_id == tenant_id,
+                UserTreatmentModel.treatment_uuid == treatment_id,
+            )
+        ).scalar_one_or_none()
+
+        if treatment_model:
+            treatment_model.applied_at = current_time
+
         db.commit()
 
 
@@ -371,7 +385,7 @@ def update_member_status_by_treatment(
             treatment_id=item.treatment_uuid,
             occurrence_date=item.occurrence_date,
         )
-        update_member_status_by_protocol(protocol, user, db)
+        update_member_status_by_protocol(protocol, user, tenant_id, db)
 
 
 def withdraw_user_account(current_user: CurrentUser, db: Session):

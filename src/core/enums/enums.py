@@ -38,6 +38,7 @@ class Feature(Enum):
     ACCOUNT_SETTING = "ACCOUNT_SETTING"
     QUESTIONNAIRE = "QUESTIONNAIRE"
     MEMBER_SETTING = "MEMBER_SETTING"
+    ONGOING_PROGRAM = "ONGOING_PROGRAM"
 
 
 class FeatureDetail(Enum):
@@ -190,6 +191,7 @@ class ProtocolStatus(str, Enum):
     APPLY = "APPLY"
     IN_PROGRESS = "IN_PROGRESS"
     COMPLETED = "COMPLETED"
+    POSTPONED = "POSTPONED"
 
 
 class JoinMethod(str, Enum):

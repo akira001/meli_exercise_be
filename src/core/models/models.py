@@ -44,6 +44,7 @@ class UserModel(Base):
     member_status: Mapped[str] = mapped_column(String(20))
     join_method: Mapped[str] = mapped_column(Text)
     deleted_at: Mapped[datetime.datetime] = mapped_column(DateTime)
+    registered_at: Mapped[datetime.datetime] = mapped_column(DateTime)
 
     user_tenants: Mapped[List["UserTenantModel"]] = relationship(back_populates="user")
 
@@ -168,6 +169,7 @@ class UserTreatmentModel(Base):
     treatment_uuid: Mapped[str] = mapped_column(String(50))
     treatment_name: Mapped[str] = mapped_column(String(100), nullable=False)
     occurrence_date: Mapped[datetime.date] = mapped_column(Date)
+    applied_at: Mapped[datetime.datetime] = mapped_column(DateTime)
     created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now(datetime.timezone.utc))
     updated_at: Mapped[datetime.datetime] = mapped_column(
         DateTime, default=datetime.datetime.now(datetime.timezone.utc), onupdate=datetime.datetime.now(datetime.timezone.utc)
