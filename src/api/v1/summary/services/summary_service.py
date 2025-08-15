@@ -28,7 +28,6 @@ from src.api.v1.summary.schemas.summary_schema import (
 )
 from src.api.v1.summary.services import (
     CORE_ATTRIBUTE_NAMES,
-    TKRA_PROTOCOL,
     calculate_bmi,
     generate_12_months,
     get_blood_pressure_status,
@@ -52,6 +51,7 @@ from src.core.constants.body_constants import (
     SCORE_REDUCE_RATE,
     WALKING_TYPES,
 )
+from src.core.constants.protocol_constants import PROTOCOL_TYPE
 from src.core.enums.enums import (
     BloodPressureStatus,
     BloodSugarStatus,
@@ -299,7 +299,7 @@ def get_recovery_chart(user: CurrentUser, db: Session, member: MemberInfoHistory
         select(UserTreatmentModel).where(
             UserTreatmentModel.tenant_id == tenant_id,
             UserTreatmentModel.user_id == user_id,
-            UserTreatmentModel.treatment_uuid == TKRA_PROTOCOL["treatment_id"],
+            UserTreatmentModel.treatment_uuid == PROTOCOL_TYPE["TKRA"]["treatment_id"],
         )
     ).scalar_one_or_none()
 
@@ -309,7 +309,7 @@ def get_recovery_chart(user: CurrentUser, db: Session, member: MemberInfoHistory
     occurrence_date = treatment_model.occurrence_date
     treatment_create_date = treatment_model.created_at.date()
     days_since_surgery = max(0, (treatment_create_date - occurrence_date).days)
-    protocol_duration = TKRA_PROTOCOL["duration_days"]
+    protocol_duration = PROTOCOL_TYPE["TKRA"]["duration_days"]
 
     if days_since_surgery > protocol_duration:
         return RecoveryChartData(

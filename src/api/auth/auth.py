@@ -334,6 +334,7 @@ def get_permissions_basic_info_user(role, db):
                 enums.Feature.BASIC_INFORMATION.name,
                 enums.Feature.STEP.name,
                 enums.Feature.SUMMARY.name,
+                enums.Feature.ONGOING_PROGRAM.name,
             ]
         ),
         PermissionModel.action.in_([enums.Action.CREATE.name, enums.Action.READ.name, enums.Action.UPDATE.name]),
