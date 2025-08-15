@@ -21,8 +21,10 @@ from src.api.v1.cms.service.member.schemas.member_setting_schema import (
     TenantMember,
 )
 from src.api.v1.exercise.schemas import convert_date_to_utc_z
+from src.api.v1.exercise.services.exercise_services import (
+    update_member_status_by_treatment,
+)
 from src.api.v1.summary.services import (
-    TKRA_PROTOCOL,
     calculate_bmi,
     get_blood_pressure_status,
     get_blood_sugar_status,
@@ -41,6 +43,7 @@ from src.core.commons.response_commons import Message, PaginatedResponse
 from src.core.configs import settings
 from src.core.constants.data_constants import MONTH_FORMAT, PHONE_DEFAULT
 from src.core.constants.path_constants import APP_STORE_URL
+from src.core.constants.protocol_constants import PROTOCOL_TYPE
 from src.core.enums.enums import (
     BloodPressureStatus,
     BloodSugarStatus,
@@ -286,6 +289,7 @@ def create_member(request: CreateMember, current_user: CurrentUser, db: Session)
         user_model.user_id_recommendation = user_id_recommendation
 
     db.commit()
+    update_member_status_by_treatment(user_id, tenant_id, user_model, db)
 
     if not settings.IS_SANDBOX and request.is_send_invitation and request.message_invitation is not None:
         send_message_to_member(request.phone, request.country_code, request.message_invitation)
@@ -552,7 +556,8 @@ def get_surgeries_member(user_id: str, tenant_id: str, db: Session) -> List[Surg
             name=treat.treatment_name,
             occurrence_date=treat.occurrence_date,
             create_at=treat.created_at,
-            is_match_protocol=True if treat.treatment_uuid == TKRA_PROTOCOL["treatment_id"] else False,
+            # is_match_protocol=True if treat.treatment_uuid == TKRA_PROTOCOL["treatment_id"] else False,
+            is_match_protocol=True if treat.treatment_uuid == PROTOCOL_TYPE["TKRA"]["treatment_id"] else False,
             count_days=(datetime.now(timezone.utc).date() - treat.occurrence_date).days if treat.occurrence_date else 0,
         )
         for treat in treatments
@@ -596,7 +601,7 @@ def update_member(user_id: str, request: MemberDetail, current_user: CurrentUser
     user_tenant_model.weight = request.bmi_data.current_weight if request.bmi_data else None
     db.add(user_tenant_model)
 
-    create_surgery_member(request.surgeries, user_id, tenant_id, current_time, db)
+    create_surgery_member(request.surgeries, user_id, tenant_id, current_time, user, db)
     create_bmi_member(request.bmi_data, user_id, tenant_id, current_time, db)
     create_blood_sugar_member(request.blood_sugar_data, user_id, tenant_id, current_time, db)
     create_blood_pressure_member(request.blood_pressure_data, user_id, tenant_id, current_time, db)
@@ -605,7 +610,7 @@ def update_member(user_id: str, request: MemberDetail, current_user: CurrentUser
 
 
 def create_surgery_member(
-    request_treatment: List[SurgeryItem], user_id: str, tenant_id: str, current_time: datetime, db: Session
+    request_treatment: List[SurgeryItem], user_id: str, tenant_id: str, current_time: datetime, user: UserModel, db: Session
 ):
     new_models = []
     if not request_treatment:
@@ -679,6 +684,7 @@ def create_surgery_member(
     if new_models:
         db.add_all(new_models)
     db.commit()
+    update_member_status_by_treatment(user_id, tenant_id, user, db)
 
 
 def create_bmi_member(request_bmi: BmiMember, user_id: str, tenant_id: str, current_time: datetime, db: Session):
