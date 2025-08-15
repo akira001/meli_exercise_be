@@ -14,6 +14,7 @@ from src.core.exception.application_exceptions import (
 )
 from src.core.models.models import (
     PermissionModel,
+    UserModel,
     UserTenantModel,
     UserTenantPermissionModel,
 )
@@ -37,6 +38,10 @@ def get_current_user(
         ).scalar_one_or_none()
 
         if not current_user_tenant:
+            raise AuthenticationException()
+
+        current_user = db.execute(select(UserModel).where(UserModel.id == current_user_tenant.user_id)).scalar_one_or_none()
+        if not current_user or current_user.is_active is False or current_user.deleted_at:
             raise AuthenticationException()
 
         user.role = CurrentRole(id=current_user_tenant.role.id, name=current_user_tenant.role.name)

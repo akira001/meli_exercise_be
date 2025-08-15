@@ -16,11 +16,17 @@ class WorkoutBodyPartHistory(CamelCaseModel):
     body_parts: List[str] = Field(default_factory=list)
     equipments: List[str] = Field(default_factory=list)
 
+    class Config:
+        json_encoders = {datetime: lambda v: v.strftime("%Y-%m-%dT%H:%M:%SZ")}
+
 
 class WorkoutHistory(CamelCaseModel):
     id: str
     progress_duration: int
     updated_at: datetime
+
+    class Config:
+        json_encoders = {datetime: lambda v: v.strftime("%Y-%m-%dT%H:%M:%SZ")}
 
 
 class RoutineHistory(CamelCaseModel):
@@ -32,6 +38,9 @@ class RoutineHistory(CamelCaseModel):
     body_parts: List[str] = Field(default_factory=list)
     equipments: List[str] = Field(default_factory=list)
     workouts: Optional[List[WorkoutHistory]] = Field(default_factory=list)
+
+    class Config:
+        json_encoders = {datetime: lambda v: v.strftime("%Y-%m-%dT%H:%M:%SZ")}
 
 
 class MyHistory(CamelCaseModel):
