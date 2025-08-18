@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Optional
+from typing import List, Optional
 
 from pydantic import BaseModel
 
@@ -37,3 +37,5 @@ class WorkoutOutcome(CamelCaseModel):
     activity_realm: str = "workout"
     start_at: datetime
     progress: int
+    performances: Optional[List[str]] = None
+    bodyparts: Optional[List[str]] = None

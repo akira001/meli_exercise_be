@@ -9,6 +9,7 @@ from src.api.auth.schemas.auth_schemas import CurrentUser
 from src.api.v1.workout.schemas.routine_schema import (
     FeedbackOutcome,
     RoutineItem,
+    RoutineItemWRS,
     UpdateRoutineWorkoutDuration,
 )
 from src.api.v1.workout.services import (
@@ -31,12 +32,31 @@ def get_workout_routine(current_user: CurrentUser, db: Session) -> List[RoutineI
     if user_uuid is None:
         raise NotFoundException(MISSING_SENT_BASIC_INFO)
 
-    routines: List[RoutineItem] = external_service.get_workout_routine(user_uuid)
-    for routine in routines:
-        routine.id = str(uuid_pkg.uuid4())
-        routine.division_type = ExerciseDivisionType.RECOMMENDATION.name
+    routine_items = []
 
-    return routines
+    routine_wrs: List[RoutineItemWRS] = external_service.get_workout_routine(user_uuid)
+    for item in routine_wrs:
+        performances_list = []
+        if item.performances:
+            performances_list = [perf.name for perf in item.performances if perf.name]
+
+        body_parts_list = []
+        if item.bodyparts:
+            body_parts_list = [bodypart.name for bodypart in item.bodyparts if bodypart.name]
+
+        routine_item = RoutineItem(
+            id=str(uuid_pkg.uuid4()),
+            performances=performances_list,
+            bodyparts=body_parts_list,
+            thumbnail=item.thumbnail,
+            duration=item.duration,
+            equipments=item.equipments,
+            workouts=item.workouts,
+            division_type=ExerciseDivisionType.RECOMMENDATION.name,
+        )
+        routine_items.append(routine_item)
+
+    return routine_items
 
 
 def update_routine_workout_duration(request: UpdateRoutineWorkoutDuration, current_user: CurrentUser, db: Session):
@@ -138,8 +158,25 @@ def get_workout_routine_more(current_user: CurrentUser, db: Session) -> RoutineI
     if user_uuid is None:
         raise NotFoundException(MISSING_SENT_BASIC_INFO)
 
-    routine: RoutineItem = external_service.get_workout_routine_more(user_uuid)
-    routine.id = str(uuid_pkg.uuid4())
-    routine.division_type = ExerciseDivisionType.FILL.name
+    routine_wrs: RoutineItemWRS = external_service.get_workout_routine_more(user_uuid)
 
-    return routine
+    performances_list = []
+    if routine_wrs.performances:
+        performances_list = [perf.name for perf in routine_wrs.performances if perf.name]
+
+    body_parts_list = []
+    if routine_wrs.bodyparts:
+        body_parts_list = [bodypart.name for bodypart in routine_wrs.bodyparts if bodypart.name]
+
+    routine_item = RoutineItem(
+        id=str(uuid_pkg.uuid4()),
+        performances=performances_list,
+        bodyparts=body_parts_list,
+        thumbnail=routine_wrs.thumbnail,
+        duration=routine_wrs.duration,
+        equipments=routine_wrs.equipments,
+        workouts=routine_wrs.workouts,
+        division_type=ExerciseDivisionType.FILL.name,
+    )
+
+    return routine_item

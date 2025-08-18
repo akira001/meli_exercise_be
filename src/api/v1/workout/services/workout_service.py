@@ -31,5 +31,7 @@ def send_workout_outcome(request: WorkoutOutcome, current_user: CurrentUser, db:
         "beginAt": format_datetime_utc(request.start_at),
         "endAt": format_datetime_utc(datetime.now(timezone.utc)),
         "progress": request.progress,
+        "performances": request.performances or [],
+        "bodyparts": request.bodyparts or [],
     }
     outcome_service.send_workout_outcome(workout_outcome)

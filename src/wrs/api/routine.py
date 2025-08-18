@@ -2,7 +2,7 @@ from typing import List
 
 import requests
 
-from src.api.v1.workout.schemas.routine_schema import RoutineItem
+from src.api.v1.workout.schemas.routine_schema import RoutineItemWRS
 from src.core.commons.error_message_commons import (
     FAILED_GET_WORKOUT_ROUTINE_MORE_WRS,
     FAILED_GET_WORKOUT_ROUTINE_WRS,
@@ -17,7 +17,7 @@ from src.core.exception.application_exceptions import WRSException
 from src.wrs.api.wrs_auth import get_wrs_access_token
 
 
-def get_workout_routine(user_uuid: str | None) -> List[RoutineItem]:
+def get_workout_routine(user_uuid: str | None) -> List[RoutineItemWRS]:
     wrs_access_token = get_wrs_access_token()
     headers = {"Authorization": "Bearer " + wrs_access_token}
     try:
@@ -26,7 +26,7 @@ def get_workout_routine(user_uuid: str | None) -> List[RoutineItem]:
             headers=headers,
         )
         response.raise_for_status()
-        return [RoutineItem.model_validate(item) for item in response.json()]
+        return [RoutineItemWRS.model_validate(item) for item in response.json()]
 
     except requests.exceptions.HTTPError as e:
         raise WRSException(FAILED_GET_WORKOUT_ROUTINE_WRS + f" HTTPError: {e.response.status_code} - {e.response.text}")
@@ -36,7 +36,7 @@ def get_workout_routine(user_uuid: str | None) -> List[RoutineItem]:
         raise WRSException(FAILED_GET_WORKOUT_ROUTINE_WRS)
 
 
-def get_workout_routine_more(user_uuid: str | None) -> RoutineItem:
+def get_workout_routine_more(user_uuid: str | None) -> RoutineItemWRS:
     wrs_access_token = get_wrs_access_token()
     headers = {"Authorization": "Bearer " + wrs_access_token}
     try:
@@ -45,7 +45,7 @@ def get_workout_routine_more(user_uuid: str | None) -> RoutineItem:
             headers=headers,
         )
         response.raise_for_status()
-        return RoutineItem.model_validate(response.json())
+        return RoutineItemWRS.model_validate(response.json())
 
     except requests.exceptions.HTTPError as e:
         raise WRSException(FAILED_GET_WORKOUT_ROUTINE_MORE_WRS + f" HTTPError: {e.response.status_code} - {e.response.text}")
