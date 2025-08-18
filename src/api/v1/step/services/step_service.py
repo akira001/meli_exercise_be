@@ -24,8 +24,8 @@ def send_step_count(requests: List[StepInfo], user: CurrentUser, db: Session):
         )
         steps_info.append(
             {
-                "startDate": format_datetime_utc(step_info.start_at),
-                "endDate": format_datetime_utc(step_info.end_at),
+                "beginAt": format_datetime_utc(step_info.start_at),
+                "endAt": format_datetime_utc(step_info.end_at),
                 "stepCount": step_info.step_count,
                 "stepDuration": step_info.step_duration,
             }
