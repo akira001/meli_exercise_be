@@ -36,3 +36,5 @@ SMS_REGISTER_MEMBER = (
 )
 WITHDRAW_USER_SUCCESSFULLY = "Withdraw user successfully"
 APPLY_PROTOCOL_SUCCESSFULLY = "Apply protocol successfully"
+SUBMIT_INQUIRY_SUCCESSFULLY = "Submit inquiry successfully"
+UPDATE_INQUIRY_STATUS_SUCCESSFULLY = "Update inquiry status successfully"

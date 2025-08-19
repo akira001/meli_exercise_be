@@ -6,6 +6,10 @@ from starlette import status
 
 from src.api.v1.more.schemas.inquiry_schema import CreateInquiry, UpdateStatusInquiry
 from src.api.v1.more.services import inquiry_service
+from src.core.commons.message_commons import (
+    SUBMIT_INQUIRY_SUCCESSFULLY,
+    UPDATE_INQUIRY_STATUS_SUCCESSFULLY,
+)
 from src.core.commons.response_commons import CommonResponse, Message
 from src.core.constants.path_constants import EXERCISE, INQUIRY, MORE, V1
 from src.core.constants.path_variable_constants import INQUIRY_ID
@@ -38,7 +42,7 @@ def submit_inquiry(
 ):
     inquiry_service.submit_inquiry(request, current_user, db)
     return CommonResponse(
-        message=Message(code=status.HTTP_200_OK),
+        message=Message(description=SUBMIT_INQUIRY_SUCCESSFULLY, code=status.HTTP_200_OK),
         data=None,
         success=True,
     )
@@ -53,7 +57,7 @@ def update_status(
 ):
     inquiry_service.update_status(inquiry_id, request, current_user, db)
     return CommonResponse(
-        message=Message(code=status.HTTP_200_OK),
+        message=Message(description=UPDATE_INQUIRY_STATUS_SUCCESSFULLY, code=status.HTTP_200_OK),
         data=None,
         success=True,
     )
