@@ -11,7 +11,7 @@ from src.core.commons.error_message_commons import USER_NOT_FOUND
 from src.core.constants.protocol_constants import PROTOCOL_TYPE
 from src.core.enums.enums import ProtocolStatus
 from src.core.exception.application_exceptions import NotFoundException
-from src.core.models.models import UserModel, UserTreatmentModel
+from src.core.models.models import UserModel, UserTreatmentModel, WorkoutModel
 
 
 def get_ongoing_program(current_user: CurrentUser, db: Session) -> List[OngoingProgramDetail]:
@@ -53,40 +53,51 @@ def get_ongoing_program(current_user: CurrentUser, db: Session) -> List[OngoingP
         if treatment.treatment_uuid == tkra_protocol_treatment_id:
             days_since_surgery = (current_date - treatment.occurrence_date).days if treatment.occurrence_date else 0
 
-            start_date = treatment.applied_at if treatment.applied_at else ""
-            end_date = start_date + timedelta(days=tkra_protocol_duration_days) if start_date else ""
+            if not treatment.applied_at:
+                break
 
-            days_since_applied = (current_date - start_date.date()).days if start_date else 0
+            occurrence_date = treatment.occurrence_date if treatment.occurrence_date else None
+            start_date = treatment.applied_at.date() if treatment.applied_at else treatment.created_at
 
-            if 0 <= days_since_applied <= tkra_protocol_duration_days:
+            protocol_end_date = occurrence_date + timedelta(days=tkra_protocol_duration_days)
+            half_year_limit_date = occurrence_date + timedelta(days=180)
+
+            if start_date > half_year_limit_date or protocol_end_date <= start_date <= half_year_limit_date:
+                status = ProtocolStatus.COMPLETED.name
+                end_date = start_date + timedelta(days=1)
+            elif protocol_end_date > start_date:
                 is_active_tkra = True
-                results.append(
-                    OngoingProgramDetail(
-                        protocol_name=tkra_protocol_name,
-                        protocol_subname=tkra_protocol_subname,
-                        program_duration=str(tkra_protocol_duration_days),
-                        days_since_surgery=str(days_since_surgery),
-                        start_date=start_date.date().isoformat() if start_date else "",
-                        end_date=end_date.date().isoformat() if start_date else "",
-                        recovery_part=tkra_protocol_recovery_part,
-                        status=ProtocolStatus.IN_PROGRESS.name,
-                        provided_channel=current_user.tenant.name,
+                status = ProtocolStatus.IN_PROGRESS.name
+                end_date = protocol_end_date
+
+                workout_latest = db.execute(
+                    select(WorkoutModel)
+                    .where(
+                        WorkoutModel.user_id == user_id,
+                        WorkoutModel.tenant_id == tenant_id,
                     )
-                )
+                    .order_by(WorkoutModel.created_at.desc())
+                    .limit(1)
+                ).scalar_one_or_none()
+                if workout_latest:
+                    days_since_workout = (current_date - workout_latest.created_at.date()).days
+                    end_date = end_date + timedelta(days=days_since_workout)
             else:
-                results.append(
-                    OngoingProgramDetail(
-                        protocol_name=treatment.treatment_name,
-                        protocol_subname=tkra_protocol_subname,
-                        program_duration=str(tkra_protocol_duration_days),
-                        days_since_surgery=str(days_since_surgery),
-                        start_date=start_date.date().isoformat() if start_date else "",
-                        end_date=end_date.date().isoformat() if start_date else "",
-                        recovery_part=tkra_protocol_recovery_part,
-                        status=ProtocolStatus.COMPLETED,
-                        provided_channel=current_user.tenant.name,
-                    )
+                continue
+
+            results.append(
+                OngoingProgramDetail(
+                    protocol_name=tkra_protocol_name,
+                    protocol_subname=tkra_protocol_subname,
+                    program_duration=str(tkra_protocol_duration_days),
+                    days_since_surgery=str(days_since_surgery),
+                    start_date=start_date.isoformat() if start_date else "",
+                    end_date=end_date.isoformat() if end_date else "",
+                    recovery_part=tkra_protocol_recovery_part,
+                    status=status,
+                    provided_channel=current_user.tenant.name,
                 )
+            )
 
     if is_active_tkra:
         default_status = ProtocolStatus.POSTPONED.name
