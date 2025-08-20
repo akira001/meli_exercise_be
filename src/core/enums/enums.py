@@ -39,6 +39,7 @@ class Feature(Enum):
     QUESTIONNAIRE = "QUESTIONNAIRE"
     MEMBER_SETTING = "MEMBER_SETTING"
     ONGOING_PROGRAM = "ONGOING_PROGRAM"
+    INQUIRY = "INQUIRY"
 
 
 class FeatureDetail(Enum):
@@ -215,6 +216,16 @@ class ExerciseDivisionType(str, Enum):
 class ExerciseType(str, Enum):
     WORKOUT = "Workout"
     ROUTINE = "Routine"
+
+
+class InquiryState(str, Enum):
+    PENDING = "PENDING"
+    COMPLETED = "COMPLETED"
+
+
+class InquiryStatus(str, Enum):
+    READ = "READ"
+    UNREAD = "UNREAD"
 
 
 EXTENSION_MAP = {

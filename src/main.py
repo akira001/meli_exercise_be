@@ -16,7 +16,7 @@ from src.api.v1.cms.service.member.routes import (
 )
 from src.api.v1.exercise.routes import exercise_routes
 from src.api.v1.history.routes import history_route
-from src.api.v1.more.routes import ongoing_program_route
+from src.api.v1.more.routes import inquiry_route, ongoing_program_route
 from src.api.v1.step.routes import step_route
 from src.api.v1.summary.routes import summary_route
 from src.api.v1.workout.routes import (
@@ -61,6 +61,7 @@ MOBILE_ROUTES = [
     equipment_route,
     step_route,
     ongoing_program_route,
+    inquiry_route,
 ]
 
 AGENCY_ROUTES = [agency_auth_routes, agency_account_setting_routes]
