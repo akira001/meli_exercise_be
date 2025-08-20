@@ -313,6 +313,17 @@ def __create_account(
 
     related_tenants.append(current_user.tenant.id)
 
+    user_exist = (
+        db.execute(
+            select(func.count(UserModel.id)).where(
+                UserModel.phone == request.phone,
+            )
+        ).scalar_one()
+        > 0
+    )
+    if user_exist:
+        raise ValidationException(message=DUPLICATE_PHONE_NUMBER)
+
     _, _, permission_key_map = get_related_permission(
         Feature.ACCOUNT_SETTING, Action.CREATE, related_tenants, roles, current_user, db
     )
@@ -397,7 +408,7 @@ def __get_accounts(
         query = query.filter(func.date(UserModel.created_at).between(request.from_date, request.to_date))
 
     if request.is_activate:
-        query = query.filter(UserModel.is_active is True)
+        query = query.filter(UserModel.is_active)
 
     if request.belong_to:
         query = query.filter(UserTenantModel.tenant_id == request.belong_to)
