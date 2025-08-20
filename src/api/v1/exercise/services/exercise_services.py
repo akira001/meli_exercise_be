@@ -282,6 +282,7 @@ def get_basic_information(current_user: CurrentUser, db: Session) -> UserInfo:
         )
     return UserInfo(
         phone_number="" if user.phone == PHONE_DEFAULT else user.phone,
+        join_via=user.join_method or "",
         name=user.user_name or "",
         date_of_birth=user_tenant.date_of_birth,
         gender=user_tenant.gender or "",
