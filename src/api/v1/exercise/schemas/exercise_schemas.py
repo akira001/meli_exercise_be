@@ -50,6 +50,7 @@ class BasicInformationUpdate(CamelCaseModel):
 
 class UserInfo(CamelCaseModel):
     phone_number: str = ""
+    join_via: str = ""
     name: str = ""
     date_of_birth: Optional[date] = None
     gender: str = ""

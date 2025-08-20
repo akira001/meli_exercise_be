@@ -52,7 +52,7 @@ def get_member_workout_history(
     member_tenant_id = request.belong_id
     workout_history = get_individual_workout_history(user_id, member_tenant_id, db)
     routine_history = get_routine_history(user_id, member_tenant_id, db)
-    combined_history = workout_history + routine_history
+    combined_history = sorted(workout_history + routine_history, key=lambda x: x.update_at, reverse=True)
     total = len(combined_history)
 
     start_index = skip
@@ -106,7 +106,7 @@ def get_individual_workout_history(user_id: str, tenant_id: str, db: Session) ->
                 progress_duration=item.progress_duration or 0,
                 progress_rate=progress_rate or 0.0,
                 feedback="",
-                update_at=item.updated_at or None,
+                update_at=item.created_at or None,
             )
         )
     return results
@@ -178,7 +178,7 @@ def get_routine_history(user_id: str, tenant_id: str, db: Session) -> List[Membe
                 progress_duration=progress_duration or 0,
                 progress_rate=progress_rate or 0.0,
                 feedback=item.feedback_difficulty_level or "",
-                update_at=item.updated_at or None,
+                update_at=item.created_at or None,
             )
         )
 

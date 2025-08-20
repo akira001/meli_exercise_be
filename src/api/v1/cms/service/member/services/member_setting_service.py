@@ -80,7 +80,10 @@ def get_members_info(request: MemberFilterParams, current_user: CurrentUser, db:
     skip = (page - 1) * size
 
     query = (
-        select(UserTenantModel).join(UserModel).where(UserModel.id != current_user.user_id).order_by(UserModel.created_at.desc())
+        select(UserTenantModel)
+        .join(UserModel)
+        .where(UserModel.id != current_user.user_id, UserTenantModel.role_id == Role.USER_PLAYER.value[0])
+        .order_by(UserModel.created_at.desc())
     )
 
     if request.from_date and request.to_date:
