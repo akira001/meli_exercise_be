@@ -47,3 +47,13 @@ class MemberInfoHistory(CamelCaseModel):
     id: str
     belong_id: str
     role: Optional[str] = None
+
+
+class MemberAccessLog(CamelCaseModel):
+    country_code: str
+    time_zone: str
+    start_at: datetime
+    spending_time: int
+
+    class Config:
+        json_encoders = {datetime: lambda v: v.strftime("%Y-%m-%dT%H:%M:%SZ")}

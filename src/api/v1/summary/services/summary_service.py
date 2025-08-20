@@ -9,6 +9,7 @@ from src.api.auth.schemas.auth_schemas import CurrentUser
 from src.api.v1.cms.service.member.schemas.member_history_schema import (
     MemberInfoHistory,
 )
+from src.api.v1.exercise.services.exercise_services import calculate_protocol_status
 from src.api.v1.history.services import parse_json_list
 from src.api.v1.summary.schemas.summary_schema import (
     BloodPressureChartData,
@@ -62,6 +63,7 @@ from src.core.enums.enums import (
     HighestRegionBody,
     MajorRegionBody,
     MiddleSubRegionBody,
+    ProtocolStatus,
     RegionClassification,
     WorkoutAttribute,
 )
@@ -89,8 +91,8 @@ def get_radar_data(
                 WorkoutModel.is_done.is_(True),
                 WorkoutModel.performances.is_not(None),
                 WorkoutModel.performances != "",
-                WorkoutModel.updated_at >= start_date,
-                WorkoutModel.updated_at < end_date + timedelta(days=1),
+                WorkoutModel.created_at >= start_date,
+                WorkoutModel.created_at < end_date + timedelta(days=1),
             )
         )
         .scalars()
@@ -217,7 +219,7 @@ def average_workout_time(db: Session, user_ids: List[str], tenant_id: str, start
     data = db.execute(
         select(
             WorkoutModel.user_id,
-            cast(WorkoutModel.updated_at, Date).label("day"),
+            cast(WorkoutModel.created_at, Date).label("day"),
             func.sum(WorkoutModel.progress_duration).label("total_duration"),
         )
         .where(
@@ -225,10 +227,10 @@ def average_workout_time(db: Session, user_ids: List[str], tenant_id: str, start
             WorkoutModel.tenant_id == tenant_id,
             WorkoutModel.is_done.is_(True),
             WorkoutModel.progress_duration.is_not(None),
-            WorkoutModel.updated_at >= start_date,
-            WorkoutModel.updated_at < end_date + timedelta(days=1),
+            WorkoutModel.created_at >= start_date,
+            WorkoutModel.created_at < end_date + timedelta(days=1),
         )
-        .group_by(WorkoutModel.user_id, cast(WorkoutModel.updated_at, Date))
+        .group_by(WorkoutModel.user_id, cast(WorkoutModel.created_at, Date))
     ).all()
 
     # initialize per-user buckets
@@ -306,27 +308,27 @@ def get_recovery_chart(user: CurrentUser, db: Session, member: MemberInfoHistory
     if not treatment_model:
         return None
 
+    if not treatment_model.applied_at:
+        return None
+
+    current_date = datetime.now(timezone.utc).date()
     occurrence_date = treatment_model.occurrence_date
-    treatment_create_date = treatment_model.created_at.date()
-    days_since_surgery = max(0, (treatment_create_date - occurrence_date).days)
+    treatment_start_date = treatment_model.applied_at
+
+    days_since_surgery = max(0, (current_date - occurrence_date).days)
     protocol_duration = PROTOCOL_TYPE["TKRA"]["duration_days"]
 
-    if days_since_surgery > protocol_duration:
-        return RecoveryChartData(
-            surgery_name=treatment_model.treatment_name,
-            surgery_date=occurrence_date,
-            days_since_surgery=days_since_surgery,
-            protocol_duration_days=protocol_duration,
-            recovery_rate=100,
-        )
+    protocol_status = calculate_protocol_status(treatment_model)
+    if protocol_status != ProtocolStatus.IN_PROGRESS.name:
+        return None
 
     workout_days = (
         db.execute(
-            select(func.count(func.distinct(func.date(WorkoutModel.updated_at)))).where(
+            select(func.count(func.distinct(func.date(WorkoutModel.created_at)))).where(
                 WorkoutModel.user_id == user_id,
                 WorkoutModel.tenant_id == tenant_id,
                 WorkoutModel.is_done.is_(True),
-                WorkoutModel.updated_at >= treatment_create_date,
+                WorkoutModel.created_at >= treatment_start_date,
             )
         ).scalar()
         or 0

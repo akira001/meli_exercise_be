@@ -143,7 +143,7 @@ def get_routine_workout_history(routine_workouts):
                 if routine_item[routine_field_map[RoutineModel.duration]]
                 else 0
             ),
-            "updated_at": routine_item[routine_field_map[RoutineModel.updated_at]] or None,
+            "updated_at": routine_item[routine_field_map[RoutineModel.created_at]] or None,
             "workouts": workouts,
         }
         routine_history.append(RoutineHistory(**routine))

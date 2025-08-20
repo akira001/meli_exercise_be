@@ -228,6 +228,11 @@ class InquiryStatus(str, Enum):
     UNREAD = "UNREAD"
 
 
+class TenantType(str, Enum):
+    MELI = "MELi"
+    DAECHAN = "대찬병원"
+
+
 EXTENSION_MAP = {
     # Thumbnail
     ".jpg": MediaType.THUMBNAIL,

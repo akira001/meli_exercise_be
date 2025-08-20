@@ -1,5 +1,5 @@
 import uuid as uuid_pkg
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import List
 
 from sqlalchemy import desc, func, select
@@ -408,12 +408,13 @@ def get_member_by_id(user_id: str, tenant_id: str, current_user: CurrentUser, db
     surgeries_member = get_surgeries_member(user_id, tenant_id, db)
 
     is_apply_protocol = False
-    apply_protocol_at = None
+    apply_protocol_at = get_changed_status_at(user, last_login)
+
     if surgeries_member:
         surgery = next(filter(lambda item: item.is_match_protocol, surgeries_member), None)
         if surgery:
-            apply_protocol_at = surgery.create_at
-            is_apply_protocol = True
+            if user.member_status == MemberStatus.REHAB.name:
+                is_apply_protocol = True
 
     return MemberDetail(
         user_id=user_id,
@@ -436,6 +437,13 @@ def get_member_by_id(user_id: str, tenant_id: str, current_user: CurrentUser, db
         app_version=app_version,
         app_model=app_model,
     )
+
+
+def get_changed_status_at(user: UserModel, last_login) -> datetime | None:
+    result = user.changed_status_at if user.changed_status_at else user.created_at
+    if user.member_status.upper() == MemberStatus.DORMANT.name:
+        result = last_login + timedelta(365) if last_login else None
+    return result
 
 
 def get_access_log(user_id: str, tenant_id: str, db: Session) -> AccessLogModel | None:
@@ -559,7 +567,6 @@ def get_surgeries_member(user_id: str, tenant_id: str, db: Session) -> List[Surg
             name=treat.treatment_name,
             occurrence_date=treat.occurrence_date,
             create_at=treat.created_at,
-            # is_match_protocol=True if treat.treatment_uuid == TKRA_PROTOCOL["treatment_id"] else False,
             is_match_protocol=True if treat.treatment_uuid == PROTOCOL_TYPE["TKRA"]["treatment_id"] else False,
             count_days=(datetime.now(timezone.utc).date() - treat.occurrence_date).days if treat.occurrence_date else 0,
         )

@@ -9,6 +9,7 @@ from src.api.v1.cms.service.member.schemas.member_history_schema import (
 from src.api.v1.cms.service.member.services import member_history_service
 from src.core.commons.response_commons import CommonResponse, Message, PaginatedResponse
 from src.core.constants.path_constants import (
+    ACCESS_LOG,
     ADMIN,
     BLOOD_PRESSURE,
     BLOOD_PRESSURE_CHART,
@@ -184,3 +185,13 @@ def get_member_body_score(
         data=member_history_service.get_member_body_score(user_id, request, current_user, db),
         success=True,
     )
+
+
+@router.get(ACCESS_LOG + USER_ID, response_model=PaginatedResponse)
+def get_member_access_log(
+    user_id: str,
+    request: ActivityFilterParams = Depends(),
+    current_user=Depends(require_permission(Feature.MEMBER_SETTING.name, Action.READ.name)),
+    db: Session = Depends(get_db),
+):
+    return member_history_service.get_member_access_log(user_id, request, current_user, db)

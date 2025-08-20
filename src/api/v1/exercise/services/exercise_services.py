@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Callable, List
 
 from sqlalchemy import select
@@ -246,7 +246,6 @@ def get_basic_information(current_user: CurrentUser, db: Session) -> UserInfo:
     user: UserModel | None = db.query(UserModel).filter(UserModel.id == current_user.user_id).first()
     if not user:
         raise NotFoundException(USER_NOT_FOUND)
-    member_status = user.member_status or ""
 
     tenant_id = current_user.tenant.id
     user_tenant = db.execute(
@@ -277,7 +276,7 @@ def get_basic_information(current_user: CurrentUser, db: Session) -> UserInfo:
                 id=treatment.treatment_uuid,
                 name=treatment.treatment_name,
                 occurrence_date=treatment.occurrence_date,
-                protocol_status=calculate_protocol_status(member_status, treatment),
+                protocol_status=calculate_protocol_status(treatment),
             )
         )
     return UserInfo(
@@ -312,10 +311,12 @@ def apply_protocol(apply_protocol_request: ApplyProtocol, current_user: CurrentU
     user = db.execute(select(UserModel).where(UserModel.id == current_user.user_id)).scalar_one_or_none()
     if not user:
         raise NotFoundException(USER_NOT_FOUND)
-    update_member_status_by_protocol(apply_protocol_request, user, current_user.tenant.id, db)
+    update_member_status_by_protocol(apply_protocol_request, user, current_user.tenant.id, True, db)
 
 
-def update_member_status_by_protocol(apply_protocol_request: ApplyProtocol, user: UserModel, tenant_id: str, db: Session):
+def update_member_status_by_protocol(
+    apply_protocol_request: ApplyProtocol, user: UserModel, tenant_id: str, is_apply: bool, db: Session
+):
     current_time = datetime.now(timezone.utc)
     treatment_id = PROTOCOL_TYPE["TKRA"]["treatment_id"]
     duration_days = PROTOCOL_TYPE["TKRA"]["duration_days"]
@@ -323,10 +324,11 @@ def update_member_status_by_protocol(apply_protocol_request: ApplyProtocol, user
         occurrence_date = apply_protocol_request.occurrence_date
         days_since_surgery = max(0, (current_time.date() - occurrence_date).days)
         protocol_duration = duration_days
-        if days_since_surgery <= protocol_duration:
+        if is_apply or days_since_surgery <= protocol_duration:
             user.member_status = MemberStatus.REHAB.name
         else:
             user.member_status = MemberStatus.GENERAL.name
+        user.changed_status_at = current_time
 
         treatment_model = db.execute(
             select(UserTreatmentModel).where(
@@ -337,31 +339,42 @@ def update_member_status_by_protocol(apply_protocol_request: ApplyProtocol, user
         ).scalar_one_or_none()
 
         if treatment_model:
-            treatment_model.applied_at = current_time
+            half_year_limit_date = occurrence_date + timedelta(days=180)
 
+            protocol_end_date = occurrence_date + timedelta(days=protocol_duration)
+            current_date = current_time.date()
+            if is_apply or days_since_surgery <= protocol_duration or current_time.date() > half_year_limit_date:
+                treatment_model.applied_at = current_time
+            elif protocol_end_date <= current_date <= half_year_limit_date:
+                treatment_model.applied_at = None
         db.commit()
 
 
-def calculate_protocol_status(member_status: str, treatment) -> str:
+def calculate_protocol_status(treatment) -> str:
     treatment_id = PROTOCOL_TYPE["TKRA"]["treatment_id"]
     protocol_duration = PROTOCOL_TYPE["TKRA"]["duration_days"]
 
     if treatment.treatment_uuid != treatment_id or not treatment.occurrence_date:
         return ""
 
-    occurrence_date = treatment.occurrence_date
-    current_time = datetime.now(timezone.utc).date()
-    days_since_surgery = (current_time - occurrence_date).days
+    if not treatment.applied_at:
+        return ProtocolStatus.APPLY.name
 
-    if days_since_surgery <= protocol_duration:
-        return ProtocolStatus.IN_PROGRESS.name
-    elif protocol_duration < days_since_surgery <= 180:
-        if member_status == MemberStatus.REHAB.name:
-            return ProtocolStatus.IN_PROGRESS.name
-        else:
-            return ProtocolStatus.APPLY.name
-    else:
-        return ProtocolStatus.COMPLETED.name
+    current_date = datetime.now(timezone.utc).date()
+    start_date = treatment.applied_at.date()
+    protocol_end_date = treatment.occurrence_date + timedelta(days=protocol_duration)
+    half_year_limit_date = treatment.occurrence_date + timedelta(days=180)
+
+    status = ""
+    if protocol_end_date <= start_date <= half_year_limit_date:
+        status = ProtocolStatus.IN_PROGRESS.name
+        end_date = start_date + timedelta(days=1)
+        if current_date >= end_date:
+            status = ProtocolStatus.COMPLETED.name
+    elif protocol_end_date > start_date:
+        status = ProtocolStatus.IN_PROGRESS.name
+
+    return status
 
 
 def update_member_status_by_treatment(
@@ -386,7 +399,7 @@ def update_member_status_by_treatment(
             treatment_id=item.treatment_uuid,
             occurrence_date=item.occurrence_date,
         )
-        update_member_status_by_protocol(protocol, user, tenant_id, db)
+        update_member_status_by_protocol(protocol, user, tenant_id, False, db)
 
 
 def withdraw_user_account(current_user: CurrentUser, db: Session):
@@ -396,6 +409,6 @@ def withdraw_user_account(current_user: CurrentUser, db: Session):
     current_time = datetime.now(timezone.utc)
     user.is_active = False
     user.member_status = MemberStatus.WITHDRAWN.name
+    user.changed_status_at = current_time
     user.deleted_at = current_time
-    user.updated_at = current_time
     db.commit()

@@ -141,7 +141,6 @@ def send_feedback(request: FeedbackOutcome, current_user: CurrentUser, db: Sessi
     if routine_model:
         routine_model.feedback_difficulty_level = request.difficulty_level.value
         routine_model.feedback_reason = request.reason or routine_model.feedback_reason
-        routine_model.updated_at = today
         db.commit()
 
     feedback = {
