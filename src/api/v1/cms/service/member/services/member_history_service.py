@@ -7,6 +7,7 @@ from starlette import status
 from src.api.auth.schemas.auth_schemas import CurrentUser
 from src.api.v1.cms.service.member.schemas.member_history_schema import (
     ActivityFilterParams,
+    MemberAccessLog,
     MemberHealthHistory,
     MemberInfoHistory,
     MemberSummaryFilter,
@@ -39,7 +40,12 @@ from src.core.enums.enums import (
     Role,
 )
 from src.core.exception.application_exceptions import ValidationException
-from src.core.models.models import HealthHistoryModel, RoutineModel, WorkoutModel
+from src.core.models.models import (
+    AccessLogModel,
+    HealthHistoryModel,
+    RoutineModel,
+    WorkoutModel,
+)
 
 
 def get_member_workout_history(
@@ -149,11 +155,9 @@ def get_routine_history(user_id: str, tenant_id: str, db: Session) -> List[Membe
     for item in routine_models:
         information = []
         if item.performances:
-            performances = parse_json_list(item.performances, PerformanceWorkoutItem)
-            information.extend([performance.name for performance in performances])
+            information.extend(item.performances)
         if item.body_parts:
-            body_parts = parse_json_list(item.body_parts, BodyPartWorkoutItem)
-            information.extend([body_part.name for body_part in body_parts])
+            information.extend(item.body_parts)
 
         combinations = 0
         progress_duration = 0
@@ -381,3 +385,45 @@ def get_member_body_score(user_id: str, request: MemberSummaryFilter, current_us
     member_info = MemberInfoHistory(id=user_id, belong_id=request.belong_id, role=Role.USER_PLAYER.value[0])
     body_score = summary_service.get_body_score(current_user, db, member_info)
     return body_score
+
+
+def get_member_access_log(
+    user_id: str, request: ActivityFilterParams, current_user: CurrentUser, db: Session
+) -> PaginatedResponse:
+    page = request.page
+    size = request.size
+    skip = (page - 1) * size
+
+    base_query = (
+        db.query(AccessLogModel)
+        .filter(
+            AccessLogModel.user_id == user_id,
+            AccessLogModel.tenant_id == request.belong_id,
+        )
+        .order_by(AccessLogModel.start_at.desc())
+    )
+    access_log_pagination = base_query.offset(skip).limit(size).all()
+    total = base_query.count()
+
+    access_log_final = []
+    for item in access_log_pagination:
+        spending_time = 0
+        if item.end_at and item.start_at:
+            spending_time = int((item.end_at - item.start_at).total_seconds())
+
+        access_log_final.append(
+            MemberAccessLog(
+                country_code=item.country_code or "",
+                time_zone=item.time_zone or "",
+                start_at=item.start_at,
+                spending_time=spending_time,
+            )
+        )
+
+    return PaginatedResponse(
+        message=Message(code=status.HTTP_200_OK),
+        page=page,
+        size=size,
+        total=total,
+        data=access_log_final,
+    )

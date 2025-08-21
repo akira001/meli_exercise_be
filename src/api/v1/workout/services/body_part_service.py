@@ -43,7 +43,7 @@ def get_progress_duration(body_parts, current_user, db):
     workout_ids = [item.id for item in body_parts]
 
     latest_workouts = (
-        select(WorkoutModel.uuid_wrs, func.max(WorkoutModel.updated_at).label("latest_update"))
+        select(WorkoutModel.uuid_wrs, func.max(WorkoutModel.created_at).label("latest_update"))
         .where(
             WorkoutModel.uuid_wrs.in_(workout_ids),
             WorkoutModel.user_id == current_user.user_id,
@@ -60,7 +60,7 @@ def get_progress_duration(body_parts, current_user, db):
             .join(
                 latest_workouts,
                 (WorkoutModel.uuid_wrs == latest_workouts.c.uuid_wrs)
-                & (WorkoutModel.updated_at == latest_workouts.c.latest_update),
+                & (WorkoutModel.created_at == latest_workouts.c.latest_update),
             )
             .where(
                 WorkoutModel.user_id == current_user.user_id,

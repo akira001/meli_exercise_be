@@ -32,10 +32,6 @@ class UserModel(Base):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     otp: Mapped[str] = mapped_column(String(4))
     user_id_recommendation: Mapped[str] = mapped_column(String(50))
-    created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now(datetime.timezone.utc))
-    updated_at: Mapped[datetime.datetime] = mapped_column(
-        DateTime, default=datetime.datetime.now(datetime.timezone.utc), onupdate=datetime.datetime.now(datetime.timezone.utc)
-    )
     invited_by_user_id: Mapped[str] = mapped_column(String(50))
     invitation_link: Mapped[str] = mapped_column(Text)
     memo: Mapped[str] = mapped_column(String)
@@ -45,7 +41,11 @@ class UserModel(Base):
     join_method: Mapped[str] = mapped_column(Text)
     deleted_at: Mapped[datetime.datetime] = mapped_column(DateTime)
     registered_at: Mapped[datetime.datetime] = mapped_column(DateTime)
-
+    changed_status_at: Mapped[datetime.datetime] = mapped_column(DateTime)
+    created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now(datetime.timezone.utc))
+    updated_at: Mapped[datetime.datetime] = mapped_column(
+        DateTime, default=datetime.datetime.now(datetime.timezone.utc), onupdate=datetime.datetime.now(datetime.timezone.utc)
+    )
     user_tenants: Mapped[List["UserTenantModel"]] = relationship(back_populates="user")
 
 
@@ -147,10 +147,6 @@ class WorkoutModel(Base):
     user_id: Mapped[str] = mapped_column(String(50), nullable=False)
     tenant_id: Mapped[str] = mapped_column(String(50), nullable=False)
     routine_id: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
-    created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now(datetime.timezone.utc))
-    updated_at: Mapped[datetime.datetime] = mapped_column(
-        DateTime, default=datetime.datetime.now(datetime.timezone.utc), onupdate=datetime.datetime.now(datetime.timezone.utc)
-    )
     progress_duration: Mapped[int] = mapped_column(Integer, nullable=False)
     thumbnail: Mapped[str] = mapped_column(String, nullable=True)
     duration: Mapped[int] = mapped_column(Integer, nullable=True)
@@ -158,6 +154,10 @@ class WorkoutModel(Base):
     body_parts: Mapped[str] = mapped_column(Text, nullable=True)
     equipments: Mapped[str] = mapped_column(Text, nullable=True)
     is_done: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now(datetime.timezone.utc))
+    updated_at: Mapped[datetime.datetime] = mapped_column(
+        DateTime, default=datetime.datetime.now(datetime.timezone.utc), onupdate=datetime.datetime.now(datetime.timezone.utc)
+    )
 
 
 class UserTreatmentModel(Base):
