@@ -58,6 +58,7 @@ class AccountInfo(CamelCaseModel):
     name: str
     belong: str
     account_level: str
+    account_level_name: str
     memo: Optional[str] = None
     last_login: Optional[datetime] = None
     date_created: datetime
