@@ -102,11 +102,9 @@ def get_accounts_by_service(request: FilterParams, current_user: CurrentUser, db
         Role.SERVICE_SUPER_ADMIN.value[0]: [
             Role.SERVICE_SUPER_ADMIN,
             Role.SERVICE_SUB_ADMIN,
-            Role.USER_PLAYER,
-            Role.USER_SUBSCRIBER,
             Role.CHANEL_ADMIN,
         ],
-        Role.SERVICE_SUB_ADMIN.value[0]: [Role.USER_PLAYER, Role.CHANEL_ADMIN, Role.USER_SUBSCRIBER],
+        Role.SERVICE_SUB_ADMIN.value[0]: [Role.CHANEL_ADMIN],
         Role.CHANEL_ADMIN.value[0]: [Role.USER_SUBSCRIBER],
     }
 
@@ -126,8 +124,8 @@ def get_permission_mapping_by_agency(current_user: CurrentUser, db: Session) -> 
 
 
 def get_permission_mapping_by_service(current_user: CurrentUser, db: Session) -> dict[str, List[PermissionMapping]]:
-    roles_default = [Role.SERVICE_SUPER_ADMIN, Role.SERVICE_SUB_ADMIN, Role.USER_PLAYER]
-    secondary_roles = [Role.CHANEL_ADMIN, Role.USER_PLAYER]
+    roles_default = [Role.SERVICE_SUPER_ADMIN, Role.SERVICE_SUB_ADMIN]
+    secondary_roles = [Role.CHANEL_ADMIN]
     actions = [Action.READ, Action.CREATE]
     return __get_permission_mapping(roles_default, secondary_roles, actions, current_user, db)
 
@@ -402,6 +400,7 @@ def __get_accounts(
             UserTenantModel.tenant_id.in_(valid_tenant),
             UserTenantModel.role_id.in_(valid_roles),
         )
+        .order_by(UserModel.created_at.desc())
     )
 
     if request.from_date and request.to_date:
@@ -521,12 +520,13 @@ def __to_account_info(
     return AccountInfo(
         id=account.id,
         phone=account.phone,
-        name=account.user_name,
-        memo=account.memo,
+        name=account.user_name or "",
+        memo=account.memo or "",
         last_login=account.last_login,
         date_created=account.created_at,
         registrant=registrant,
         account_level=tenant.role_id if tenant else "",
+        account_level_name=tenant.role.name if tenant else "",
         belong=tenant.tenant_id if tenant else "",
         status=account.is_active,
         updatable=permission_key_map.get((tenant.tenant_id, tenant.role_id, Action.UPDATE.name), False),
@@ -556,14 +556,15 @@ def init_permission_table_mapping_by_service(current_user: CurrentUser, db: Sess
         Role.SERVICE_SUPER_ADMIN.value[0]: [
             FeatureDetail.ACCOUNT_SETTING_SERVICE_SUPER_ADMIN.value,
             FeatureDetail.ACCOUNT_SETTING_SERVICE_SUB_ADMIN.value,
-            FeatureDetail.ACCOUNT_SETTING_SERVICE_USER.value,
             FeatureDetail.MEMBER_SETTING_SERVICE_SUPER_ADMIN.value,
         ],
         Role.SERVICE_SUB_ADMIN.value[0]: [
-            FeatureDetail.ACCOUNT_SETTING_SERVICE_USER.value,
+            FeatureDetail.ACCOUNT_SETTING_SERVICE_SUB_ADMIN.value,
             FeatureDetail.MEMBER_SETTING_SERVICE_SUB_ADMIN.value,
         ],
-        Role.USER_PLAYER.value[0]: [FeatureDetail.CHAT_CHANNEL.value],
+        Role.CHANEL_ADMIN.value[0]: [
+            FeatureDetail.CHAT_CHANNEL.value,
+        ],
     }
 
     return __init_permission_table_mapping([WebType.SERVICE.name], permission_mapping, current_user, db)
