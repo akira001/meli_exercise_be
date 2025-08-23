@@ -48,7 +48,7 @@ class Performance(BaseModel):
     speedDifficulty: Optional[str] = None
 
 
-class Workout(BaseModel):
+class Workout(CamelCaseModel):
     id: Optional[str] = None
     workoutCode: Optional[str] = None
     name: Optional[str] = None
@@ -76,6 +76,7 @@ class Workout(BaseModel):
 
 class RoutineItem(CamelCaseModel):
     id: Optional[str] = None
+    name: Optional[str] = (None,)
     performances: Optional[List[str]] = None
     bodyparts: Optional[List[str]] = None
     thumbnail: Optional[str] = None
@@ -126,21 +127,24 @@ class UpdateRoutineWorkoutDuration(CamelCaseModel):
     workouts: List[WorkoutItem]
 
 
-class PerformanceRoutineItem(CamelCaseModel):
+class PerformanceRoutineItemWrs(CamelCaseModel):
     id: Optional[str] = None
     name: Optional[str] = None
+    nameEn: Optional[str] = None
 
 
-class BodyPartRoutineItem(CamelCaseModel):
+class BodyPartRoutineItemWrs(CamelCaseModel):
     id: Optional[str] = None
     name: Optional[str] = None
+    nameEn: Optional[str] = None
 
 
-class RoutineItemWRS(CamelCaseModel):
+class RoutineItemWrs(CamelCaseModel):
     id: Optional[str] = None
-    performances: Optional[List[PerformanceRoutineItem]] = None
-    bodyparts: Optional[List[BodyPartRoutineItem]] = None
+    name: Optional[str] = None
     thumbnail: Optional[str] = None
     duration: Optional[int] = None
+    performances: Optional[List[PerformanceRoutineItemWrs]] = None
+    bodyparts: Optional[List[BodyPartRoutineItemWrs]] = None
     equipments: Optional[List[str]] = None
     workouts: Optional[List[Workout]] = None

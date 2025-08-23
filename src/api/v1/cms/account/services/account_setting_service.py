@@ -86,7 +86,7 @@ def get_user_service_by_id(user_id: str, tenant_id: str, current_user: CurrentUs
             Role.USER_SUBSCRIBER,
             Role.CHANEL_ADMIN,
         ],
-        Role.SERVICE_SUB_ADMIN.value[0]: [Role.USER_PLAYER, Role.CHANEL_ADMIN, Role.USER_SUBSCRIBER],
+        Role.SERVICE_SUB_ADMIN.value[0]: [Role.SERVICE_SUB_ADMIN, Role.USER_PLAYER, Role.CHANEL_ADMIN, Role.USER_SUBSCRIBER],
         Role.CHANEL_ADMIN.value[0]: [Role.USER_SUBSCRIBER],
     }
 
@@ -102,9 +102,8 @@ def get_accounts_by_service(request: FilterParams, current_user: CurrentUser, db
         Role.SERVICE_SUPER_ADMIN.value[0]: [
             Role.SERVICE_SUPER_ADMIN,
             Role.SERVICE_SUB_ADMIN,
-            Role.CHANEL_ADMIN,
         ],
-        Role.SERVICE_SUB_ADMIN.value[0]: [Role.CHANEL_ADMIN],
+        Role.SERVICE_SUB_ADMIN.value[0]: [Role.SERVICE_SUB_ADMIN],
         Role.CHANEL_ADMIN.value[0]: [Role.USER_SUBSCRIBER],
     }
 
@@ -118,15 +117,15 @@ def get_accounts_by_service(request: FilterParams, current_user: CurrentUser, db
 def get_permission_mapping_by_agency(current_user: CurrentUser, db: Session) -> dict[str, List[PermissionMapping]]:
     roles_default = [Role.SUPER_ADMIN, Role.GENERAL_SERVICE_MANAGER, Role.GENERAL_CONTENT_MANAGER]
     secondary_roles = [Role.API_AGENT]
-    actions = [Action.READ, Action.CREATE]
+    actions = [Action.READ, Action.CREATE, Action.UPDATE]
 
     return __get_permission_mapping(roles_default, secondary_roles, actions, current_user, db)
 
 
 def get_permission_mapping_by_service(current_user: CurrentUser, db: Session) -> dict[str, List[PermissionMapping]]:
     roles_default = [Role.SERVICE_SUPER_ADMIN, Role.SERVICE_SUB_ADMIN]
-    secondary_roles = [Role.CHANEL_ADMIN]
-    actions = [Action.READ, Action.CREATE]
+    secondary_roles = []
+    actions = [Action.READ, Action.CREATE, Action.UPDATE]
     return __get_permission_mapping(roles_default, secondary_roles, actions, current_user, db)
 
 
@@ -183,12 +182,8 @@ def create_account_by_service(request: CreateAccount, current_user: CurrentUser,
         Role.SERVICE_SUPER_ADMIN.value[0]: [
             Role.SERVICE_SUPER_ADMIN,
             Role.SERVICE_SUB_ADMIN,
-            Role.USER_PLAYER,
-            Role.USER_SUBSCRIBER,
-            Role.CHANEL_ADMIN,
         ],
         Role.SERVICE_SUB_ADMIN.value[0]: [Role.USER_PLAYER, Role.CHANEL_ADMIN, Role.USER_SUBSCRIBER],
-        Role.CHANEL_ADMIN.value[0]: [Role.USER_SUBSCRIBER],
     }
 
     related_tenant: List[str] = list(
@@ -489,16 +484,6 @@ def __get_permission_mapping(
             )
         ]
 
-        related_tenant = db.query(TenantModel).filter(TenantModel.parent_id == current_user.tenant.id).all()
-
-        for tenant in related_tenant:
-            results.append(
-                PermissionMapping(
-                    id=tenant.id,
-                    name=tenant.name,
-                    roles=[CurrentRole(id=role.value[0], name=role.value[1]) for role in secondary_roles],
-                )
-            )
         response[action.name] = results
 
     return response
@@ -539,63 +524,89 @@ def init_permission_table_mapping_by_agency(current_user: CurrentUser, db: Sessi
     permission_mapping: dict[str, List[str]] = {
         Role.SUPER_ADMIN.value[0]: [
             FeatureDetail.ACCOUNT_SETTING_SUPER_ADMIN.value,
+            FeatureDetail.ACCOUNT_SETTING_GENERAL_SERVICE_MANAGER.value,
+            FeatureDetail.ACCOUNT_SETTING_GENERAL_CONTENT_MANAGER.value,
             FeatureDetail.ACCOUNT_SETTING_AGENT_ADMIN.value,
-            FeatureDetail.ACCOUNT_SETTING_SERVICE_MANAGER.value,
-            FeatureDetail.ACCOUNT_SETTING_AGENT_CONTENT_MANAGER.value,
-            FeatureDetail.QUESTIONNAIRE.value,
+            FeatureDetail.QUESTIONNAIRE_SUPER_ADMIN.value,
+            FeatureDetail.EXERCISE_CONTENT_SUPER_ADMIN.value,
+            FeatureDetail.WORKOUT_PROTOCOL_SUPER_ADMIN.value,
+            FeatureDetail.ADDITION_CONTENT_SUPER_ADMIN.value,
         ],
-        Role.GENERAL_CONTENT_MANAGER.value[0]: [FeatureDetail.QUESTIONNAIRE.value],
-        Role.GENERAL_SERVICE_MANAGER.value[0]: [FeatureDetail.ACCOUNT_SETTING_AGENT_ADMIN.value],
+        Role.GENERAL_CONTENT_MANAGER.value[0]: [
+            FeatureDetail.QUESTIONNAIRE_GENERAL_CONTENT_MANAGER.value,
+            FeatureDetail.EXERCISE_CONTENT_GENERAL_CONTENT_MANAGER.value,
+            FeatureDetail.WORKOUT_PROTOCOL_GENERAL_CONTENT_MANAGER.value,
+            FeatureDetail.ADDITION_CONTENT_GENERAL_CONTENT_MANAGER.value,
+        ],
+        Role.GENERAL_SERVICE_MANAGER.value[0]: [
+            FeatureDetail.ACCOUNT_SETTING_AGENT_ADMIN.value,
+            FeatureDetail.AGENT_CONSULTANT_GENERAL_SERVICE_MANAGER.value,
+        ],
     }
 
     return __init_permission_table_mapping([WebType.AGENCY.name, WebType.API_AGENT.name], permission_mapping, current_user, db)
 
 
 def init_permission_table_mapping_by_service(current_user: CurrentUser, db: Session):
-    permission_mapping: dict[str, List[str]] = {
+    permission_mapping_test: dict[str, List[str]] = {
         Role.SERVICE_SUPER_ADMIN.value[0]: [
             FeatureDetail.ACCOUNT_SETTING_SERVICE_SUPER_ADMIN.value,
             FeatureDetail.ACCOUNT_SETTING_SERVICE_SUB_ADMIN.value,
             FeatureDetail.MEMBER_SETTING_SERVICE_SUPER_ADMIN.value,
+            FeatureDetail.INQUIRY_SERVICE_SUPER_ADMIN.value,
+            FeatureDetail.ACCOUNT_SETTING_CHANNEL_ADMIN.value,
+            FeatureDetail.ACCOUNT_SETTING_CHANNEL_SUBSCRIBER.value,
+            FeatureDetail.SUBSCRIBER_CONSULTANT_SERVICE_SUPER_ADMIN.value,
+            FeatureDetail.NOTIFICATION_SERVICE_SUPER_ADMIN.value,
+            FeatureDetail.CUSTOM_PROTOCOL_CHANNEL_SERVICE_SUPER_ADMIN.value,
         ],
         Role.SERVICE_SUB_ADMIN.value[0]: [
-            FeatureDetail.ACCOUNT_SETTING_SERVICE_SUB_ADMIN.value,
             FeatureDetail.MEMBER_SETTING_SERVICE_SUB_ADMIN.value,
-        ],
-        Role.CHANEL_ADMIN.value[0]: [
-            FeatureDetail.CHAT_CHANNEL.value,
+            FeatureDetail.INQUIRY_SERVICE_SUPER_ADMIN.value,
+            FeatureDetail.ACCOUNT_SETTING_CHANNEL_ADMIN.value,
+            FeatureDetail.ACCOUNT_SETTING_CHANNEL_SUBSCRIBER.value,
+            FeatureDetail.SUBSCRIBER_CONSULTANT_SERVICE_SUB_ADMIN.value,
+            FeatureDetail.NOTIFICATION_SERVICE_SUB_ADMIN.value,
+            FeatureDetail.CUSTOM_PROTOCOL_CHANNEL_SERVICE_SUB_ADMIN.value,
         ],
     }
 
-    return __init_permission_table_mapping([WebType.SERVICE.name], permission_mapping, current_user, db)
+    return __init_permission_table_mapping([WebType.SERVICE.name], permission_mapping_test, current_user, db)
 
 
 def __init_permission_table_mapping(
     belong_to: List[str], permission_mapping: dict[str, List[str]], current_user: CurrentUser, db: Session
 ):
     permissions = (
-        db.query(PermissionModel.role_id, PermissionModel.label, PermissionModel.id, PermissionModel.action)
+        db.query(
+            PermissionModel.role_id, PermissionModel.label, PermissionModel.id, PermissionModel.action, PermissionModel.feature
+        )
         .filter(PermissionModel.belong_to.in_(belong_to))
         .all()
     )
 
     grouped = defaultdict(lambda: defaultdict(list))
+    grouped_label = defaultdict(set)
 
     for perm in permissions:
-        grouped[perm.label][perm.label].append({"id": perm.id, "action": perm.action})
+        key = perm.feature + ":" + perm.role_id
+        grouped[key][key].append({"id": perm.id, "action": perm.action})
+        grouped_label[key].add(perm.label) if perm.label else None
 
     result = {}
-    for label, labels in grouped.items():
-        result[label] = []
-        for feature, perms in labels.items():
-            result[label].append({"feature": feature, "permissions": perms})
+    for key, values in grouped.items():
+        result[key] = []
+        for feature, perms in values.items():
+            feature_final = list(grouped_label.get(feature, set()))[0] if grouped_label.get(feature) else ""
+            result[key].append({"feature": feature_final, "permissions": perms})
 
     final_result = {}
     for key, value in permission_mapping.items():
         final_result[key] = []
 
         for v in value:
-            final_result[key].extend(result[v])
+            if v in result:
+                final_result[key].extend(result[v])
 
     return final_result
 
