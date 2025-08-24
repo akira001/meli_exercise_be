@@ -233,6 +233,12 @@ class TenantType(str, Enum):
     DAECHAN = "대찬병원"
 
 
+class InquirySearchType(str, Enum):
+    MEMBER_NAME = "MEMBER_NAME"
+    PHONE = "PHONE"
+    QUESTION = "QUESTION"
+
+
 EXTENSION_MAP = {
     # Thumbnail
     ".jpg": MediaType.THUMBNAIL,

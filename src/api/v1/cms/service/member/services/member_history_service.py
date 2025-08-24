@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from typing import List
 
 from sqlalchemy import select
@@ -5,11 +6,16 @@ from sqlalchemy.orm import Session
 from starlette import status
 
 from src.api.auth.schemas.auth_schemas import CurrentUser
+from src.api.v1.cms.service.inquiry_management.schemas.inquiry_management_schema import (
+    InquiryReply,
+)
+from src.api.v1.cms.service.inquiry_management.services import get_inquiry_waiting_time
 from src.api.v1.cms.service.member.schemas.member_history_schema import (
     ActivityFilterParams,
     MemberAccessLog,
     MemberHealthHistory,
     MemberInfoHistory,
+    MemberInquiry,
     MemberSummaryFilter,
     MemberWorkoutHistory,
 )
@@ -29,7 +35,10 @@ from src.api.v1.workout.schemas.routine_schema import (
     BodyPartWorkoutItem,
     PerformanceWorkoutItem,
 )
-from src.core.commons.error_message_commons import MISSING_START_AND_END_DATE
+from src.core.commons.error_message_commons import (
+    INQUIRY_ALREADY_READ,
+    MISSING_START_AND_END_DATE,
+)
 from src.core.commons.response_commons import Message, PaginatedResponse
 from src.core.enums.enums import (
     BloodPressureType,
@@ -37,13 +46,17 @@ from src.core.enums.enums import (
     ExerciseDivisionType,
     ExerciseType,
     HealthHistoryType,
+    InquiryState,
+    InquiryStatus,
     Role,
 )
 from src.core.exception.application_exceptions import ValidationException
 from src.core.models.models import (
     AccessLogModel,
     HealthHistoryModel,
+    InquiryModel,
     RoutineModel,
+    UserModel,
     WorkoutModel,
 )
 
@@ -427,3 +440,81 @@ def get_member_access_log(
         total=total,
         data=access_log_final,
     )
+
+
+def get_member_inquiry(user_id: str, request: ActivityFilterParams, current_user: CurrentUser, db: Session) -> PaginatedResponse:
+    page = request.page
+    size = request.size
+    skip = (page - 1) * size
+
+    base_query = (
+        db.query(InquiryModel)
+        .filter(
+            InquiryModel.user_id == user_id,
+            InquiryModel.tenant_id == request.belong_id,
+        )
+        .order_by(InquiryModel.created_at.desc())
+    )
+    member_inquiry_pagination = base_query.offset(skip).limit(size).all()
+    total = base_query.count()
+
+    pic_ids = list(set([item.pic for item in member_inquiry_pagination if item.pic]))
+    pics = db.execute(select(UserModel).where(UserModel.id.in_(pic_ids))).scalars().all()
+    pic_maps = {pic.id: pic.user_name for pic in pics}
+
+    user = db.execute(select(UserModel).where(UserModel.id == user_id)).scalar_one_or_none()
+    user_name = user.user_name if user else ""
+    user_phone = user.phone if user else ""
+
+    member_inquiry_final = []
+    for item in member_inquiry_pagination:
+        waiting_time = get_inquiry_waiting_time(item.created_at, item.response_at)
+        pic_name = pic_maps.get(str(item.pic), "") if item.pic else ""
+        member_inquiry_final.append(
+            MemberInquiry(
+                id=item.uuid,
+                inquiry_number=item.inquiry_number or "",
+                question=item.question or "",
+                answer=item.answer or "",
+                state=item.state or "",
+                status=item.status or "",
+                waiting_time=waiting_time,
+                created_at=item.created_at,
+                response_at=item.response_at,
+                pic_name=pic_name,
+                user_name=user_name,
+                user_phone=user_phone,
+            )
+        )
+
+    return PaginatedResponse(
+        message=Message(code=status.HTTP_200_OK),
+        page=page,
+        size=size,
+        total=total,
+        data=member_inquiry_final,
+    )
+
+
+def reply_member_inquiry(inquiry_id: str, request: InquiryReply, current_user: CurrentUser, db: Session):
+    inquiry_model = db.execute(
+        select(InquiryModel).where(
+            InquiryModel.uuid == inquiry_id,
+        )
+    ).scalar_one_or_none()
+
+    if not inquiry_model:
+        return
+
+    inquiry_state = inquiry_model.state or ""
+    inquiry_status = inquiry_model.status or ""
+
+    if inquiry_status == InquiryStatus.READ and inquiry_state == InquiryState.COMPLETED:
+        raise ValidationException(INQUIRY_ALREADY_READ)
+
+    inquiry_model.answer = request.answer
+    inquiry_model.state = InquiryState.COMPLETED
+    inquiry_model.status = InquiryStatus.UNREAD
+    inquiry_model.response_at = datetime.now(timezone.utc)
+    inquiry_model.pic = current_user.user_id
+    db.commit()
