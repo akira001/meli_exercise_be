@@ -104,6 +104,7 @@ class BloodPressureMember(CamelCaseModel):
 class MemberDetail(CamelCaseModel):
     user_id: str
     belong_id: str
+    old_belong_id: str
     gender: str
     join_via: str = ""
     is_match_protocol: bool = False

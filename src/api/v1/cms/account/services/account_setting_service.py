@@ -227,9 +227,9 @@ def __update_account(
         )
 
         is_changed_tenant = request.old_belong != request.belong
-        is_changed_permission = request.old_account_level != request.account_level
+        is_changed_role = request.old_account_level != request.account_level
 
-        if is_changed_tenant or is_changed_permission:
+        if is_changed_tenant or is_changed_role:
 
             if is_changed_tenant:
                 db.execute(
@@ -240,6 +240,13 @@ def __update_account(
 
                 db.execute(
                     insert(UserTenantModel).values(user_id=user_id, tenant_id=request.belong, role_id=request.account_level)
+                )
+
+            if is_changed_role:
+                db.execute(
+                    update(UserTenantModel)
+                    .where(UserTenantModel.user_id == user_id, UserTenantModel.tenant_id == request.belong)
+                    .values(role_id=request.account_level)
                 )
 
             db.execute(
@@ -557,7 +564,8 @@ def init_permission_table_mapping_by_service(current_user: CurrentUser, db: Sess
             FeatureDetail.ACCOUNT_SETTING_CHANNEL_ADMIN.value,
             FeatureDetail.ACCOUNT_SETTING_CHANNEL_SUBSCRIBER.value,
             FeatureDetail.SUBSCRIBER_CONSULTANT_SERVICE_SUPER_ADMIN.value,
-            FeatureDetail.NOTIFICATION_SERVICE_SUPER_ADMIN.value,
+            FeatureDetail.NOTIFICATION_CHANNEL_ADMIN.value,
+            FeatureDetail.NOTIFICATION_USER_PLAYER.value,
             FeatureDetail.CUSTOM_PROTOCOL_CHANNEL_SERVICE_SUPER_ADMIN.value,
         ],
         Role.SERVICE_SUB_ADMIN.value[0]: [
@@ -566,7 +574,8 @@ def init_permission_table_mapping_by_service(current_user: CurrentUser, db: Sess
             FeatureDetail.ACCOUNT_SETTING_CHANNEL_ADMIN.value,
             FeatureDetail.ACCOUNT_SETTING_CHANNEL_SUBSCRIBER.value,
             FeatureDetail.SUBSCRIBER_CONSULTANT_SERVICE_SUB_ADMIN.value,
-            FeatureDetail.NOTIFICATION_SERVICE_SUB_ADMIN.value,
+            FeatureDetail.NOTIFICATION_CHANNEL_ADMIN.value,
+            FeatureDetail.NOTIFICATION_USER_PLAYER.value,
             FeatureDetail.CUSTOM_PROTOCOL_CHANNEL_SERVICE_SUB_ADMIN.value,
         ],
     }

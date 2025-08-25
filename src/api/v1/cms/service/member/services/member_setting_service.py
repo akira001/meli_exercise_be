@@ -256,6 +256,13 @@ def create_member(request: CreateMember, current_user: CurrentUser, db: Session)
     )
     db.add(user_tenant_model)
 
+    if request.weight and request.height:
+        bmi = BmiMember(
+            current_weight=request.weight,
+            current_height=request.height,
+        )
+        create_bmi_member(bmi, user_id, tenant_id, current_time, db)
+
     user_tenant_permissions = []
     permissions = get_permissions_basic_info_user(role, db)
     for permission in permissions:
@@ -419,6 +426,7 @@ def get_member_by_id(user_id: str, tenant_id: str, current_user: CurrentUser, db
     return MemberDetail(
         user_id=user_id,
         belong_id=user_tenant_model.tenant_id,
+        old_belong_id=user_tenant_model.tenant_id,
         gender=user_tenant_model.gender or "",
         join_via=user.join_method or "",
         is_match_protocol=is_apply_protocol,
@@ -578,9 +586,20 @@ def get_surgeries_member(user_id: str, tenant_id: str, db: Session) -> List[Surg
 def update_member(user_id: str, request: MemberDetail, current_user: CurrentUser, db: Session):
     current_time = datetime.now(timezone.utc)
     tenant_id = request.belong_id
-    user_tenant_model = db.execute(
-        select(UserTenantModel).where(UserTenantModel.user_id == user_id, UserTenantModel.tenant_id == tenant_id)
-    ).scalar_one_or_none()
+
+    is_changed_tenant = request.old_belong_id != tenant_id
+    if is_changed_tenant:
+        user_tenant_model = db.execute(
+            select(UserTenantModel).where(UserTenantModel.user_id == user_id, UserTenantModel.tenant_id == request.old_belong_id)
+        ).scalar_one_or_none()
+        if user_tenant_model:
+            user_tenant_model.tenant_id = tenant_id
+        db.flush()
+    else:
+        user_tenant_model = db.execute(
+            select(UserTenantModel).where(UserTenantModel.user_id == user_id, UserTenantModel.tenant_id == tenant_id)
+        ).scalar_one_or_none()
+
     if not user_tenant_model:
         raise NotFoundException(USER_NOT_FOUND)
 
@@ -708,8 +727,6 @@ def create_bmi_member(request_bmi: BmiMember, user_id: str, tenant_id: str, curr
             metric_secondary=current_weight,
             type=HealthHistoryType.BMI,
             month=current_time.strftime(MONTH_FORMAT),
-            created_at=current_time,
-            updated_at=current_time,
         )
         db.add(new_record)
 

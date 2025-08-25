@@ -300,8 +300,6 @@ def create_bmi_history(current_user: CurrentUser, height: float, weight: float, 
         metric_secondary=weight,
         type=HealthHistoryType.BMI,
         month=current_time.strftime("%Y-%m"),
-        created_at=current_time,
-        updated_at=current_time,
     )
     db.add(new_record)
     db.commit()
