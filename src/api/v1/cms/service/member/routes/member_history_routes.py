@@ -1,7 +1,10 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Path
 from sqlalchemy.orm import Session
 from starlette import status
 
+from src.api.v1.cms.service.inquiry_management.schemas.inquiry_management_schema import (
+    InquiryReply,
+)
 from src.api.v1.cms.service.member.schemas.member_history_schema import (
     ActivityFilterParams,
     MemberSummaryFilter,
@@ -19,6 +22,7 @@ from src.core.constants.path_constants import (
     BMI_CHART,
     BODY_SCORE,
     HISTORY,
+    INQUIRY,
     MEMBER_SETTING,
     RADAR_CHART,
     RECOVERY_CHART,
@@ -27,7 +31,7 @@ from src.core.constants.path_constants import (
     WORKOUT,
     WORKOUT_TIME_CHART,
 )
-from src.core.constants.path_variable_constants import USER_ID
+from src.core.constants.path_variable_constants import INQUIRY_ID, USER_ID
 from src.core.database import get_db
 from src.core.enums.enums import Action, Feature
 from src.deps.deps import require_permission
@@ -195,3 +199,28 @@ def get_member_access_log(
     db: Session = Depends(get_db),
 ):
     return member_history_service.get_member_access_log(user_id, request, current_user, db)
+
+
+@router.get(USER_ID + INQUIRY, response_model=PaginatedResponse)
+def get_member_inquiry(
+    user_id: str,
+    request: ActivityFilterParams = Depends(),
+    current_user=Depends(require_permission(Feature.INQUIRY.name, Action.READ.name)),
+    db: Session = Depends(get_db),
+):
+    return member_history_service.get_member_inquiry(user_id, request, current_user, db)
+
+
+@router.post(INQUIRY + INQUIRY_ID, response_model=CommonResponse)
+def reply_member_inquiry(
+    request: InquiryReply,
+    inquiry_id: str = Path(alias="inquiryId"),
+    current_user=Depends(require_permission(Feature.INQUIRY.name, Action.UPDATE.name)),
+    db: Session = Depends(get_db),
+):
+    member_history_service.reply_member_inquiry(inquiry_id, request, current_user, db)
+    return CommonResponse(
+        message=Message(code=status.HTTP_200_OK),
+        data=None,
+        success=True,
+    )

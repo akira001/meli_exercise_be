@@ -57,3 +57,25 @@ class MemberAccessLog(CamelCaseModel):
 
     class Config:
         json_encoders = {datetime: lambda v: v.strftime("%Y-%m-%dT%H:%M:%SZ")}
+
+
+class MemberInquiry(CamelCaseModel):
+    id: str
+    inquiry_number: str
+    question: str
+    answer: str
+    state: str
+    status: str
+    waiting_time: int
+    created_at: datetime
+    response_at: Optional[datetime] = None
+    pic_name: str
+    user_name: str
+    user_phone: str
+
+    class Config:
+        json_encoders = {datetime: lambda v: v.strftime("%Y-%m-%dT%H:%M:%SZ")}
+
+
+class CreateInquiryReply(CamelCaseModel):
+    answer: str
