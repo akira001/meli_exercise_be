@@ -9,7 +9,7 @@ from src.api.auth.schemas.auth_schemas import CurrentUser
 from src.api.v1.workout.schemas.routine_schema import (
     FeedbackOutcome,
     RoutineItem,
-    RoutineItemWRS,
+    RoutineItemWrs,
     UpdateRoutineWorkoutDuration,
 )
 from src.api.v1.workout.services import (
@@ -26,7 +26,7 @@ from src.wrs.api import outcome as outcome_service
 from src.wrs.api import routine as external_service
 
 
-def get_workout_routine(current_user: CurrentUser, db: Session) -> List[RoutineItem]:
+def get_workout_routine(current_user: CurrentUser, db: Session) -> List[RoutineItemWrs]:
     user_uuid = init_user_uuid(current_user, db)
 
     if user_uuid is None:
@@ -34,7 +34,7 @@ def get_workout_routine(current_user: CurrentUser, db: Session) -> List[RoutineI
 
     routine_items = []
 
-    routine_wrs: List[RoutineItemWRS] = external_service.get_workout_routine(user_uuid)
+    routine_wrs: List[RoutineItemWrs] = external_service.get_workout_routine(user_uuid)
     for item in routine_wrs:
         performances_list = []
         if item.performances:
@@ -45,7 +45,8 @@ def get_workout_routine(current_user: CurrentUser, db: Session) -> List[RoutineI
             body_parts_list = [bodypart.name for bodypart in item.bodyparts if bodypart.name]
 
         routine_item = RoutineItem(
-            id=str(uuid_pkg.uuid4()),
+            id=item.id,
+            name=item.name,
             performances=performances_list,
             bodyparts=body_parts_list,
             thumbnail=item.thumbnail,
@@ -157,7 +158,7 @@ def get_workout_routine_more(current_user: CurrentUser, db: Session) -> RoutineI
     if user_uuid is None:
         raise NotFoundException(MISSING_SENT_BASIC_INFO)
 
-    routine_wrs: RoutineItemWRS = external_service.get_workout_routine_more(user_uuid)
+    routine_wrs: RoutineItemWrs = external_service.get_workout_routine_more(user_uuid)
 
     performances_list = []
     if routine_wrs.performances:
@@ -168,7 +169,8 @@ def get_workout_routine_more(current_user: CurrentUser, db: Session) -> RoutineI
         body_parts_list = [bodypart.name for bodypart in routine_wrs.bodyparts if bodypart.name]
 
     routine_item = RoutineItem(
-        id=str(uuid_pkg.uuid4()),
+        id=routine_wrs.id,
+        name=routine_wrs.name,
         performances=performances_list,
         bodyparts=body_parts_list,
         thumbnail=routine_wrs.thumbnail,
