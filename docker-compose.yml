@@ -1,0 +1,20 @@
+version: "3.8"
+
+services:
+  server:
+    build:
+      context: .
+    container_name: meli-be
+    environment:
+      - IS_SANDBOX=True
+      - POSTGRES_DB=postgres
+      - POSTGRES_PASSWORD=123123
+      - POSTGRES_PORT=5435
+      - POSTGRES_SERVER=host.docker.internal
+      - POSTGRES_USER=postgres
+      - SECRET_KEY=mysecretkey
+      - WRS_CLIENT_KEY=meliservice
+      - WRS_CLIENT_SECRET=5460b9e203356ae86bb70e3e71971b72056da76c97fdf04fe6555960c357e221
+    ports:
+      - "8000:8000"
+    command: poetry run uvicorn src.main:main_app --host 0.0.0.0 --port 8000
