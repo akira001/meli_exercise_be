@@ -59,6 +59,7 @@ class UserTenantModel(Base):
     gender: Mapped[str] = mapped_column(String)
     height: Mapped[float] = mapped_column(Float)
     weight: Mapped[float] = mapped_column(Float)
+    is_changed: Mapped[bool] = mapped_column(Boolean, default=False)
 
     user: Mapped["UserModel"] = relationship(back_populates="user_tenants")
     tenant: Mapped["TenantModel"] = relationship(back_populates="user_tenants")

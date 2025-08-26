@@ -26,6 +26,7 @@ class BasicInformation(CamelCaseModel):
     height: float
     weight: float
     treatments: Optional[List[TreatmentBasicInfo]] = None
+    is_changed: bool = False
 
     @field_validator("date_of_birth", mode="before")
     def validate_date(cls, value):
@@ -40,6 +41,7 @@ class BasicInformationUpdate(CamelCaseModel):
     weight: Optional[float] = None
 
     treatments: Optional[List[TreatmentBasicInfo]] = None
+    is_changed: bool = False
 
     @field_validator("date_of_birth", mode="before")
     def validate_date(cls, value):
@@ -57,6 +59,7 @@ class UserInfo(CamelCaseModel):
     height: float = 0.0
     weight: float = 0.0
     treatments: Optional[List[TreatmentBasicInfo]] = None
+    is_changed: bool = False
 
 
 class ApplyProtocol(CamelCaseModel):
