@@ -89,9 +89,9 @@ def get_orphan_workout_history(orphan_workouts):
                 updated_at=item[workout_field_map[WorkoutModel.created_at]] or None,
                 duration=item[workout_field_map[WorkoutModel.duration]] if item[workout_field_map[WorkoutModel.duration]] else 0,
                 thumbnail=item[workout_field_map[WorkoutModel.thumbnail]] or "",
-                performances=[performance.name for performance in performances],
-                equipments=[equipment.name for equipment in equipments],
-                body_parts=[body_part.name for body_part in body_parts],
+                performances=performances,
+                equipments=equipments,
+                body_parts=body_parts,
             )
         )
     return orphan_history
@@ -111,6 +111,9 @@ def get_routine_workout_history(routine_workouts):
                 "id": row[workout_field_map[WorkoutModel.uuid_wrs]],
                 "progress_duration": row[workout_field_map[WorkoutModel.progress_duration]],
                 "updated_at": row[workout_field_map[WorkoutModel.created_at]] or None,
+                "performances": parse_json_list(row[workout_field_map[WorkoutModel.performances]], PerformanceWorkoutItem),
+                "body_parts": parse_json_list(row[workout_field_map[WorkoutModel.body_parts]], BodyPartWorkoutItem),
+                "equipments": parse_json_list(row[workout_field_map[WorkoutModel.equipments]], EquipmentWorkoutItem),
             }
             for row in items
         ]

@@ -60,6 +60,7 @@ def save_basic_information(
     user_tenant.gender = basic_info_request.gender.value
     user_tenant.height = basic_info_request.height
     user_tenant.weight = basic_info_request.weight
+    user_tenant.is_changed = basic_info_request.is_changed
 
     db.add(user_tenant)
 
@@ -116,6 +117,7 @@ def update_basic_information(
         "gender": lambda model, req: setattr(model, "gender", req.gender.value),
         "height": lambda model, req: setattr(model, "height", req.height),
         "weight": lambda model, req: setattr(model, "weight", req.weight),
+        "is_changed": lambda model, req: setattr(model, "is_changed", req.is_changed),
     }
 
     for key in basic_info_request.model_fields_set & user_tenant_upsert_data.keys():
@@ -281,13 +283,14 @@ def get_basic_information(current_user: CurrentUser, db: Session) -> UserInfo:
         )
     return UserInfo(
         phone_number="" if user.phone == PHONE_DEFAULT else user.phone,
-        join_via=user.join_method.upper() or "",
+        join_via=user.join_method.upper() if user.join_method else "",
         name=user.user_name or "",
         date_of_birth=user_tenant.date_of_birth,
         gender=user_tenant.gender or "",
         height=user_tenant.height or 0.0,
         weight=user_tenant.weight or 0.0,
         treatments=treatments,
+        is_changed=user_tenant.is_changed,
     )
 
 
