@@ -36,7 +36,7 @@ RUN poetry self add poetry-plugin-export
 RUN pip install uv==$UV_VERSION
 
 # Install package dependencies with uv
-COPY poetry.lock pyproject.toml ./
+COPY pyproject.toml ./
 RUN poetry export -f requirements.txt --output requirements.txt
 RUN poetry run uv pip install -r requirements.txt
 
