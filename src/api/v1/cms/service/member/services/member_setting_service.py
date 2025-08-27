@@ -41,7 +41,7 @@ from src.core.commons.error_message_commons import (
 from src.core.commons.message_commons import SMS_REGISTER_MEMBER
 from src.core.commons.response_commons import Message, PaginatedResponse
 from src.core.configs import settings
-from src.core.constants.data_constants import MONTH_FORMAT, PHONE_DEFAULT
+from src.core.constants.data_constants import MONTH_FORMAT, PHONE_DEFAULT, ROOT_PHONE
 from src.core.constants.path_constants import APP_STORE_URL
 from src.core.constants.protocol_constants import PROTOCOL_TYPE
 from src.core.enums.enums import (
@@ -301,7 +301,12 @@ def create_member(request: CreateMember, current_user: CurrentUser, db: Session)
     db.commit()
     update_member_status_by_treatment(user_id, tenant_id, user_model, db)
 
-    if not settings.IS_SANDBOX and request.is_send_invitation and request.message_invitation is not None:
+    if (
+        not settings.IS_SANDBOX
+        and request.is_send_invitation
+        and request.message_invitation is not None
+        and request.phone not in ROOT_PHONE.values()
+    ):
         send_message_to_member(request.phone, request.country_code, request.message_invitation)
 
 
@@ -778,5 +783,5 @@ def create_blood_pressure_member(
 
 
 def resend_invitation(request: SendInvitation, current_user, db: Session):
-    if not settings.IS_SANDBOX:
+    if not settings.IS_SANDBOX and request.phone not in ROOT_PHONE.values():
         send_message_to_member(request.phone, request.country_code, SMS_REGISTER_MEMBER)
