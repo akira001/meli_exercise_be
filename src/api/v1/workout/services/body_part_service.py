@@ -83,13 +83,16 @@ def update_workout_duration(request: UpdateWorkoutDuration, current_user: Curren
     today = datetime.now(timezone.utc)
 
     today_workout = db.execute(
-        select(WorkoutModel.is_done).where(
+        select(WorkoutModel.is_done)
+        .where(
             WorkoutModel.uuid_wrs == request.workout_id,
             WorkoutModel.routine_id.is_(None),
             WorkoutModel.user_id == current_user.user_id,
             WorkoutModel.tenant_id == current_user.tenant.id,
             cast(WorkoutModel.created_at, Date) == today.date(),
         )
+        .order_by(WorkoutModel.created_at.desc())
+        .limit(1)
     ).scalar_one_or_none()
 
     workout = WorkoutModel(
