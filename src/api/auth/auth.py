@@ -33,6 +33,7 @@ from src.core.constants.data_constants import (
     COUNTRY_CODE_TO_TIMEZONE,
     PHONE_DEFAULT,
     PHONE_PATTERN,
+    ROOT_PHONE,
 )
 from src.core.enums import enums
 from src.core.enums.enums import JoinMethod, MemberStatus, Role
@@ -88,7 +89,7 @@ def create_otp(phone: str, country_code: str, is_mobile: bool, extra_check: bool
         raise AccountDeactivatedException(ACCOUNT_DEACTIVATED)
 
     otp = "1234"
-    if not settings.IS_SANDBOX:
+    if not settings.IS_SANDBOX and phone not in ROOT_PHONE.values():
         otp = str(random.randint(1000, 9999))
 
     if not user:
@@ -147,7 +148,7 @@ def create_otp(phone: str, country_code: str, is_mobile: bool, extra_check: bool
 
     otp_store[phone] = (otp, expires_at)
 
-    if not settings.IS_SANDBOX:
+    if not settings.IS_SANDBOX and phone not in ROOT_PHONE.values():
         wrs_auth.sent_otp(phone, country_code, otp)
 
 

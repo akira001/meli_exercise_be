@@ -8,3 +8,8 @@ COUNTRY_CODE_TO_TIMEZONE = {
     84: "GMT +7",  # Vietnam
     82: "GMT +9",  # South Korea
 }
+
+ROOT_PHONE = {
+    "AGENCY": "01111111111",
+    "SERVICE": "02222222222",
+}

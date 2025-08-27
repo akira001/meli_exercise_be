@@ -26,6 +26,7 @@ from src.core.commons.message_commons import (
 )
 from src.core.commons.response_commons import CommonResponse, Message, PaginatedResponse
 from src.core.configs import settings
+from src.core.constants.data_constants import ROOT_PHONE
 from src.core.constants.path_constants import AGENCY_WEB, SERVICE_WEB
 from src.core.enums.enums import (
     Action,
@@ -361,7 +362,7 @@ def __create_account(
             )
 
         db.commit()
-        if not settings.IS_SANDBOX:
+        if not settings.IS_SANDBOX and request.phone not in ROOT_PHONE.values():
             send_message_to_user(request.name, request.phone, request.account_level, request.country_code, web_type)
 
     except IntegrityError as e:
@@ -564,8 +565,8 @@ def init_permission_table_mapping_by_service(current_user: CurrentUser, db: Sess
             FeatureDetail.ACCOUNT_SETTING_CHANNEL_ADMIN.value,
             FeatureDetail.ACCOUNT_SETTING_CHANNEL_SUBSCRIBER.value,
             FeatureDetail.SUBSCRIBER_CONSULTANT_SERVICE_SUPER_ADMIN.value,
-            FeatureDetail.NOTIFICATION_CHANNEL_ADMIN.value,
-            FeatureDetail.NOTIFICATION_USER_PLAYER.value,
+            FeatureDetail.NOTIFICATION_CHANNEL_SERVICE_SUPER_ADMIN.value,
+            FeatureDetail.NOTIFICATION_SERVICE_SUPER_ADMIN.value,
             FeatureDetail.CUSTOM_PROTOCOL_CHANNEL_SERVICE_SUPER_ADMIN.value,
         ],
         Role.SERVICE_SUB_ADMIN.value[0]: [
@@ -574,8 +575,8 @@ def init_permission_table_mapping_by_service(current_user: CurrentUser, db: Sess
             FeatureDetail.ACCOUNT_SETTING_CHANNEL_ADMIN.value,
             FeatureDetail.ACCOUNT_SETTING_CHANNEL_SUBSCRIBER.value,
             FeatureDetail.SUBSCRIBER_CONSULTANT_SERVICE_SUB_ADMIN.value,
-            FeatureDetail.NOTIFICATION_CHANNEL_ADMIN.value,
-            FeatureDetail.NOTIFICATION_USER_PLAYER.value,
+            FeatureDetail.NOTIFICATION_CHANNEL_SERVICE_SUB_ADMIN.value,
+            FeatureDetail.NOTIFICATION_SERVICE_SUB_ADMIN.value,
             FeatureDetail.CUSTOM_PROTOCOL_CHANNEL_SERVICE_SUB_ADMIN.value,
         ],
     }
