@@ -1,0 +1,87 @@
+from fastapi import APIRouter, Depends
+from sqlalchemy.orm import Session
+from starlette import status
+
+from src.api.v1.exercise.schemas.exercise_schemas import (
+    ApplyProtocol,
+    BasicInformation,
+    BasicInformationUpdate,
+)
+from src.api.v1.exercise.services import exercise_services
+from src.core.commons.message_commons import (
+    APPLY_PROTOCOL_SUCCESSFULLY,
+    BASIC_INFO_SUCCESSFULLY,
+    GET_BASIC_INFO_SUCCESSFULLY,
+    UPDATE_BASIC_INFO_SUCCESSFULLY,
+    WITHDRAW_USER_SUCCESSFULLY,
+)
+from src.core.commons.response_commons import CommonResponse, Message
+from src.core.constants.path_constants import (
+    APPLY_PROTOCOL,
+    BASIC_INFORMATION,
+    EXERCISE,
+    V1,
+    WITHDRAW,
+)
+from src.core.database import get_db
+from src.core.enums.enums import Action, Feature
+from src.deps.deps import require_permission
+
+router = APIRouter(prefix=EXERCISE + V1, tags=["exercise"])
+
+
+@router.post(BASIC_INFORMATION, response_model=CommonResponse)
+def save_basic_information(
+    basic_info_request: BasicInformation,
+    current_user=Depends(require_permission(Feature.BASIC_INFORMATION.name, Action.CREATE.name)),
+    db: Session = Depends(get_db),
+):
+    exercise_services.save_basic_information(basic_info_request, current_user, db)
+    return CommonResponse(message=Message(description=BASIC_INFO_SUCCESSFULLY, code=status.HTTP_200_OK), data=None, success=True)
+
+
+@router.put(BASIC_INFORMATION, response_model=CommonResponse)
+def update_basic_information(
+    basic_info_request: BasicInformationUpdate,
+    current_user=Depends(require_permission(Feature.BASIC_INFORMATION.name, Action.UPDATE.name)),
+    db: Session = Depends(get_db),
+):
+    exercise_services.update_basic_information(basic_info_request, current_user, db)
+    return CommonResponse(
+        message=Message(description=UPDATE_BASIC_INFO_SUCCESSFULLY, code=status.HTTP_200_OK), data=None, success=True
+    )
+
+
+@router.get(BASIC_INFORMATION, response_model=CommonResponse)
+def get_basic_information(
+    current_user=Depends(require_permission(Feature.BASIC_INFORMATION.name, Action.READ.name)),
+    db: Session = Depends(get_db),
+):
+    return CommonResponse(
+        message=Message(description=GET_BASIC_INFO_SUCCESSFULLY, code=status.HTTP_200_OK),
+        data=exercise_services.get_basic_information(current_user, db),
+        success=True,
+    )
+
+
+@router.post(APPLY_PROTOCOL, response_model=CommonResponse)
+def apply_protocol(
+    apply_protocol_request: ApplyProtocol,
+    current_user=Depends(require_permission(Feature.BASIC_INFORMATION.name, Action.UPDATE.name)),
+    db: Session = Depends(get_db),
+):
+    exercise_services.apply_protocol(apply_protocol_request, current_user, db)
+    return CommonResponse(
+        message=Message(description=APPLY_PROTOCOL_SUCCESSFULLY, code=status.HTTP_200_OK), data=None, success=True
+    )
+
+
+@router.post(WITHDRAW, response_model=CommonResponse)
+def withdraw_user_account(
+    current_user=Depends(require_permission(Feature.BASIC_INFORMATION.name, Action.UPDATE.name)),
+    db: Session = Depends(get_db),
+):
+    exercise_services.withdraw_user_account(current_user, db)
+    return CommonResponse(
+        message=Message(description=WITHDRAW_USER_SUCCESSFULLY, code=status.HTTP_200_OK), data=None, success=True
+    )

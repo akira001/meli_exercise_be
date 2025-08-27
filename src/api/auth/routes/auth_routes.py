@@ -1,0 +1,30 @@
+from fastapi import APIRouter, Depends, Request, status
+from sqlalchemy.orm import Session
+
+from src.api.auth import auth
+from src.api.auth.schemas.auth_schemas import OtpVerify, RefreshRequest
+from src.core.commons.message_commons import (
+    OTP_VERIFIED_SUCCESSFULLY,
+    TOKEN_REFRESHED_SUCCESSFULLY,
+)
+from src.core.commons.response_commons import CommonResponse, Message
+from src.core.constants.path_constants import AUTH, REFRESH, V1, VERIFY_OTP
+from src.core.database import get_db
+
+router = APIRouter(prefix=AUTH + V1, tags=["auth"])
+
+
+@router.post(VERIFY_OTP, response_model=CommonResponse)
+def verify_otp_and_login(otp_verify: OtpVerify, request: Request, db: Session = Depends(get_db)):
+    token_response = auth.verify_otp_and_login(otp_verify, request.state.api_key, False, db)
+    return CommonResponse(
+        message=Message(description=OTP_VERIFIED_SUCCESSFULLY, code=status.HTTP_200_OK), data=token_response, success=True
+    )
+
+
+@router.post(REFRESH, response_model=CommonResponse)
+def refresh_token(refresh_request: RefreshRequest, request: Request, db: Session = Depends(get_db)):
+    token_response = auth.refresh_token(refresh_request.refresh_token, request.state.api_key, False, db)
+    return CommonResponse(
+        message=Message(description=TOKEN_REFRESHED_SUCCESSFULLY, code=status.HTTP_200_OK), data=token_response, success=True
+    )
