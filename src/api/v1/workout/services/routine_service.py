@@ -74,6 +74,8 @@ def update_routine_workout_duration(request: UpdateRoutineWorkoutDuration, curre
         )
     ).scalar_one_or_none()
 
+    current_time = datetime.now(timezone.utc)
+
     routine_id = request.id if not existing_routine else str(uuid_pkg.uuid4())
 
     routine_model = RoutineModel(
@@ -87,11 +89,14 @@ def update_routine_workout_duration(request: UpdateRoutineWorkoutDuration, curre
         thumbnail=request.thumbnail,
         duration=request.duration,
         division_type=request.division_type,
+        created_at=current_time,
+        updated_at=current_time,
     )
     db.add(routine_model)
 
     new_workouts = []
     for item in request.workouts:
+        workout_current_time = datetime.now(timezone.utc)
         workout_model = WorkoutModel(
             uuid_wrs=item.id,
             user_id=current_user.user_id,
@@ -102,6 +107,8 @@ def update_routine_workout_duration(request: UpdateRoutineWorkoutDuration, curre
             body_parts=list_to_json(item.bodyparts),
             equipments=list_to_json(item.equipments),
             is_done=item.is_done,
+            created_at=workout_current_time,
+            updated_at=workout_current_time,
         )
         new_workouts.append(workout_model)
         update_scores_from_workout(current_user, workout_model, db)
