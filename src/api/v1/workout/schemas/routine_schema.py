@@ -125,6 +125,7 @@ class UpdateRoutineWorkoutDuration(CamelCaseModel):
     equipments: Optional[List[str]] = None
     division_type: Optional[str] = None
     workouts: List[WorkoutItem]
+    workout_session_id: str
 
 
 class PerformanceRoutineItemWrs(CamelCaseModel):

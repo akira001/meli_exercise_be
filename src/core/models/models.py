@@ -264,3 +264,47 @@ class InquiryModel(Base):
     )
 
     __table_args__ = (UniqueConstraint("inquiry_number", "user_id", "tenant_id"),)
+
+
+class RoutineActivityModel(Base):
+    __tablename__ = "routines_activity"
+
+    uuid: Mapped[str] = mapped_column(String(50), primary_key=True, default=lambda: str(uuid_pkg.uuid4()))
+    user_id: Mapped[str] = mapped_column(String(50), nullable=False)
+    tenant_id: Mapped[str] = mapped_column(String(50), nullable=False)
+    performances: Mapped[list[str]] = mapped_column(StringListType(String), nullable=True)
+    thumbnail: Mapped[str] = mapped_column(String, nullable=True)
+    duration: Mapped[int] = mapped_column(Integer, nullable=True)
+    equipments: Mapped[list[str]] = mapped_column(StringListType(String), nullable=True)
+    body_parts: Mapped[list[str]] = mapped_column(StringListType(String), nullable=True)
+    feedback_difficulty_level: Mapped[str] = mapped_column(String(10), nullable=True)
+    feedback_reason: Mapped[str] = mapped_column(String, nullable=True)
+    routine_ref_uuid: Mapped[str] = mapped_column(String(50), nullable=True)
+    division_type: Mapped[str] = mapped_column(String(50), nullable=True)
+    workout_session_id: Mapped[str] = mapped_column(String(50), nullable=True)
+    created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now(datetime.timezone.utc))
+    updated_at: Mapped[datetime.datetime] = mapped_column(
+        DateTime, default=datetime.datetime.now(datetime.timezone.utc), onupdate=datetime.datetime.now(datetime.timezone.utc)
+    )
+
+
+class WorkoutActivityModel(Base):
+    __tablename__ = "workouts_activity"
+
+    uuid: Mapped[str] = mapped_column(String(50), primary_key=True, default=lambda: str(uuid_pkg.uuid4()))
+    uuid_wrs: Mapped[str] = mapped_column(String(50), nullable=False)
+    user_id: Mapped[str] = mapped_column(String(50), nullable=False)
+    tenant_id: Mapped[str] = mapped_column(String(50), nullable=False)
+    routine_id: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+    progress_duration: Mapped[int] = mapped_column(Integer, nullable=False)
+    thumbnail: Mapped[str] = mapped_column(String, nullable=True)
+    duration: Mapped[int] = mapped_column(Integer, nullable=True)
+    performances: Mapped[str] = mapped_column(Text, nullable=True)
+    body_parts: Mapped[str] = mapped_column(Text, nullable=True)
+    equipments: Mapped[str] = mapped_column(Text, nullable=True)
+    is_done: Mapped[bool] = mapped_column(Boolean, default=False)
+    workout_session_id: Mapped[str] = mapped_column(String(50), nullable=True)
+    created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now(datetime.timezone.utc))
+    updated_at: Mapped[datetime.datetime] = mapped_column(
+        DateTime, default=datetime.datetime.now(datetime.timezone.utc), onupdate=datetime.datetime.now(datetime.timezone.utc)
+    )
