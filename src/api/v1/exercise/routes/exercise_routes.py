@@ -6,17 +6,20 @@ from src.api.v1.exercise.schemas.exercise_schemas import (
     ApplyProtocol,
     BasicInformation,
     BasicInformationUpdate,
+    CreateAccessLog,
 )
 from src.api.v1.exercise.services import exercise_services
 from src.core.commons.message_commons import (
     APPLY_PROTOCOL_SUCCESSFULLY,
     BASIC_INFO_SUCCESSFULLY,
+    CREATE_ACCESS_LOG_SUCCESSFULLY,
     GET_BASIC_INFO_SUCCESSFULLY,
     UPDATE_BASIC_INFO_SUCCESSFULLY,
     WITHDRAW_USER_SUCCESSFULLY,
 )
 from src.core.commons.response_commons import CommonResponse, Message
 from src.core.constants.path_constants import (
+    ACCESS_LOG,
     APPLY_PROTOCOL,
     BASIC_INFORMATION,
     EXERCISE,
@@ -84,4 +87,16 @@ def withdraw_user_account(
     exercise_services.withdraw_user_account(current_user, db)
     return CommonResponse(
         message=Message(description=WITHDRAW_USER_SUCCESSFULLY, code=status.HTTP_200_OK), data=None, success=True
+    )
+
+
+@router.post(ACCESS_LOG, response_model=CommonResponse)
+def create_access_log(
+    request: CreateAccessLog,
+    current_user=Depends(require_permission(Feature.BASIC_INFORMATION.name, Action.CREATE.name)),
+    db: Session = Depends(get_db),
+):
+    exercise_services.create_user_access_log(request, current_user, db)
+    return CommonResponse(
+        message=Message(description=CREATE_ACCESS_LOG_SUCCESSFULLY, code=status.HTTP_200_OK), data=None, success=True
     )

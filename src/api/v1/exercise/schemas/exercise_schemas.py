@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime
 from typing import List, Optional
 
 from pydantic import field_validator
@@ -65,3 +65,12 @@ class UserInfo(CamelCaseModel):
 class ApplyProtocol(CamelCaseModel):
     treatment_id: str
     occurrence_date: date
+
+
+class CreateAccessLog(CamelCaseModel):
+    start_at: datetime
+    end_at: datetime
+    app_os: Optional[str] = None
+    app_version: Optional[str] = None
+    app_model: Optional[str] = None
+    country_code: Optional[str] = None

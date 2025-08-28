@@ -55,9 +55,9 @@ from src.core.models.models import (
     AccessLogModel,
     HealthHistoryModel,
     InquiryModel,
-    RoutineModel,
+    RoutineActivityModel,
     UserModel,
-    WorkoutModel,
+    WorkoutActivityModel,
 )
 
 
@@ -91,10 +91,10 @@ def get_individual_workout_history(user_id: str, tenant_id: str, db: Session) ->
     results = []
     workout_individual_models = (
         db.execute(
-            select(WorkoutModel).where(
-                WorkoutModel.user_id == user_id,
-                WorkoutModel.tenant_id == tenant_id,
-                WorkoutModel.routine_id.is_(None),
+            select(WorkoutActivityModel).where(
+                WorkoutActivityModel.user_id == user_id,
+                WorkoutActivityModel.tenant_id == tenant_id,
+                WorkoutActivityModel.routine_id.is_(None),
             )
         )
         .scalars()
@@ -135,9 +135,9 @@ def get_routine_history(user_id: str, tenant_id: str, db: Session) -> List[Membe
     results = []
     routine_models = (
         db.execute(
-            select(RoutineModel).where(
-                RoutineModel.user_id == user_id,
-                RoutineModel.tenant_id == tenant_id,
+            select(RoutineActivityModel).where(
+                RoutineActivityModel.user_id == user_id,
+                RoutineActivityModel.tenant_id == tenant_id,
             )
         )
         .scalars()
@@ -150,10 +150,10 @@ def get_routine_history(user_id: str, tenant_id: str, db: Session) -> List[Membe
 
     workout_models = (
         db.execute(
-            select(WorkoutModel).where(
-                WorkoutModel.user_id == user_id,
-                WorkoutModel.tenant_id == tenant_id,
-                WorkoutModel.routine_id.in_(routine_ids),
+            select(WorkoutActivityModel).where(
+                WorkoutActivityModel.user_id == user_id,
+                WorkoutActivityModel.tenant_id == tenant_id,
+                WorkoutActivityModel.routine_id.in_(routine_ids),
             )
         )
         .scalars()
