@@ -36,6 +36,7 @@ class InquiryItem(CamelCaseModel):
     pic_name: str
     user_name: str
     user_phone: str
+    user_id: str
     belong_id: str
 
 

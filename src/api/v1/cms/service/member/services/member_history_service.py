@@ -110,10 +110,10 @@ def get_individual_workout_history(user_id: str, tenant_id: str, db: Session) ->
             body_parts = parse_json_list(item.body_parts, BodyPartWorkoutItem)
             information.extend([body_part.name for body_part in body_parts])
 
-        if item.duration is not None and item.duration > 0:
-            progress_rate = round((item.progress_duration / item.duration) * 100, 1)
+        if item.is_done:
+            progress_rate = 100
         else:
-            progress_rate = 0
+            progress_rate = round((item.progress_duration / item.duration) * 100, 1) if item.duration and item.duration > 0 else 0
 
         results.append(
             MemberWorkoutHistory(
@@ -174,13 +174,18 @@ def get_routine_history(user_id: str, tenant_id: str, db: Session) -> List[Membe
 
         combinations = 0
         progress_duration = 0
+        all_workouts_done = True
         if item.uuid in routine_workout_map:
             workouts = routine_workout_map[item.uuid]
             combinations = len(workouts)
             for workout in workouts:
                 progress_duration += workout.progress_duration
+                if not workout.is_done:
+                    all_workouts_done = False
 
-        if item.duration is not None and item.duration > 0:
+        if all_workouts_done and combinations > 0:
+            progress_rate = 100
+        elif item.duration is not None and item.duration > 0:
             progress_rate = round((progress_duration / item.duration) * 100, 1)
         else:
             progress_rate = 0

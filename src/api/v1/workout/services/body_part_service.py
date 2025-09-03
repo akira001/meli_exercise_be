@@ -162,6 +162,8 @@ def update_workout_duration_activity(request: UpdateWorkoutDuration, current_use
             body_parts=list_to_json(request.bodyparts) if request.bodyparts else None,
             equipments=list_to_json(request.equipments) if request.equipments else None,
             thumbnail=request.thumbnail,
+            created_at=now,
+            updated_at=now,
         )
         db.add(workout)
 

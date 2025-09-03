@@ -79,6 +79,7 @@ def get_inquiry_list(request: InquiryFilterParams, current_user: CurrentUser, db
             pic_name=pic_name,
             user_name=user_name,
             user_phone=user_phone,
+            user_id=item.user_id,
             belong_id=item.tenant_id,
         )
         inquiry_list_final.append(inquiry_item)
