@@ -66,6 +66,7 @@ def get_history_workout(start_date: date, end_date: date, user: CurrentUser, db:
                 routine_field_map[RoutineModel.equipments]: row.routine_equipments,
                 routine_field_map[RoutineModel.performances]: row.routine_performances,
                 routine_field_map[RoutineModel.created_at]: row.routine_created_at,
+                routine_field_map[RoutineModel.division_type]: row.routine_division_type,
             }
             routine_workouts.append({**routine_data, **workout_data})
 
@@ -147,6 +148,7 @@ def get_routine_workout_history(routine_workouts):
                 else 0
             ),
             "updated_at": routine_item[routine_field_map[RoutineModel.created_at]] or None,
+            "division_type": routine_item[routine_field_map[RoutineModel.division_type]] or "",
             "workouts": workouts,
         }
         routine_history.append(RoutineHistory(**routine))

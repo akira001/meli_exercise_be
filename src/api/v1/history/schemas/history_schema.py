@@ -45,6 +45,7 @@ class RoutineHistory(CamelCaseModel):
     performances: List[str] = Field(default_factory=list)
     body_parts: List[str] = Field(default_factory=list)
     equipments: List[str] = Field(default_factory=list)
+    division_type: str
     workouts: Optional[List[WorkoutHistory]] = Field(default_factory=list)
 
     class Config:
