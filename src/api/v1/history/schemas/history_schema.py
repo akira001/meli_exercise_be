@@ -20,6 +20,7 @@ class WorkoutBodyPartHistory(CamelCaseModel):
     performances: List[PerformanceWorkoutItem] = Field(default_factory=list)
     body_parts: List[BodyPartWorkoutItem] = Field(default_factory=list)
     equipments: List[EquipmentWorkoutItem] = Field(default_factory=list)
+    is_done: bool
 
     class Config:
         json_encoders = {datetime: lambda v: v.strftime("%Y-%m-%dT%H:%M:%SZ")}
@@ -32,6 +33,7 @@ class WorkoutHistory(CamelCaseModel):
     performances: List[PerformanceWorkoutItem] = Field(default_factory=list)
     body_parts: List[BodyPartWorkoutItem] = Field(default_factory=list)
     equipments: List[EquipmentWorkoutItem] = Field(default_factory=list)
+    is_done: bool
 
     class Config:
         json_encoders = {datetime: lambda v: v.strftime("%Y-%m-%dT%H:%M:%SZ")}
@@ -39,6 +41,7 @@ class WorkoutHistory(CamelCaseModel):
 
 class RoutineHistory(CamelCaseModel):
     id: str
+    id_wrs: str
     updated_at: Optional[datetime] = None
     thumbnail: str = ""
     duration: int = 0

@@ -52,6 +52,7 @@ def get_history_workout(start_date: date, end_date: date, user: CurrentUser, db:
             workout_field_map[WorkoutModel.equipments]: row.workout_equipments,
             workout_field_map[WorkoutModel.body_parts]: row.workout_body_parts,
             workout_field_map[WorkoutModel.performances]: row.workout_performances,
+            workout_field_map[WorkoutModel.is_done]: row.workout_is_done,
         }
 
         if row.routine_uuid is None:
@@ -59,6 +60,7 @@ def get_history_workout(start_date: date, end_date: date, user: CurrentUser, db:
         else:
             routine_data = {
                 routine_field_map[RoutineModel.uuid]: row.routine_uuid,
+                routine_field_map[RoutineModel.uuid_wrs]: row.routine_uuid_wrs,
                 routine_field_map[RoutineModel.updated_at]: row.routine_updated_at,
                 routine_field_map[RoutineModel.thumbnail]: row.routine_thumbnail,
                 routine_field_map[RoutineModel.duration]: row.routine_duration,
@@ -93,6 +95,7 @@ def get_orphan_workout_history(orphan_workouts):
                 performances=performances,
                 equipments=equipments,
                 body_parts=body_parts,
+                is_done=item[workout_field_map[WorkoutModel.is_done]] or False,
             )
         )
     return orphan_history
@@ -115,6 +118,7 @@ def get_routine_workout_history(routine_workouts):
                 "performances": parse_json_list(row[workout_field_map[WorkoutModel.performances]], PerformanceWorkoutItem),
                 "body_parts": parse_json_list(row[workout_field_map[WorkoutModel.body_parts]], BodyPartWorkoutItem),
                 "equipments": parse_json_list(row[workout_field_map[WorkoutModel.equipments]], EquipmentWorkoutItem),
+                "is_done": row[workout_field_map[WorkoutModel.is_done]] or False,
             }
             for row in items
         ]
@@ -138,6 +142,7 @@ def get_routine_workout_history(routine_workouts):
 
         routine = {
             "id": routine_uuid,
+            "id_wrs": routine_item[routine_field_map[RoutineModel.uuid_wrs]] or "",
             "performances": performances,
             "body_parts": body_parts,
             "equipments": equipments,
