@@ -51,6 +51,7 @@ def get_workout_routine(current_user: CurrentUser, db: Session) -> List[RoutineI
 
         routine_item = RoutineItem(
             id=str(uuid_pkg.uuid4()),
+            id_wrs=item.id,
             name=item.name,
             performances=performances_list,
             bodyparts=body_parts_list,
@@ -80,6 +81,7 @@ def update_routine_workout_duration(request: UpdateRoutineWorkoutDuration, curre
 
     routine_model = RoutineModel(
         uuid=routine_id,
+        uuid_wrs=request.id_wrs,
         user_id=current_user.user_id,
         tenant_id=current_user.tenant.id,
         routine_ref_uuid=request.id if existing_routine else None,
@@ -180,6 +182,7 @@ def get_workout_routine_more(current_user: CurrentUser, db: Session) -> RoutineI
 
     routine_item = RoutineItem(
         id=str(uuid_pkg.uuid4()),
+        id_wrs=routine_wrs.id,
         name=routine_wrs.name,
         performances=performances_list,
         bodyparts=body_parts_list,
@@ -213,6 +216,7 @@ def update_routine_workout_duration_activity(request: UpdateRoutineWorkoutDurati
 
     if recent_activity:
         activity_id = recent_activity.uuid
+        recent_activity.uuid_wrs = request.id_wrs
         recent_activity.duration = request.duration
         recent_activity.updated_at = current_time
 
@@ -255,6 +259,7 @@ def update_routine_workout_duration_activity(request: UpdateRoutineWorkoutDurati
         activity_id = str(uuid_pkg.uuid4())
         routine_activity = RoutineActivityModel(
             uuid=activity_id,
+            uuid_wrs=request.id_wrs,
             user_id=current_user.user_id,
             tenant_id=current_user.tenant.id,
             routine_ref_uuid=request.id,

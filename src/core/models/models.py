@@ -123,6 +123,7 @@ class RoutineModel(Base):
     __tablename__ = "routines"
 
     uuid: Mapped[str] = mapped_column(String(50), primary_key=True, default=lambda: str(uuid_pkg.uuid4()))
+    uuid_wrs: Mapped[str] = mapped_column(String(50), nullable=True)
     user_id: Mapped[str] = mapped_column(String(50), nullable=False)
     tenant_id: Mapped[str] = mapped_column(String(50), nullable=False)
     performances: Mapped[list[str]] = mapped_column(StringListType(String), nullable=True)
@@ -270,6 +271,7 @@ class RoutineActivityModel(Base):
     __tablename__ = "routines_activity"
 
     uuid: Mapped[str] = mapped_column(String(50), primary_key=True, default=lambda: str(uuid_pkg.uuid4()))
+    uuid_wrs: Mapped[str] = mapped_column(String(50), nullable=True)
     user_id: Mapped[str] = mapped_column(String(50), nullable=False)
     tenant_id: Mapped[str] = mapped_column(String(50), nullable=False)
     performances: Mapped[list[str]] = mapped_column(StringListType(String), nullable=True)
