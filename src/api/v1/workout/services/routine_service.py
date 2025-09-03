@@ -265,6 +265,8 @@ def update_routine_workout_duration_activity(request: UpdateRoutineWorkoutDurati
             equipments=request.equipments,
             performances=request.performances,
             division_type=request.division_type,
+            created_at=current_time,
+            updated_at=current_time,
         )
         db.add(routine_activity)
 

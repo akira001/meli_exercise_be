@@ -122,7 +122,7 @@ def update_workout_duration(request: UpdateWorkoutDuration, current_user: Curren
 
 
 def update_workout_duration_activity(request: UpdateWorkoutDuration, current_user: CurrentUser, db: Session):
-    now = datetime.now(timezone.utc)
+    current_time = datetime.now(timezone.utc)
     session_id = request.workout_session_id or None
 
     workout = db.execute(
@@ -146,7 +146,7 @@ def update_workout_duration_activity(request: UpdateWorkoutDuration, current_use
         workout.body_parts = list_to_json(request.bodyparts) if request.bodyparts else None
         workout.equipments = list_to_json(request.equipments) if request.equipments else None
         workout.thumbnail = request.thumbnail
-        workout.updated_at = now
+        workout.updated_at = current_time
     else:
         workout = WorkoutActivityModel(
             uuid=str(uuid.uuid4()),
@@ -162,6 +162,8 @@ def update_workout_duration_activity(request: UpdateWorkoutDuration, current_use
             body_parts=list_to_json(request.bodyparts) if request.bodyparts else None,
             equipments=list_to_json(request.equipments) if request.equipments else None,
             thumbnail=request.thumbnail,
+            created_at=current_time,
+            updated_at=current_time,
         )
         db.add(workout)
 
