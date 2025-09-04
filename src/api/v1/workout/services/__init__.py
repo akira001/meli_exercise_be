@@ -126,6 +126,7 @@ def update_scores_from_workout(current_user: CurrentUser, workout: WorkoutModel,
                 continue
 
     for body_part_type in body_parts:
+        current_time_body_score = datetime.now(timezone.utc)
         enum_type_name = body_part_type.name
         existing_score = existing_score_map.get(enum_type_name)
 
@@ -139,7 +140,7 @@ def update_scores_from_workout(current_user: CurrentUser, workout: WorkoutModel,
                 attrs_dict[attr] = attrs_dict.get(attr, 0) + count
 
             existing_score.attributes = list_to_json([attrs_dict])
-            existing_score.updated_at = today
+            existing_score.updated_at = current_time_body_score
         else:
             db.add(
                 UserBodyScore(
@@ -149,8 +150,8 @@ def update_scores_from_workout(current_user: CurrentUser, workout: WorkoutModel,
                     score=WORKOUT_BODY_POINTS,
                     start_date=today.date(),
                     attributes=list_to_json([attribute_counts]),
-                    created_at=today,
-                    updated_at=today,
+                    created_at=current_time_body_score,
+                    updated_at=current_time_body_score,
                 )
             )
 
