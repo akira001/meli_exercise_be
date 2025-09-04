@@ -517,9 +517,11 @@ def reply_member_inquiry(inquiry_id: str, request: InquiryReply, current_user: C
     if inquiry_status == InquiryStatus.READ and inquiry_state == InquiryState.COMPLETED:
         raise ValidationException(INQUIRY_ALREADY_READ)
 
+    current_time = datetime.now(timezone.utc)
     inquiry_model.answer = request.answer
     inquiry_model.state = InquiryState.COMPLETED
     inquiry_model.status = InquiryStatus.UNREAD
-    inquiry_model.response_at = datetime.now(timezone.utc)
+    inquiry_model.response_at = current_time
     inquiry_model.pic = current_user.user_id
+    inquiry_model.updated_at = current_time
     db.commit()

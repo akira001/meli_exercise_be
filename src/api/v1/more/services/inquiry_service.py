@@ -53,12 +53,16 @@ def get_inquiry_list(start_date: date, end_date: date, current_user: CurrentUser
 def submit_inquiry(request: CreateInquiry, current_user: CurrentUser, db: Session):
     user_id = current_user.user_id
     tenant_id = current_user.tenant.id
+
+    current_time = datetime.now(timezone.utc)
     inquiry = InquiryModel(
         inquiry_number=generate_inquiry_number(user_id, tenant_id, db),
         user_id=user_id,
         tenant_id=tenant_id,
         question=request.question,
         state=InquiryState.PENDING,
+        created_at=current_time,
+        updated_at=current_time,
     )
     db.add(inquiry)
     db.commit()
