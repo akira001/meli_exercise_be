@@ -188,7 +188,7 @@ def get_workout_time_chart(
             select(UserTenantModel).where(
                 UserTenantModel.tenant_id == tenant_id,
                 UserTenantModel.user_id != user_id,
-                UserTenantModel.role_id == user.role.id,
+                UserTenantModel.role_id == (member.role if member else user.role.id),
                 UserTenantModel.height.is_not(None),
                 UserTenantModel.weight.is_not(None),
             )
@@ -210,7 +210,7 @@ def get_workout_time_chart(
     my_treatments = list(filter(lambda treatment: treatment.user_id == user_id, treatment_models))
 
     if my_treatments:
-        same_treatment_ids = get_same_treatment_ids(db, user, my_treatments)
+        same_treatment_ids = get_same_treatment_ids(db, user_id, tenant_id, my_treatments)
         user_tenant_same_treatment_models = (
             db.execute(
                 select(UserTenantModel).where(
@@ -277,15 +277,15 @@ def average_workout_time(db: Session, user_ids: List[str], tenant_id: str, start
     return int(minutes)
 
 
-def get_same_treatment_ids(db: Session, user, my_treatments):
+def get_same_treatment_ids(db: Session, user_id: str, tenant_id: str, my_treatments):
     my_treatment_uuids = [item.treatment_uuid for item in my_treatments]
     len_uuids = len(my_treatment_uuids)
     data = (
         db.execute(
             select(UserTreatmentModel.user_id)
             .where(
-                UserTreatmentModel.tenant_id == user.tenant.id,
-                UserTreatmentModel.user_id != user.user_id,
+                UserTreatmentModel.tenant_id == tenant_id,
+                UserTreatmentModel.user_id != user_id,
                 UserTreatmentModel.treatment_uuid.in_(my_treatment_uuids),
             )
             .group_by(UserTreatmentModel.user_id)
