@@ -361,9 +361,9 @@ def __create_account(
                 .on_conflict_do_nothing(index_elements=["user_id", "tenant_id", "permission_id"])
             )
 
-        db.commit()
         if not settings.IS_SANDBOX and request.phone not in ROOT_PHONE.values():
             send_message_to_user(request.name, request.phone, request.account_level, request.country_code, web_type)
+        db.commit()
 
     except IntegrityError as e:
         db.rollback()
