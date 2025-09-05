@@ -29,12 +29,7 @@ from src.core.commons.message_commons import (
     REFRESHED_TOKEN_EXPIRED,
 )
 from src.core.configs import settings
-from src.core.constants.data_constants import (
-    COUNTRY_CODE_TO_TIMEZONE,
-    PHONE_DEFAULT,
-    PHONE_PATTERN,
-    ROOT_PHONE,
-)
+from src.core.constants.data_constants import PHONE_DEFAULT, PHONE_PATTERN, ROOT_PHONE
 from src.core.enums import enums
 from src.core.enums.enums import JoinMethod, MemberStatus, Role
 from src.core.exception.application_exceptions import (
@@ -48,7 +43,6 @@ from src.core.exception.application_exceptions import (
     WrongOtpException,
 )
 from src.core.models.models import (
-    AccessLogModel,
     PermissionModel,
     RoleModel,
     TenantModel,
@@ -190,11 +184,6 @@ def verify_otp_and_login(request: OtpVerify, api_key: str, extra_check: bool, db
     user.last_login = current_time
 
     current_tenant_id = get_current_tenant_id(user)
-
-    access_log = create_access_log(
-        user.id, current_tenant_id, request.app_os, request.app_version, request.app_model, request.country_code, current_time
-    )
-    db.add(access_log)
 
     db.commit()
 
@@ -343,31 +332,6 @@ def get_permissions_basic_info_user(role, db):
         PermissionModel.role_id == role.id,
     )
     return db.execute(permissions_stmt).scalars().all()
-
-
-def create_access_log(
-    user_id: str,
-    tenant_id: str,
-    app_os: str | None,
-    app_version: str | None,
-    app_model: str | None,
-    country_code: str | None,
-    current_time: datetime,
-) -> AccessLogModel:
-    time_zone = COUNTRY_CODE_TO_TIMEZONE.get(int(country_code) if country_code else None)
-    access_log = AccessLogModel(
-        user_id=user_id,
-        tenant_id=tenant_id,
-        app_os=app_os,
-        app_version=app_version,
-        app_model=app_model,
-        country_code=country_code,
-        time_zone=time_zone,
-        start_at=current_time,
-        created_at=current_time,
-        updated_at=current_time,
-    )
-    return access_log
 
 
 def get_current_tenant_id(user: UserModel) -> str:

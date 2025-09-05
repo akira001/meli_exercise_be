@@ -1,3 +1,4 @@
+import uuid
 from datetime import datetime, timezone
 from typing import List
 
@@ -13,7 +14,7 @@ from src.api.v1.workout.schemas.body_part_schema import (
     UpdateWorkoutDuration,
 )
 from src.api.v1.workout.services import list_to_json, update_scores_from_workout
-from src.core.models.models import WorkoutModel
+from src.core.models.models import WorkoutActivityModel, WorkoutModel
 from src.wrs.api import bodypart as external_service
 
 
@@ -116,4 +117,55 @@ def update_workout_duration(request: UpdateWorkoutDuration, current_user: Curren
     if request.is_done and not previous_done_status:
         update_scores_from_workout(current_user, workout, db)
 
+    update_workout_duration_activity(request, current_user, db)
     db.commit()
+
+
+def update_workout_duration_activity(request: UpdateWorkoutDuration, current_user: CurrentUser, db: Session):
+    current_time = datetime.now(timezone.utc)
+    session_id = request.workout_session_id or None
+
+    workout = db.execute(
+        select(WorkoutActivityModel)
+        .where(
+            WorkoutActivityModel.uuid_wrs == request.workout_id,
+            WorkoutActivityModel.workout_session_id == session_id,
+            WorkoutActivityModel.user_id == current_user.user_id,
+            WorkoutActivityModel.tenant_id == current_user.tenant.id,
+            WorkoutActivityModel.routine_id.is_(None),
+        )
+        .order_by(WorkoutActivityModel.updated_at.desc())
+        .limit(1)
+    ).scalar_one_or_none()
+
+    if workout:
+        workout.progress_duration = request.progress_duration
+        workout.is_done = request.is_done
+        workout.duration = request.duration or 0
+        workout.performances = list_to_json(request.performances) if request.performances else None
+        workout.body_parts = list_to_json(request.bodyparts) if request.bodyparts else None
+        workout.equipments = list_to_json(request.equipments) if request.equipments else None
+        workout.thumbnail = request.thumbnail
+        workout.updated_at = current_time
+    else:
+        workout = WorkoutActivityModel(
+            uuid=str(uuid.uuid4()),
+            uuid_wrs=request.workout_id,
+            user_id=current_user.user_id,
+            tenant_id=current_user.tenant.id,
+            routine_id=None,
+            workout_session_id=session_id,
+            progress_duration=request.progress_duration,
+            is_done=request.is_done,
+            duration=request.duration or 0,
+            performances=list_to_json(request.performances) if request.performances else None,
+            body_parts=list_to_json(request.bodyparts) if request.bodyparts else None,
+            equipments=list_to_json(request.equipments) if request.equipments else None,
+            thumbnail=request.thumbnail,
+            created_at=current_time,
+            updated_at=current_time,
+        )
+        db.add(workout)
+
+    db.commit()
+    return workout.uuid

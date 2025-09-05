@@ -10,6 +10,7 @@ from src.api.v1.exercise.schemas.exercise_schemas import (
     ApplyProtocol,
     BasicInformation,
     BasicInformationUpdate,
+    CreateAccessLog,
     TreatmentBasicInfo,
     UserInfo,
 )
@@ -17,11 +18,12 @@ from src.core.commons.error_message_commons import (
     MISSING_SENT_BASIC_INFO,
     USER_NOT_FOUND,
 )
-from src.core.constants.data_constants import PHONE_DEFAULT
+from src.core.constants.data_constants import COUNTRY_CODE_TO_TIMEZONE, PHONE_DEFAULT
 from src.core.constants.protocol_constants import PROTOCOL_TYPE
 from src.core.enums.enums import Gender, HealthHistoryType, MemberStatus, ProtocolStatus
 from src.core.exception.application_exceptions import NotFoundException
 from src.core.models.models import (
+    AccessLogModel,
     HealthHistoryModel,
     UserModel,
     UserTenantModel,
@@ -303,6 +305,8 @@ def create_bmi_history(current_user: CurrentUser, height: float, weight: float, 
         metric_secondary=weight,
         type=HealthHistoryType.BMI,
         month=current_time.strftime("%Y-%m"),
+        created_at=current_time,
+        updated_at=current_time,
     )
     db.add(new_record)
     db.commit()
@@ -412,4 +416,25 @@ def withdraw_user_account(current_user: CurrentUser, db: Session):
     user.member_status = MemberStatus.WITHDRAWN.name
     user.changed_status_at = current_time
     user.deleted_at = current_time
+    db.commit()
+
+
+def create_user_access_log(
+    request: CreateAccessLog,
+    current_user: CurrentUser,
+    db: Session,
+):
+    time_zone = COUNTRY_CODE_TO_TIMEZONE.get(int(request.country_code) if request.country_code else None)
+    access_log = AccessLogModel(
+        user_id=current_user.user_id,
+        tenant_id=current_user.tenant.id,
+        app_os=request.app_os,
+        app_version=request.app_version,
+        app_model=request.app_model,
+        country_code=request.country_code,
+        time_zone=time_zone,
+        start_at=request.start_at,
+        end_at=request.end_at,
+    )
+    db.add(access_log)
     db.commit()

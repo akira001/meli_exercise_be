@@ -298,9 +298,6 @@ def create_member(request: CreateMember, current_user: CurrentUser, db: Session)
     if user_id_recommendation:
         user_model.user_id_recommendation = user_id_recommendation
 
-    db.commit()
-    update_member_status_by_treatment(user_id, tenant_id, user_model, db)
-
     if (
         not settings.IS_SANDBOX
         and request.is_send_invitation
@@ -308,6 +305,9 @@ def create_member(request: CreateMember, current_user: CurrentUser, db: Session)
         and request.phone not in ROOT_PHONE.values()
     ):
         send_message_to_member(request.phone, request.country_code, request.message_invitation)
+
+    update_member_status_by_treatment(user_id, tenant_id, user_model, db)
+    db.commit()
 
 
 def create_member_client(

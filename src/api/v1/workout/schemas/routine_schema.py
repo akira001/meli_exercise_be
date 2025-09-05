@@ -76,6 +76,7 @@ class Workout(CamelCaseModel):
 
 class RoutineItem(CamelCaseModel):
     id: Optional[str] = None
+    id_wrs: Optional[str] = None
     name: Optional[str] = (None,)
     performances: Optional[List[str]] = None
     bodyparts: Optional[List[str]] = None
@@ -118,6 +119,7 @@ class WorkoutItem(CamelCaseModel):
 
 class UpdateRoutineWorkoutDuration(CamelCaseModel):
     id: str
+    id_wrs: str
     performances: Optional[List[str]] = None
     bodyparts: Optional[List[str]] = None
     thumbnail: Optional[str] = None
@@ -125,6 +127,7 @@ class UpdateRoutineWorkoutDuration(CamelCaseModel):
     equipments: Optional[List[str]] = None
     division_type: Optional[str] = None
     workouts: List[WorkoutItem]
+    workout_session_id: str
 
 
 class PerformanceRoutineItemWrs(CamelCaseModel):

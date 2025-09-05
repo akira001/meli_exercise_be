@@ -55,9 +55,9 @@ from src.core.models.models import (
     AccessLogModel,
     HealthHistoryModel,
     InquiryModel,
-    RoutineModel,
+    RoutineActivityModel,
     UserModel,
-    WorkoutModel,
+    WorkoutActivityModel,
 )
 
 
@@ -91,10 +91,10 @@ def get_individual_workout_history(user_id: str, tenant_id: str, db: Session) ->
     results = []
     workout_individual_models = (
         db.execute(
-            select(WorkoutModel).where(
-                WorkoutModel.user_id == user_id,
-                WorkoutModel.tenant_id == tenant_id,
-                WorkoutModel.routine_id.is_(None),
+            select(WorkoutActivityModel).where(
+                WorkoutActivityModel.user_id == user_id,
+                WorkoutActivityModel.tenant_id == tenant_id,
+                WorkoutActivityModel.routine_id.is_(None),
             )
         )
         .scalars()
@@ -110,10 +110,10 @@ def get_individual_workout_history(user_id: str, tenant_id: str, db: Session) ->
             body_parts = parse_json_list(item.body_parts, BodyPartWorkoutItem)
             information.extend([body_part.name for body_part in body_parts])
 
-        if item.duration is not None and item.duration > 0:
-            progress_rate = round((item.progress_duration / item.duration) * 100, 1)
+        if item.is_done:
+            progress_rate = 100
         else:
-            progress_rate = 0
+            progress_rate = round((item.progress_duration / item.duration) * 100, 1) if item.duration and item.duration > 0 else 0
 
         results.append(
             MemberWorkoutHistory(
@@ -135,9 +135,9 @@ def get_routine_history(user_id: str, tenant_id: str, db: Session) -> List[Membe
     results = []
     routine_models = (
         db.execute(
-            select(RoutineModel).where(
-                RoutineModel.user_id == user_id,
-                RoutineModel.tenant_id == tenant_id,
+            select(RoutineActivityModel).where(
+                RoutineActivityModel.user_id == user_id,
+                RoutineActivityModel.tenant_id == tenant_id,
             )
         )
         .scalars()
@@ -150,10 +150,10 @@ def get_routine_history(user_id: str, tenant_id: str, db: Session) -> List[Membe
 
     workout_models = (
         db.execute(
-            select(WorkoutModel).where(
-                WorkoutModel.user_id == user_id,
-                WorkoutModel.tenant_id == tenant_id,
-                WorkoutModel.routine_id.in_(routine_ids),
+            select(WorkoutActivityModel).where(
+                WorkoutActivityModel.user_id == user_id,
+                WorkoutActivityModel.tenant_id == tenant_id,
+                WorkoutActivityModel.routine_id.in_(routine_ids),
             )
         )
         .scalars()
@@ -174,13 +174,18 @@ def get_routine_history(user_id: str, tenant_id: str, db: Session) -> List[Membe
 
         combinations = 0
         progress_duration = 0
+        all_workouts_done = True
         if item.uuid in routine_workout_map:
             workouts = routine_workout_map[item.uuid]
             combinations = len(workouts)
             for workout in workouts:
                 progress_duration += workout.progress_duration
+                if not workout.is_done:
+                    all_workouts_done = False
 
-        if item.duration is not None and item.duration > 0:
+        if all_workouts_done and combinations > 0:
+            progress_rate = 100
+        elif item.duration is not None and item.duration > 0:
             progress_rate = round((progress_duration / item.duration) * 100, 1)
         else:
             progress_rate = 0
@@ -512,9 +517,11 @@ def reply_member_inquiry(inquiry_id: str, request: InquiryReply, current_user: C
     if inquiry_status == InquiryStatus.READ and inquiry_state == InquiryState.COMPLETED:
         raise ValidationException(INQUIRY_ALREADY_READ)
 
+    current_time = datetime.now(timezone.utc)
     inquiry_model.answer = request.answer
     inquiry_model.state = InquiryState.COMPLETED
     inquiry_model.status = InquiryStatus.UNREAD
-    inquiry_model.response_at = datetime.now(timezone.utc)
+    inquiry_model.response_at = current_time
     inquiry_model.pic = current_user.user_id
+    inquiry_model.updated_at = current_time
     db.commit()

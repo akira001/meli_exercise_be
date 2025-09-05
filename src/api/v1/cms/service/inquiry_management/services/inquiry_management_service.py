@@ -36,7 +36,7 @@ def get_inquiry_list(request: InquiryFilterParams, current_user: CurrentUser, db
     )
 
     if request.from_date and request.to_date:
-        query = query.where(func.date(UserModel.created_at).between(request.from_date, request.to_date))
+        query = query.where(func.date(InquiryModel.created_at).between(request.from_date, request.to_date))
 
     if request.state:
         state_list = [st.strip().upper() for st in request.state.split(",") if st.strip()]
@@ -79,26 +79,35 @@ def get_inquiry_list(request: InquiryFilterParams, current_user: CurrentUser, db
             pic_name=pic_name,
             user_name=user_name,
             user_phone=user_phone,
+            user_id=item.user_id,
             belong_id=item.tenant_id,
         )
         inquiry_list_final.append(inquiry_item)
+
+    data = (
+        {
+            "count_pending": sum(inquiry.state == InquiryState.PENDING.name for inquiry in inquiry_list_final),
+            "count_completed": sum(inquiry.state == InquiryState.COMPLETED.name for inquiry in inquiry_list_final),
+            "inquiries": inquiry_list_final,
+        },
+    )
 
     return PaginatedResponse(
         message=Message(code=status.HTTP_200_OK),
         page=page,
         size=size,
         total=total,
-        data=inquiry_list_final,
+        data=data,
     )
 
 
 def _apply_inquiry_search_filters(request: InquiryFilterParams, query):
     if request.search_type == InquirySearchType.PHONE:
-        return query.where(UserModel.phone.in_(request.search_value))
+        return query.where(UserModel.phone.like(f"%{request.search_value}%"))
     elif request.search_type == InquirySearchType.MEMBER_NAME:
-        return query.where(UserModel.user_name.in_(request.search_value))
+        return query.where(UserModel.user_name.like(f"%{request.search_value}%"))
     elif request.search_type == InquirySearchType.QUESTION:
-        return query.where(InquiryModel.question.in_(request.search_value))
+        return query.where(InquiryModel.question.like(f"%{request.search_value}%"))
     return query
 
 
@@ -134,9 +143,11 @@ def reply_inquiry(inquiry_id: str, request: InquiryReply, current_user: CurrentU
     if inquiry_status == InquiryStatus.READ and inquiry_state == InquiryState.COMPLETED:
         raise ValidationException(INQUIRY_ALREADY_READ)
 
+    current_time = datetime.now(timezone.utc)
     inquiry_model.answer = request.answer
     inquiry_model.state = InquiryState.COMPLETED
     inquiry_model.status = InquiryStatus.UNREAD
-    inquiry_model.response_at = datetime.now(timezone.utc)
+    inquiry_model.response_at = current_time
+    inquiry_model.update_at = current_time
     inquiry_model.pic = current_user.user_id
     db.commit()

@@ -18,6 +18,8 @@ ROUTINE_FIELDS = [
     (RoutineModel.equipments, "routine_equipments"),
     (RoutineModel.performances, "routine_performances"),
     (RoutineModel.created_at, "routine_created_at"),
+    (RoutineModel.division_type, "routine_division_type"),
+    (RoutineModel.uuid_wrs, "routine_uuid_wrs"),
 ]
 
 WORKOUT_FIELDS = [
@@ -29,6 +31,7 @@ WORKOUT_FIELDS = [
     (WorkoutModel.equipments, "workout_equipments"),
     (WorkoutModel.body_parts, "workout_body_parts"),
     (WorkoutModel.performances, "workout_performances"),
+    (WorkoutModel.is_done, "workout_is_done"),
 ]
 
 routine_field_map = {model_field: label for model_field, label in ROUTINE_FIELDS}

@@ -65,6 +65,8 @@ def get_history_record(start_date: date, end_date: date, user: CurrentUser, db: 
                    r.equipments AS routine_equipments,
                    r.performances AS routine_performances,
                    r.created_at AS routine_created_at,
+                   r.division_type AS routine_division_type,
+                   r.uuid_wrs AS routine_uuid_wrs,
                    w.uuid_wrs AS workout_uuid_wrs,
                    w.progress_duration,
                    w.created_at AS workout_created_at,
@@ -73,13 +75,14 @@ def get_history_record(start_date: date, end_date: date, user: CurrentUser, db: 
                    w.equipments AS workout_equipments,
                    w.body_parts AS workout_body_parts,
                    w.performances AS workout_performances,
+                   w.is_done AS workout_is_done,
                    dr.root_uuid
             FROM routines r
             JOIN distinct_routines dr ON r.uuid = dr.uuid
             JOIN workouts w ON w.user_id = r.user_id
               AND w.tenant_id = r.tenant_id
               AND w.routine_id = r.uuid
-            ORDER BY r.created_at DESC, w.created_at DESC
+            ORDER BY r.created_at DESC, w.created_at ASC
         )
         UNION ALL
         (
@@ -94,6 +97,8 @@ def get_history_record(start_date: date, end_date: date, user: CurrentUser, db: 
                    NULL AS routine_equipments,
                    NULL AS routine_performances,
                    NULL AS routine_created_at,
+                   NULL AS routine_division_type,
+                   NULL AS routine_uuid_wrs,
                    w.uuid_wrs AS workout_uuid_wrs,
                    w.progress_duration,
                    w.created_at AS workout_created_at,
@@ -102,6 +107,7 @@ def get_history_record(start_date: date, end_date: date, user: CurrentUser, db: 
                    w.equipments AS workout_equipments,
                    w.body_parts AS workout_body_parts,
                    w.performances AS workout_performances,
+                   w.is_done AS workout_is_done,
                    NULL AS root_uuid
             FROM workouts w
             WHERE w.user_id = :user_id
@@ -110,7 +116,7 @@ def get_history_record(start_date: date, end_date: date, user: CurrentUser, db: 
               AND w.progress_duration IS NOT NULL
               AND w.created_at >= :start_date
               AND w.created_at < :end_date
-            ORDER BY DATE(w.created_at), w.uuid_wrs, w.created_at DESC
+            ORDER BY DATE(w.created_at) DESC, w.uuid_wrs DESC, w.created_at DESC
         )
     """
     )
