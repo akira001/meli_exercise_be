@@ -1,4 +1,3 @@
-from datetime import datetime, timezone
 from typing import List
 
 from sqlalchemy.orm import Session
@@ -29,7 +28,7 @@ def send_workout_outcome(request: WorkoutOutcome, current_user: CurrentUser, db:
         "activityId": request.workout_id,
         "activityRealm": request.activity_realm,
         "beginAt": format_datetime_utc(request.start_at),
-        "endAt": format_datetime_utc(datetime.now(timezone.utc)),
+        "endAt": format_datetime_utc(request.end_at),
         "progress": request.progress,
         "performances": request.performances or [],
         "bodyparts": request.bodyparts or [],
