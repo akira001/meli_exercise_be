@@ -2,6 +2,7 @@ from datetime import date, datetime
 from typing import List, Optional
 
 from src.core.commons.camel_case_model import CamelCaseModel
+from src.core.constants.data_constants import UTC_FORMAT
 
 
 class RadarData(CamelCaseModel):
@@ -94,3 +95,6 @@ class BodyScoreData(CamelCaseModel):
     total_health_balance: float
     current_at: datetime
     body_parts: List[BodyPartScore]
+
+    class Config:
+        json_encoders = {datetime: lambda v: v.strftime(UTC_FORMAT)}

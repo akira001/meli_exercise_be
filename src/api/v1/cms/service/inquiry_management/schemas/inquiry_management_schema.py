@@ -4,6 +4,7 @@ from typing import Optional
 from pydantic import Field, model_validator
 
 from src.core.commons.camel_case_model import CamelCaseModel
+from src.core.constants.data_constants import UTC_FORMAT
 from src.core.enums.enums import InquirySearchType
 
 
@@ -38,6 +39,9 @@ class InquiryItem(CamelCaseModel):
     user_phone: str
     user_id: str
     belong_id: str
+
+    class Config:
+        json_encoders = {datetime: lambda v: v.strftime(UTC_FORMAT)}
 
 
 class InquiryReply(CamelCaseModel):
