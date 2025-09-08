@@ -514,8 +514,12 @@ def get_blood_sugar_member(user_id: str, tenant_id: str, db: Session) -> BloodSu
     last_recorded = None
     blood_sugar_category = BloodSugarStatus.NOT_ENTERED
     if current_data:
-        current_after_meal = current_data.metric_primary
-        current_fasting = current_data.metric_secondary
+        current_after_meal = (
+            current_data.metric_primary if current_data.metric_primary and current_data.metric_primary > 0 else None
+        )
+        current_fasting = (
+            current_data.metric_secondary if current_data.metric_secondary and current_data.metric_secondary > 0 else None
+        )
         last_recorded = current_data.created_at
 
         if current_after_meal is None and current_fasting is not None:
@@ -732,6 +736,8 @@ def create_bmi_member(request_bmi: BmiMember, user_id: str, tenant_id: str, curr
             metric_secondary=current_weight,
             type=HealthHistoryType.BMI,
             month=current_time.strftime(MONTH_FORMAT),
+            created_at=current_time,
+            updated_at=current_time,
         )
         db.add(new_record)
 

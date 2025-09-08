@@ -526,8 +526,12 @@ def get_blood_sugar_chart(user: CurrentUser, db: Session, member: MemberInfoHist
     current_fasting = None
     blood_sugar_category = BloodSugarStatus.NOT_ENTERED
     if current_data:
-        current_after_meal = current_data.metric_primary
-        current_fasting = current_data.metric_secondary
+        current_after_meal = (
+            current_data.metric_primary if current_data.metric_primary and current_data.metric_primary > 0 else None
+        )
+        current_fasting = (
+            current_data.metric_secondary if current_data.metric_secondary and current_data.metric_secondary > 0 else None
+        )
 
         if current_after_meal is None and current_fasting is not None:
             current_blood_sugar = current_fasting
@@ -576,9 +580,9 @@ def get_blood_sugar_chart(user: CurrentUser, db: Session, member: MemberInfoHist
         )
 
     return BloodSugarChartData(
-        current_blood_sugar=current_blood_sugar,
-        current_after_meal=current_after_meal,
-        current_fasting=current_fasting,
+        current_blood_sugar=current_blood_sugar or 0,
+        current_after_meal=current_after_meal or 0,
+        current_fasting=current_fasting or 0,
         blood_sugar_category=blood_sugar_category,
         chart_data=chart_data,
     )
@@ -633,8 +637,8 @@ def get_blood_pressure_chart(user: CurrentUser, db: Session, member: MemberInfoH
         )
 
     return BloodPressureChartData(
-        current_systolic=current_systolic,
-        current_diastolic=current_diastolic,
+        current_systolic=current_systolic or 0,
+        current_diastolic=current_diastolic or 0,
         blood_pressure_category=blood_pressure_category,
         chart_data=chart_data,
     )
