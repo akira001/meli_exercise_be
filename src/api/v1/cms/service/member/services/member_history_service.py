@@ -125,6 +125,7 @@ def get_individual_workout_history(user_id: str, tenant_id: str, db: Session) ->
                 progress_duration=item.progress_duration or 0,
                 progress_rate=progress_rate or 0.0,
                 feedback="",
+                feedback_reason="",
                 update_at=item.created_at or None,
             )
         )
@@ -200,6 +201,7 @@ def get_routine_history(user_id: str, tenant_id: str, db: Session) -> List[Membe
                 progress_duration=progress_duration or 0,
                 progress_rate=progress_rate or 0.0,
                 feedback=item.feedback_difficulty_level or "",
+                feedback_reason=item.feedback_reason or "",
                 update_at=item.created_at or None,
             )
         )

@@ -31,6 +31,7 @@ class MemberWorkoutHistory(CamelCaseModel):
     progress_duration: int
     progress_rate: float
     feedback: str
+    feedback_reason: str
     update_at: Optional[datetime] = None
 
     class Config:
