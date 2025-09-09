@@ -6,6 +6,8 @@ from sqlalchemy.orm import Session
 
 from src.api.auth.schemas.auth_schemas import CurrentUser
 from src.core.commons.camel_case_model import CamelCaseModel
+from src.core.configs import settings
+from src.core.enums.enums import WebType
 from src.core.models.models import UserModel
 
 DATETIME_UTC_FORMAT = "%Y-%m-%dT%H:%M:%S.%f"
@@ -40,3 +42,11 @@ def list_to_json(items: Optional[List[Any]]) -> Optional[str]:
             serialized.append(x)
 
     return json.dumps(serialized, ensure_ascii=False)
+
+
+def get_web_url(web_type: WebType):
+    if web_type == WebType.AGENCY:
+        return settings.AGENCY_WEB_URL or ""
+    elif web_type == WebType.SERVICE:
+        return settings.SERVICE_WEB_URL or ""
+    return ""

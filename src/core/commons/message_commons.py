@@ -28,12 +28,14 @@ SMS_REGISTER_MESSAGE_SERVICE = (
 )
 CREATE_MEMBER_SUCCESSFULLY = "Member created successfully"
 SMS_REGISTER_MEMBER = (
-    "‘맬리재활팀’에서\n"
-    "‘맬리 운동’에 초대 하였습니다.\n"
-    "앱스토어에서 ‘맬리 운동’앱을 설치하신 후\n"
-    "본인의 휴대폰 번호로 로그인 하세요.\n"
-    "앱스토어 가기: {link}"
+    "안녕하세요 {name}님!\n"
+    "맬리재활팀에서 제공하는 맬리 운동 프로그램에 초대되셨습니다.\n"
+    "아래 링크에서 맬리 운동 앱을 다운로드하시고, 휴대폰 번호로 로그인해주세요.\n"
+    "시작할 준비가 되셨나요?\n"
+    "앱스토어: {app_store_url}\n"
+    "구글플레이: {google_play_url}"
 )
+
 WITHDRAW_USER_SUCCESSFULLY = "Withdraw user successfully"
 APPLY_PROTOCOL_SUCCESSFULLY = "Apply protocol successfully"
 SUBMIT_INQUIRY_SUCCESSFULLY = "Submit inquiry successfully"
