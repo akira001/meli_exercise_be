@@ -4,7 +4,7 @@ from typing import List, Optional
 from pydantic import Field, model_validator
 
 from src.core.commons.camel_case_model import CamelCaseModel
-from src.core.constants.data_constants import PHONE_PATTERN
+from src.core.constants.data_constants import PHONE_PATTERN, UTC_FORMAT
 from src.core.enums.enums import Gender, SearchType
 
 
@@ -34,6 +34,9 @@ class SurgeryItem(CamelCaseModel):
     count_days: Optional[int] = None
     create_at: Optional[datetime] = None
     is_match_protocol: Optional[bool] = False
+
+    class Config:
+        json_encoders = {datetime: lambda v: v.strftime(UTC_FORMAT)}
 
 
 class MemberInfo(CamelCaseModel):
@@ -86,6 +89,9 @@ class BmiMember(CamelCaseModel):
     current_weight: Optional[float] = None
     last_recorded: Optional[datetime] = None
 
+    class Config:
+        json_encoders = {datetime: lambda v: v.strftime(UTC_FORMAT)}
+
 
 class BloodSugarMember(CamelCaseModel):
     blood_sugar_category: Optional[str] = None
@@ -93,12 +99,18 @@ class BloodSugarMember(CamelCaseModel):
     current_fasting: Optional[int] = None
     last_recorded: Optional[datetime] = None
 
+    class Config:
+        json_encoders = {datetime: lambda v: v.strftime(UTC_FORMAT)}
+
 
 class BloodPressureMember(CamelCaseModel):
     blood_pressure_category: Optional[str] = None
     current_systolic: Optional[int] = None
     current_diastolic: Optional[int] = None
     last_recorded: Optional[datetime] = None
+
+    class Config:
+        json_encoders = {datetime: lambda v: v.strftime(UTC_FORMAT)}
 
 
 class MemberDetail(CamelCaseModel):
@@ -123,7 +135,11 @@ class MemberDetail(CamelCaseModel):
     app_version: Optional[str] = None
     app_model: Optional[str] = None
 
+    class Config:
+        json_encoders = {datetime: lambda v: v.strftime(UTC_FORMAT)}
+
 
 class SendInvitation(CamelCaseModel):
+    name: str
     phone: str
     country_code: str

@@ -14,6 +14,10 @@ class Settings(BaseSettings):
     WRS_CLIENT_KEY: str = os.getenv("WRS_CLIENT_KEY")
     WRS_CLIENT_SECRET: str = os.getenv("WRS_CLIENT_SECRET")
     IS_SANDBOX: bool = os.getenv("IS_SANDBOX")
+    AGENCY_WEB_URL: str = os.getenv("AGENCY_WEB_URL")
+    SERVICE_WEB_URL: str = os.getenv("SERVICE_WEB_URL")
+    APP_STORE_URL: str = os.getenv("APP_STORE_URL")
+    GOOGLE_PLAY_URL: str = os.getenv("GOOGLE_PLAY_URL")
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

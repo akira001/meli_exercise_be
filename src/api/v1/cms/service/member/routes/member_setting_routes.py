@@ -15,6 +15,7 @@ from src.core.constants.path_constants import (
     MEMBER_SETTING,
     RESEND_INVITATION,
     TENANT_MEMBER,
+    TREATMENT,
     V1,
 )
 from src.core.constants.path_variable_constants import USER_ID
@@ -71,6 +72,18 @@ def resend_invitation(
     return CommonResponse(
         message=Message(code=status.HTTP_200_OK),
         data=None,
+        success=True,
+    )
+
+
+@router.get(TREATMENT, response_model=CommonResponse)
+def get_treatments(
+    current_user=Depends(require_permission(Feature.MEMBER_SETTING.name, Action.READ.name)),
+    db: Session = Depends(get_db),
+):
+    return CommonResponse(
+        message=Message(code=status.HTTP_200_OK),
+        data=member_setting_service.get_treatments(current_user, db),
         success=True,
     )
 

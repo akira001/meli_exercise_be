@@ -113,7 +113,8 @@ def update_routine_workout_duration(request: UpdateRoutineWorkoutDuration, curre
             updated_at=workout_current_time,
         )
         new_workouts.append(workout_model)
-        update_scores_from_workout(current_user, workout_model, db)
+        if item.is_done:
+            update_scores_from_workout(current_user, workout_model, db)
 
     if new_workouts:
         db.add_all(new_workouts)
