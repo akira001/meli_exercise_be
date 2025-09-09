@@ -18,6 +18,7 @@ from src.api.v1.cms.account.schemas.account_setting_schema import (
     PermissionMapping,
     UpdateAccount,
 )
+from src.api.v1.cms.account.services import get_web_url
 from src.core.commons.error_message_commons import DUPLICATE_PHONE_NUMBER
 from src.core.commons.message_commons import (
     PERMISSION_DENIED,
@@ -27,7 +28,6 @@ from src.core.commons.message_commons import (
 from src.core.commons.response_commons import CommonResponse, Message, PaginatedResponse
 from src.core.configs import settings
 from src.core.constants.data_constants import ROOT_PHONE
-from src.core.constants.path_constants import AGENCY_WEB, SERVICE_WEB
 from src.core.enums.enums import (
     Action,
     CountryCode,
@@ -631,12 +631,10 @@ def send_message_to_user(
     if country_code and country_code != CountryCode.KOREAN.value:
         return
 
-    body = ""
-    if web_type == WebType.AGENCY:
-        body = SMS_REGISTER_MESSAGE_AGENCY.format(user_name=user_name, role=role, web_url=AGENCY_WEB)
-    elif web_type == WebType.SERVICE:
-        body = SMS_REGISTER_MESSAGE_SERVICE.format(user_name=user_name, role=role, web_url=SERVICE_WEB)
+    MESSAGE_FORMATS = {WebType.AGENCY: SMS_REGISTER_MESSAGE_AGENCY, WebType.SERVICE: SMS_REGISTER_MESSAGE_SERVICE}
 
+    web_url = get_web_url(web_type)
+    body = MESSAGE_FORMATS.get(web_type, "").format(user_name=user_name, role=role, web_url=web_url)
     params = {
         "body": body,
         "recipientNo": phone,

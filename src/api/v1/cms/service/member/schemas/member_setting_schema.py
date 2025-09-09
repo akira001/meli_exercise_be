@@ -140,5 +140,6 @@ class MemberDetail(CamelCaseModel):
 
 
 class SendInvitation(CamelCaseModel):
+    name: str
     phone: str
     country_code: str

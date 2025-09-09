@@ -30,6 +30,7 @@ from src.api.v1.summary.services import (
     get_blood_sugar_status,
     get_bmi_status,
 )
+from src.api.v1.workout.schemas.treatment_schema import Treatment
 from src.core.commons.error_message_commons import (
     AT_LEAST_ONE_BLOOD_PRESSURE_MEASUREMENT_REQUIRED,
     AT_LEAST_ONE_BLOOD_SUGAR_MEASUREMENT_REQUIRED,
@@ -42,7 +43,6 @@ from src.core.commons.message_commons import SMS_REGISTER_MEMBER
 from src.core.commons.response_commons import Message, PaginatedResponse
 from src.core.configs import settings
 from src.core.constants.data_constants import MONTH_FORMAT, PHONE_DEFAULT, ROOT_PHONE
-from src.core.constants.path_constants import APP_STORE_URL
 from src.core.constants.protocol_constants import PROTOCOL_TYPE
 from src.core.enums.enums import (
     BloodPressureStatus,
@@ -70,6 +70,7 @@ from src.core.models.models import (
     UserTenantPermissionModel,
     UserTreatmentModel,
 )
+from src.wrs.api import treatment as treatment_service
 from src.wrs.api import user_client, wrs_auth
 
 
@@ -350,11 +351,8 @@ def send_message_to_member(phone: str, country_code: str | None, message: str):
     if country_code and country_code != CountryCode.KOREAN.value:
         return
 
-    body = message.format(
-        link=APP_STORE_URL,
-    )
     params = {
-        "body": body,
+        "body": message,
         "recipientNo": phone,
     }
     wrs_auth.send_message(params)
@@ -790,4 +788,17 @@ def create_blood_pressure_member(
 
 def resend_invitation(request: SendInvitation, current_user, db: Session):
     if not settings.IS_SANDBOX and request.phone not in ROOT_PHONE.values():
-        send_message_to_member(request.phone, request.country_code, SMS_REGISTER_MEMBER)
+        body = SMS_REGISTER_MEMBER.format(
+            name=request.name,
+            app_store_url=settings.APP_STORE_URL or "",
+            google_play_url=settings.GOOGLE_PLAY_URL or "",
+        )
+        params = {
+            "body": body,
+            "recipientNo": request.phone,
+        }
+        wrs_auth.send_message(params)
+
+
+def get_treatments(current_user, db: Session) -> List[Treatment]:
+    return treatment_service.get_treatment()
