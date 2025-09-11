@@ -75,6 +75,7 @@ from src.core.models.models import (
     UserStepModel,
     UserTenantModel,
     UserTreatmentModel,
+    WorkoutActivityModel,
     WorkoutModel,
 )
 
@@ -238,19 +239,19 @@ def get_workout_time_chart(
 def average_workout_time(db: Session, user_ids: List[str], tenant_id: str, start_date: date, end_date: date) -> int:
     data = db.execute(
         select(
-            WorkoutModel.user_id,
-            cast(WorkoutModel.created_at, Date).label("day"),
-            func.sum(WorkoutModel.progress_duration).label("total_duration"),
+            WorkoutActivityModel.user_id,
+            cast(WorkoutActivityModel.created_at, Date).label("day"),
+            func.sum(WorkoutActivityModel.progress_duration).label("total_duration"),
         )
         .where(
-            WorkoutModel.user_id.in_(user_ids),
-            WorkoutModel.tenant_id == tenant_id,
-            WorkoutModel.is_done.is_(True),
-            WorkoutModel.progress_duration.is_not(None),
-            WorkoutModel.created_at >= start_date,
-            WorkoutModel.created_at < end_date + timedelta(days=1),
+            WorkoutActivityModel.user_id.in_(user_ids),
+            WorkoutActivityModel.tenant_id == tenant_id,
+            WorkoutActivityModel.is_done.is_(True),
+            WorkoutActivityModel.progress_duration.is_not(None),
+            WorkoutActivityModel.created_at >= start_date,
+            WorkoutActivityModel.created_at < end_date + timedelta(days=1),
         )
-        .group_by(WorkoutModel.user_id, cast(WorkoutModel.created_at, Date))
+        .group_by(WorkoutActivityModel.user_id, cast(WorkoutActivityModel.created_at, Date))
     ).all()
 
     # initialize per-user buckets
