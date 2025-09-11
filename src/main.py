@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 from starlette.middleware import Middleware
+from starlette.middleware.cors import CORSMiddleware
 
 from src.api.auth.routes import (
     agency_auth_routes,
@@ -44,7 +45,20 @@ mobile_app = FastAPI(
 agency_app = FastAPI(docs_url="/docs", openapi_url="/docs/openapi.json", middleware=[Middleware(AgencyValidationMiddleware)])
 
 service_app = FastAPI(docs_url="/docs", openapi_url="/docs/openapi.json", middleware=[Middleware(ServiceValidationMiddleware)])
-#
+
+main_app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "https://meli-workout.raonworldsolution.com",
+        "https://stage.meli-workout.onemedics.net",
+        "https://agency.meli-workout.raonworldsolution.com",
+        "https://agency.stage.meli-workout.onemedics.net",
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 register_exception_handlers(agency_app)
 register_exception_handlers(service_app)
 register_exception_handlers(mobile_app)
