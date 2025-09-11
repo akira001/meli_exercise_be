@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     SERVICE_WEB_URL: str = os.getenv("SERVICE_WEB_URL")
     APP_STORE_URL: str = os.getenv("APP_STORE_URL")
     GOOGLE_PLAY_URL: str = os.getenv("GOOGLE_PLAY_URL")
+    ALLOW_ORIGINS: str = os.getenv("ALLOW_ORIGINS", "")
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
@@ -39,6 +40,13 @@ class Settings(BaseSettings):
             path=self.POSTGRES_DB,
             query="sslmode=require",
         )
+
+    @computed_field()
+    @property
+    def allow_origin_list(self) -> list[str]:
+        if not self.ALLOW_ORIGINS:
+            return []
+        return [origin.strip() for origin in self.ALLOW_ORIGINS.split(",")]
 
 
 settings = Settings()

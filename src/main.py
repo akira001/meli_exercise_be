@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 from starlette.middleware import Middleware
+from starlette.middleware.cors import CORSMiddleware
 
 from src.api.auth.routes import (
     agency_auth_routes,
@@ -28,6 +29,7 @@ from src.api.v1.workout.routes import (
     treatment_route,
     workout_route,
 )
+from src.core.configs import settings
 from src.core.constants.path_constants import API, MELI
 from src.core.exception.exception_handler import register_exception_handlers
 from src.core.middleware import (
@@ -44,7 +46,15 @@ mobile_app = FastAPI(
 agency_app = FastAPI(docs_url="/docs", openapi_url="/docs/openapi.json", middleware=[Middleware(AgencyValidationMiddleware)])
 
 service_app = FastAPI(docs_url="/docs", openapi_url="/docs/openapi.json", middleware=[Middleware(ServiceValidationMiddleware)])
-#
+
+main_app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.allow_origin_list,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 register_exception_handlers(agency_app)
 register_exception_handlers(service_app)
 register_exception_handlers(mobile_app)
