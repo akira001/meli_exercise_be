@@ -29,6 +29,7 @@ from src.api.v1.workout.routes import (
     treatment_route,
     workout_route,
 )
+from src.core.configs import settings
 from src.core.constants.path_constants import API, MELI
 from src.core.exception.exception_handler import register_exception_handlers
 from src.core.middleware import (
@@ -48,12 +49,7 @@ service_app = FastAPI(docs_url="/docs", openapi_url="/docs/openapi.json", middle
 
 main_app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "https://meli-workout.raonworldsolution.com",
-        "https://stage.meli-workout.onemedics.net",
-        "https://agency.meli-workout.raonworldsolution.com",
-        "https://agency.stage.meli-workout.onemedics.net",
-    ],
+    allow_origins=settings.allow_origin_list,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
