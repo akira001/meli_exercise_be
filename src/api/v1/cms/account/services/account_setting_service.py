@@ -202,6 +202,17 @@ def __update_account(
     current_user: CurrentUser,
     db: Session,
 ):
+    user_exist = (
+        db.execute(
+            select(func.count(UserModel.id)).where(
+                UserModel.phone == request.phone,
+            )
+        ).scalar_one()
+        > 0
+    )
+    if user_exist:
+        raise ValidationException(message=DUPLICATE_PHONE_NUMBER)
+
     roles: List[Role] = permission_mapping.get(current_user.role.id, [])
 
     related_tenants.append(current_user.tenant.id)
