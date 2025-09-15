@@ -34,7 +34,6 @@ from src.api.v1.workout.schemas.treatment_schema import Treatment
 from src.core.commons.error_message_commons import (
     AT_LEAST_ONE_BLOOD_PRESSURE_MEASUREMENT_REQUIRED,
     AT_LEAST_ONE_BLOOD_SUGAR_MEASUREMENT_REQUIRED,
-    DUPLICATE_PHONE_NUMBER,
     INVALID_MEMBER_STATUS,
     INVALID_OPERATING_SYSTEM,
     USER_NOT_FOUND,
@@ -70,6 +69,7 @@ from src.core.models.models import (
     UserTenantPermissionModel,
     UserTreatmentModel,
 )
+from src.core.utils.function_utils import validate_phone_number_exists
 from src.wrs.api import treatment as treatment_service
 from src.wrs.api import user_client, wrs_auth
 
@@ -216,16 +216,7 @@ def get_members_info(request: MemberFilterParams, current_user: CurrentUser, db:
 
 
 def create_member(request: CreateMember, current_user: CurrentUser, db: Session):
-    user_exist = (
-        db.execute(
-            select(func.count(UserModel.id)).where(
-                UserModel.phone == request.phone,
-            )
-        ).scalar_one()
-        > 0
-    )
-    if user_exist:
-        raise ValidationException(message=DUPLICATE_PHONE_NUMBER)
+    validate_phone_number_exists(request.phone, db)
 
     current_time = datetime.now(timezone.utc)
     user_id = str(uuid_pkg.uuid4())
@@ -613,16 +604,7 @@ def update_member(user_id: str, request: MemberDetail, current_user: CurrentUser
     user = user_tenant_model.user
 
     if request.phone and request.phone != user.phone:
-        user_exist = (
-            db.execute(
-                select(func.count(UserModel.id)).where(
-                    UserModel.phone == request.phone,
-                )
-            ).scalar_one()
-            > 0
-        )
-        if user_exist:
-            raise ValidationException(message=DUPLICATE_PHONE_NUMBER)
+        validate_phone_number_exists(request.phone, db)
 
     user.phone = request.phone if request.phone else PHONE_DEFAULT
     user.user_name = request.name
