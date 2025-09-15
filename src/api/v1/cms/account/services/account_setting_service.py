@@ -47,6 +47,7 @@ from src.core.models.models import (
     UserTenantModel,
     UserTenantPermissionModel,
 )
+from src.core.utils.function_utils import validate_phone_number_exists
 from src.wrs.api import wrs_auth
 
 
@@ -202,16 +203,7 @@ def __update_account(
     current_user: CurrentUser,
     db: Session,
 ):
-    user_exist = (
-        db.execute(
-            select(func.count(UserModel.id)).where(
-                UserModel.phone == request.phone,
-            )
-        ).scalar_one()
-        > 0
-    )
-    if user_exist:
-        raise ValidationException(message=DUPLICATE_PHONE_NUMBER)
+    validate_phone_number_exists(request.phone, db)
 
     roles: List[Role] = permission_mapping.get(current_user.role.id, [])
 
@@ -325,16 +317,7 @@ def __create_account(
 
     related_tenants.append(current_user.tenant.id)
 
-    user_exist = (
-        db.execute(
-            select(func.count(UserModel.id)).where(
-                UserModel.phone == request.phone,
-            )
-        ).scalar_one()
-        > 0
-    )
-    if user_exist:
-        raise ValidationException(message=DUPLICATE_PHONE_NUMBER)
+    validate_phone_number_exists(request.phone, db)
 
     _, _, permission_key_map = get_related_permission(
         Feature.ACCOUNT_SETTING, Action.CREATE, related_tenants, roles, current_user, db
