@@ -74,3 +74,7 @@ class CreateAccessLog(CamelCaseModel):
     app_version: Optional[str] = None
     app_model: Optional[str] = None
     country_code: Optional[str] = None
+
+
+class CreateDeviceToken(CamelCaseModel):
+    device_token: str
