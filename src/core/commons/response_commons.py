@@ -31,4 +31,4 @@ class PaginatedAnyResponse(BaseModel):
     page: int = 1
     size: int = 20
     total: int = 0
-    data: T = Field(default_factory=list)
+    data: Optional[T] = None
