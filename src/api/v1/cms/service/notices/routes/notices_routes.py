@@ -13,7 +13,7 @@ from src.core.commons.response_commons import (
     Message,
     PaginatedAnyResponse,
 )
-from src.core.constants.path_constants import ADMIN, NOTICES, V1
+from src.core.constants.path_constants import ADMIN, NOTICES, STATUS, V1
 from src.core.constants.path_variable_constants import NOTICE_ID
 from src.core.database import get_db
 from src.core.enums.enums import Action, Feature
@@ -45,7 +45,7 @@ def create_notices(
     )
 
 
-@router.put(NOTICE_ID, response_model=CommonResponse)
+@router.put(NOTICE_ID + STATUS, response_model=CommonResponse)
 def update_status(
     request: UpdateStatusNotice,
     notice_id: str = Path(alias="noticeId"),
