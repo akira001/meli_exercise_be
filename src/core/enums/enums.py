@@ -260,6 +260,13 @@ class InquirySearchType(str, Enum):
     QUESTION = "QUESTION"
 
 
+class JobType(Enum):
+    WORKOUT_EXERCISE = (
+        "오늘 맞춤 운동을 시작해 보세요!",
+        "아무리 바빠도 건강까지 포기할 순 있나요. 오늘도 건강하게 운동을 이 어가세요",
+    )
+
+
 EXTENSION_MAP = {
     # Thumbnail
     ".jpg": MediaType.THUMBNAIL,

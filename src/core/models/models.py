@@ -310,3 +310,59 @@ class WorkoutActivityModel(Base):
     updated_at: Mapped[datetime.datetime] = mapped_column(
         DateTime, default=datetime.datetime.now(datetime.timezone.utc), onupdate=datetime.datetime.now(datetime.timezone.utc)
     )
+
+
+class NoticeModel(Base):
+    __tablename__ = "notices"
+
+    uuid: Mapped[str] = mapped_column(String(50), primary_key=True, default=lambda: str(uuid_pkg.uuid4()))
+    type: Mapped[str] = mapped_column(String(20), nullable=False)  # 'NOTICE', 'ISSUE_MAINTENANCE', 'EVENT'
+    title: Mapped[str] = mapped_column(Text)
+    content: Mapped[str] = mapped_column(Text)
+    content_type: Mapped[str] = mapped_column(String(20))
+    posting_start_at: Mapped[datetime.datetime] = mapped_column(DateTime)
+    posting_end_at: Mapped[datetime.datetime] = mapped_column(DateTime)
+    status: Mapped[str] = mapped_column(String(20))
+    is_displayed: Mapped[bool] = mapped_column(Boolean, default=False)
+    is_pushed: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_by: Mapped[str] = mapped_column(String(50))
+    created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now(datetime.timezone.utc))
+    updated_at: Mapped[datetime.datetime] = mapped_column(
+        DateTime, default=datetime.datetime.now(datetime.timezone.utc), onupdate=datetime.datetime.now(datetime.timezone.utc)
+    )
+
+
+class UserNotificationModel(Base):
+    __tablename__ = "user_notifications"
+
+    uuid: Mapped[str] = mapped_column(String(50), primary_key=True, default=lambda: str(uuid_pkg.uuid4()))
+    user_id: Mapped[str] = mapped_column(String(50), nullable=False)
+    tenant_id: Mapped[str] = mapped_column(String(50), nullable=False)
+    notice_uuid: Mapped[str] = mapped_column(String(50))
+    notice_type: Mapped[str] = mapped_column(
+        String(20)
+    )  # 'WORKOUT_EXERCISE', 'WORKOUT_STEPS', 'NOTICE', 'ISSUE_MAINTENANCE', 'EVENT'
+    title: Mapped[str] = mapped_column(String(255))
+    content: Mapped[str] = mapped_column(Text)
+    content_type: Mapped[str] = mapped_column(String(20))
+    push_sent_at: Mapped[datetime.datetime] = mapped_column(DateTime)
+    status_user: Mapped[str] = mapped_column(String(20))  # 'UNREAD', 'READ'
+    status_fcm: Mapped[bool] = mapped_column(Boolean)
+
+    created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now(datetime.timezone.utc))
+    updated_at: Mapped[datetime.datetime] = mapped_column(
+        DateTime, default=datetime.datetime.now(datetime.timezone.utc), onupdate=datetime.datetime.now(datetime.timezone.utc)
+    )
+
+
+class UserDeviceModel(Base):
+    __tablename__ = "user_devices"
+
+    uuid: Mapped[str] = mapped_column(String(50), primary_key=True, default=lambda: str(uuid_pkg.uuid4()))
+    user_id: Mapped[str] = mapped_column(String(50), nullable=False)
+    tenant_id: Mapped[str] = mapped_column(String(50), nullable=False)
+    device_token: Mapped[str] = mapped_column(String(50))
+    created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now(datetime.timezone.utc))
+    updated_at: Mapped[datetime.datetime] = mapped_column(
+        DateTime, default=datetime.datetime.now(datetime.timezone.utc), onupdate=datetime.datetime.now(datetime.timezone.utc)
+    )

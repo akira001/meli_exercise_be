@@ -14,8 +14,10 @@ dependencies = [
     "pydantic-settings (>=2.9.1,<3.0.0)",
     "requests (>=2.32.3,<3.0.0)",
     "pyjwt (>=2.10.1,<3.0.0)",
-    "psycopg2 (>=2.9.10,<3.0.0)",
     "psycopg2-binary (>=2.9.10,<3.0.0)",
+    "apscheduler (>=3.11.0,<4.0.0)",
+    "pytz (>=2025.2,<2026.0)",
+    "firebase-admin (>=7.1.0,<8.0.0)",
 ]
 
 
