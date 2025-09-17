@@ -40,6 +40,7 @@ class Feature(Enum):
     MEMBER_SETTING = "MEMBER_SETTING"
     ONGOING_PROGRAM = "ONGOING_PROGRAM"
     INQUIRY = "INQUIRY"
+    NOTIFICATION = "NOTIFICATION"
 
 
 class FeatureDetail(Enum):
@@ -258,6 +259,37 @@ class InquirySearchType(str, Enum):
     MEMBER_NAME = "MEMBER_NAME"
     PHONE = "PHONE"
     QUESTION = "QUESTION"
+
+
+class NotificationType(str, Enum):
+    NOTICE = "NOTICE"
+    ISSUE_MAINTENANCE = "ISSUE_MAINTENANCE"
+    EVENT = "EVENT"
+    WORKOUT_EXERCISE = "WORKOUT_EXERCISE"
+    WORKOUT_STEPS = "WORKOUT_STEPS"
+
+
+class ContentType(str, Enum):
+    EDITOR = "EDITOR"
+    HTML = "HTML"
+    TEXT = "TEXT"
+
+
+class NoticeDisplayStatus(str, Enum):
+    PENDING = "PENDING"
+    DISPLAY = "DISPLAY"
+    NOT_DISPLAY = "NOT_DISPLAY"
+
+
+class NoticeSearchType(str, Enum):
+    TITLE = "TITLE"
+    TITLE_CONTENT = "TITLE_CONTENT"
+    PIC = "PIC"
+
+
+class UserNotificationStatus(str, Enum):
+    READ = "READ"
+    UNREAD = "UNREAD"
 
 
 class JobType(Enum):

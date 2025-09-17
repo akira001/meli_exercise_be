@@ -7,6 +7,7 @@ from src.api.v1.exercise.schemas.exercise_schemas import (
     BasicInformation,
     BasicInformationUpdate,
     CreateAccessLog,
+    CreateDeviceToken,
 )
 from src.api.v1.exercise.services import exercise_services
 from src.core.commons.message_commons import (
@@ -22,6 +23,7 @@ from src.core.constants.path_constants import (
     ACCESS_LOG,
     APPLY_PROTOCOL,
     BASIC_INFORMATION,
+    DEVICE,
     EXERCISE,
     V1,
     WITHDRAW,
@@ -100,3 +102,13 @@ def create_access_log(
     return CommonResponse(
         message=Message(description=CREATE_ACCESS_LOG_SUCCESSFULLY, code=status.HTTP_200_OK), data=None, success=True
     )
+
+
+@router.post(DEVICE, response_model=CommonResponse)
+def create_device_token(
+    request: CreateDeviceToken,
+    current_user=Depends(require_permission(Feature.BASIC_INFORMATION.name, Action.CREATE.name)),
+    db: Session = Depends(get_db),
+):
+    exercise_services.create_device_token(request, current_user, db)
+    return CommonResponse(message=Message(code=status.HTTP_200_OK), data=None, success=True)

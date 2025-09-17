@@ -347,7 +347,7 @@ class UserNotificationModel(Base):
     content_type: Mapped[str] = mapped_column(String(20))
     push_sent_at: Mapped[datetime.datetime] = mapped_column(DateTime)
     status_user: Mapped[str] = mapped_column(String(20))  # 'UNREAD', 'READ'
-    status_fcm: Mapped[bool] = mapped_column(Boolean)
+    status_fcm: Mapped[bool] = mapped_column(Boolean, default=True)
 
     created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now(datetime.timezone.utc))
     updated_at: Mapped[datetime.datetime] = mapped_column(
