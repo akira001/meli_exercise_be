@@ -74,6 +74,7 @@ class UpdateNotice(CamelCaseModel):
     content_type: str
     is_displayed: bool
     is_published: bool
+    is_resend_now: bool = False
 
 
 class UpdateStatusNotice(CamelCaseModel):

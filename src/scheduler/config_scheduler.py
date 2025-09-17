@@ -60,8 +60,20 @@ class Scheduler:
 
         for job in jobs_config:
             self.__scheduler.add_job(
-                one_time_job, trigger="date", run_date=self.__timezone.localize(job.posting_start_at), id=job.uuid, arg=[job]
+                one_time_job, trigger="date", run_date=self.__timezone.localize(job.posting_start_at), id=job.uuid, args=[job]
             )
+
+    def update_job_schedule(self, job_id, new_run_date, args):
+        if new_run_date.tzinfo is None:
+            localized_run_date = self.__timezone.localize(new_run_date)
+        else:
+            localized_run_date = new_run_date.astimezone(self.__timezone)
+
+        existing_job = self.__scheduler.get_job(job_id)
+        if existing_job:
+            self.reschedule_job(job_id, new_run_date, args)
+        else:
+            self.__scheduler.add_job(one_time_job, trigger="date", run_date=localized_run_date, id=job_id, args=args)
 
     def __initial_jobs(self):
 
@@ -73,10 +85,9 @@ class Scheduler:
         )
 
         self.__scheduler.add_job(
-            daily_workout_checking
-            # , trigger=CronTrigger(hour=20, minute=0, timezone=self.__timezone)
-            ,
-            trigger="interval",
+            daily_workout_checking,
+            trigger=CronTrigger(hour=20, minute=0, timezone=self.__timezone),
+            # trigger="interval",
             seconds=30,
             id="workout_checking_job",
             replace_existing=True,

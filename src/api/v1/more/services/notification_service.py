@@ -1,10 +1,13 @@
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, timezone
 from typing import List
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from src.api.auth.schemas.auth_schemas import CurrentUser
+from src.api.v1.more.repository.notification_repository import (
+    get_user_notification_history,
+)
 from src.api.v1.more.schemas.notification_schema import (
     NotificationItem,
     UpdateStatusNotification,
@@ -13,41 +16,36 @@ from src.core.commons.error_message_commons import (
     INVALID_USER_NOTICE_STATUS,
     NOTICE_NOT_FOUND,
 )
-from src.core.enums.enums import NoticeDisplayStatus, UserNotificationStatus
+from src.core.enums.enums import NoticeType, UserNotificationStatus
 from src.core.exception.application_exceptions import (
     NotFoundException,
     ValidationException,
 )
-from src.core.models.models import NoticeModel, UserNotificationModel
+from src.core.models.models import UserNotificationModel
 
 
 def get_user_notifications(start_date: date, end_date: date, current_user: CurrentUser, db: Session) -> List[NotificationItem]:
     notifications: List[NotificationItem] = []
-    query = (
-        select(UserNotificationModel, NoticeModel)
-        .join(NoticeModel, UserNotificationModel.notice_uuid == NoticeModel.uuid)
-        .where(
-            NoticeModel.status == NoticeDisplayStatus.DISPLAY,
-            UserNotificationModel.user_id == current_user.user_id,
-            UserNotificationModel.tenant_id == current_user.tenant.id,
-            UserNotificationModel.created_at >= start_date,
-            UserNotificationModel.created_at <= end_date + timedelta(days=1),
-        )
-        .order_by(UserNotificationModel.created_at.desc())
-    )
-    user_notifications = db.execute(query).all()
+    user_notifications = get_user_notification_history(start_date, end_date, current_user, db)
 
-    for user_noti, admin_notice in user_notifications:
+    notice_type_workout = {e.name for e in [NoticeType.WORKOUT_STEPS, NoticeType.WORKOUT_EXERCISE]}
+
+    for row in user_notifications:
+        if row.notice_type and row.notice_type.upper() in notice_type_workout:
+            posting_start_at = row.created_at
+        else:
+            posting_start_at = row.posting_start_at
+
         notifications.append(
             NotificationItem(
-                id=user_noti.uuid,
-                notice_type=user_noti.notice_type.upper() if user_noti.notice_type else "",
-                title=user_noti.title or "",
-                content_type=user_noti.content_type.upper() if user_noti.content_type else "",
-                content=user_noti.content or "",
-                status=user_noti.status_user.upper() if user_noti.status_user else "",
-                posting_start_at=admin_notice.posting_start_at or None,
-                created_at=user_noti.created_at,
+                id=row.uuid,
+                notice_type=row.notice_type.upper() if row.notice_type else "",
+                title=row.title or "",
+                content_type=row.content_type.upper() if row.content_type else "",
+                content=row.content or "",
+                status=row.status_user.upper() if row.status_user else "",
+                posting_start_at=posting_start_at,
+                created_at=row.created_at,
             )
         )
 

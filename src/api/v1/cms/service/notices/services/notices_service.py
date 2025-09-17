@@ -25,13 +25,15 @@ from src.core.enums.enums import (
     ContentType,
     NoticeDisplayStatus,
     NoticeSearchType,
-    NotificationType,
+    NoticeType,
 )
 from src.core.exception.application_exceptions import (
     NotFoundException,
     ValidationException,
 )
 from src.core.models.models import NoticeModel, UserModel
+from src.scheduler import tasks
+from src.scheduler.config_scheduler import scheduler
 
 
 def get_notices(request: NoticeFilterParams, current_user: CurrentUser, db: Session) -> PaginatedAnyResponse:
@@ -150,6 +152,8 @@ def update_notice(notice_id: str, request: UpdateNotice, current_user: CurrentUs
     if not notice_model:
         raise NotFoundException(NOTICE_NOT_FOUND)
 
+    old_posting_start_at = notice_model.posting_start_at
+
     current_time = datetime.now(timezone.utc)
     notice_model.notice_type = request.notice_type.upper()
     notice_model.posting_start_at = request.posting_start_at
@@ -165,6 +169,11 @@ def update_notice(notice_id: str, request: UpdateNotice, current_user: CurrentUs
 
     db.commit()
 
+    if request.is_resend_now:
+        tasks.send_job_now(notice_model)
+    elif old_posting_start_at != request.posting_start_at and request.posting_start_at and notice_model.is_pushed:
+        scheduler.update_job_schedule(notice_id, request.posting_start_at, [notice_model])
+
 
 def validate_notice_parameter(
     start_at: datetime | None,
@@ -177,7 +186,7 @@ def validate_notice_parameter(
         raise ValidationException(message=START_TIME_BEFORE_END_TIME)
 
     if notice_type:
-        valid_types = {e.name for e in NotificationType}
+        valid_types = {e.name for e in NoticeType}
         if notice_type.upper() not in valid_types:
             raise ValidationException(message=INVALID_NOTICE_TYPE)
 
@@ -204,6 +213,7 @@ def update_status(notice_id: str, request: UpdateStatusNotice, current_user: Cur
         raise NotFoundException(NOTICE_NOT_FOUND)
 
     notice_model.status = request.status.upper()
+    notice_model.is_displayed = True if request.status.upper() == NoticeDisplayStatus.DISPLAY.name else False
     notice_model.updated_at = datetime.now(timezone.utc)
     notice_model.updated_by = current_user.user_id
     db.commit()

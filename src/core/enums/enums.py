@@ -261,7 +261,7 @@ class InquirySearchType(str, Enum):
     QUESTION = "QUESTION"
 
 
-class NotificationType(str, Enum):
+class NoticeType(str, Enum):
     NOTICE = "NOTICE"
     ISSUE_MAINTENANCE = "ISSUE_MAINTENANCE"
     EVENT = "EVENT"

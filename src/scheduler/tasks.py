@@ -1,13 +1,20 @@
 import uuid as uuid_pkg
 from datetime import datetime, timezone
 
-from sqlalchemy import func, text
+from sqlalchemy import delete, func, select, text
 from sqlalchemy.orm import Session
 
 from src.core.database import get_db_session
-from src.core.enums.enums import JobType, Role
-from src.core.models.models import NoticeModel, UserNotificationModel
-from src.scheduler.config_firebase import send_multicast
+from src.core.enums.enums import (
+    ContentType,
+    JobType,
+    NoticeDisplayStatus,
+    NoticeType,
+    Role,
+    UserNotificationStatus,
+)
+from src.core.models.models import NoticeModel, UserDeviceModel, UserNotificationModel
+from src.scheduler.config_firebase import send_fcm_message, send_multicast
 
 
 def daily_job_loader(tz):
@@ -74,9 +81,12 @@ def daily_workout_checking(tz):
             notice_type=job_type.name,
             title=job_title,
             content=job_content,
-            status_user="UNREAD",
+            content_type=ContentType.TEXT,
+            status_user=UserNotificationStatus.UNREAD.name,
             push_sent_at=datetime.now(timezone.utc),
             status_fcm=True,
+            created_at=current_date_time,
+            updated_at=current_date_time,
         )
 
         if user.device_token:
@@ -103,8 +113,11 @@ def one_time_job(job):
 
     available_users = __get_available_users(db)
 
-    for user in available_users:
+    job.status = NoticeDisplayStatus.DISPLAY
+    job.is_pushed = True
 
+    for user in available_users:
+        current_time = datetime.now(timezone.utc)
         user_uuid = str(uuid_pkg.uuid4())
         user_noti = UserNotificationModel(
             uuid=user_uuid,
@@ -114,19 +127,23 @@ def one_time_job(job):
             notice_type=job.type,
             title=job.title,
             content=job.content,
-            status_user="UNREAD",
-            status_fcm=True,
+            content_type=job.content_type,
+            status_user=UserNotificationStatus.UNREAD.name,
+            status_fcm=False,
+            created_at=current_time,
+            updated_at=current_time,
         )
 
-        # if job.is_pushed and user.device_token:
-        #     user_noti.push_sent_at = datetime.now(timezone.utc)
-        #     response = send_fcm_message(user.device_token, job.title, job.content, data={
-        #         'type': job.type,
-        #         'id': user_uuid
-        #     })
-        #
-        #     if not response:
-        #         user_noti.status_fcm = False
+        if job.is_pushed and user.device_token:
+            user_noti.push_sent_at = datetime.now(timezone.utc)
+            body = job.content.split(".", 1)[0] + "." if "." in job.content else job.content
+            response = send_fcm_message(user.device_token, job.title, body, data={"type": job.type, "id": user_uuid})
+
+            if not response:
+                user_noti.status_fcm = False
+            else:
+                user_noti.status_fcm = True
+                user_noti.push_sent_at = current_time
 
         db.add(user_noti)
 
@@ -157,3 +174,88 @@ def __get_available_users(db):
             "roles": (Role.USER_PLAYER.value[0]),
         },
     ).fetchall()
+
+
+def send_job_now(job):
+    db = get_db_session()
+
+    db.execute(delete(UserNotificationModel).where(UserNotificationModel.notice_uuid == job.uuid))
+    job.status = NoticeDisplayStatus.DISPLAY
+    job.is_pushed = True
+
+    available_users = __get_available_users(db)
+
+    for user in available_users:
+        current_time = datetime.now(timezone.utc)
+        user_uuid = str(uuid_pkg.uuid4())
+        user_noti = UserNotificationModel(
+            uuid=user_uuid,
+            user_id=user.user_id,
+            tenant_id=user.tenant_id,
+            notice_uuid=job.uuid,
+            notice_type=job.type,
+            title=job.title,
+            content=job.content,
+            content_type=job.content_type,
+            status_user=UserNotificationStatus.UNREAD.name,
+            status_fcm=False,
+            created_at=current_time,
+            updated_at=current_time,
+        )
+
+        if job.is_pushed and user.device_token:
+            user_noti.push_sent_at = datetime.now(timezone.utc)
+            body = job.content.split(".", 1)[0] + "." if "." in job.content else job.content
+            response = send_fcm_message(user.device_token, job.title, body, data={"type": job.type, "id": user_uuid})
+
+            if not response:
+                user_noti.status_fcm = False
+            else:
+                user_noti.status_fcm = True
+                user_noti.push_sent_at = current_time
+
+        db.add(user_noti)
+
+    db.commit()
+
+
+def step_job(user_id, tenant_id, title, content):
+    db = get_db_session()
+
+    user_device = db.execute(
+        select(UserDeviceModel)
+        .where(
+            UserDeviceModel.user_id == user_id, UserDeviceModel.tenant_id == tenant_id, UserDeviceModel.device_token.is_not(None)
+        )
+        .order_by(UserDeviceModel.created_at.desc())
+    ).scalar_one_or_none()
+
+    job_title = title
+    job_content = content
+    job_type = NoticeType.WORKOUT_STEPS.name
+
+    current_time = datetime.now(timezone.utc)
+    user_uuid = str(uuid_pkg.uuid4())
+    user_noti = UserNotificationModel(
+        uuid=user_uuid,
+        user_id=user_id,
+        tenant_id=tenant_id,
+        notice_uuid=None,
+        notice_type=job_type,
+        title=job_title,
+        content=job_content,
+        content_type=ContentType.TEXT,
+        status_user=UserNotificationStatus.UNREAD.name,
+        push_sent_at=datetime.now(timezone.utc),
+        status_fcm=True,
+        created_at=current_time,
+        updated_at=current_time,
+    )
+
+    if user_device:
+        response = send_fcm_message(user_device.device_token, job_title, job_content, data={"type": job_type, "id": user_uuid})
+        if not response:
+            user_noti.status_fcm = False
+
+    db.add(user_noti)
+    db.commit()
