@@ -11,6 +11,7 @@ from src.api.v1.exercise.schemas.exercise_schemas import (
     BasicInformation,
     BasicInformationUpdate,
     CreateAccessLog,
+    CreateDeviceToken,
     TreatmentBasicInfo,
     UserInfo,
 )
@@ -25,6 +26,7 @@ from src.core.exception.application_exceptions import NotFoundException
 from src.core.models.models import (
     AccessLogModel,
     HealthHistoryModel,
+    UserDeviceModel,
     UserModel,
     UserTenantModel,
     UserTreatmentModel,
@@ -437,4 +439,22 @@ def create_user_access_log(
         end_at=request.end_at,
     )
     db.add(access_log)
+    db.commit()
+
+
+def create_device_token(
+    request: CreateDeviceToken,
+    current_user: CurrentUser,
+    db: Session,
+):
+    current_time = datetime.now(timezone.utc)
+    db.add(
+        UserDeviceModel(
+            user_id=current_user.user_id,
+            tenant_id=current_user.tenant.id,
+            device_token=request.device_token,
+            created_at=current_time,
+            updated_at=current_time,
+        )
+    )
     db.commit()
