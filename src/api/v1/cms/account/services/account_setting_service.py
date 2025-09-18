@@ -357,6 +357,8 @@ def __create_account(
 
         if not settings.IS_SANDBOX and request.phone not in ROOT_PHONE.values():
             send_message_to_user(request.name, request.phone, request.account_level, request.country_code, web_type)
+
+        create_admin_permission_default(user_id, request.belong, request.account_level, db)
         db.commit()
 
     except IntegrityError as e:
@@ -634,3 +636,23 @@ def send_message_to_user(
         "recipientNo": phone,
     }
     wrs_auth.send_message(params)
+
+
+def create_admin_permission_default(user_id: str, tenant_id: str, role_id: str, db: Session):
+    permissions_stmt = select(PermissionModel).where(
+        PermissionModel.feature.in_(
+            [
+                Feature.BASIC_INFORMATION.name,
+            ]
+        ),
+        PermissionModel.role_id == role_id,
+    )
+    permissions = db.execute(permissions_stmt).scalars().all()
+
+    if permissions:
+        db.execute(
+            insert(UserTenantPermissionModel)
+            .values([{"user_id": user_id, "tenant_id": tenant_id, "permission_id": p.id} for p in permissions])
+            .on_conflict_do_nothing(index_elements=["user_id", "tenant_id", "permission_id"])
+        )
+        db.commit()

@@ -22,6 +22,7 @@ from src.core.commons.error_message_commons import (
     PHONE_NOT_FOUND,
     TENANT_NOT_FOUND,
     USER_NOT_FOUND,
+    USER_WITHDRAWN,
     WRONG_OTP_ATTEMPT,
 )
 from src.core.commons.message_commons import (
@@ -71,9 +72,11 @@ def create_otp(phone: str, country_code: str, is_mobile: bool, extra_check: bool
 
     current_time = datetime.now(timezone.utc)
     if user and user.deleted_at:
-        days_since_deletion = (current_time.date() - user.deleted_at.date()).days
-        if days_since_deletion < 30:
-            raise AccountDeactivatedException(ACCOUNT_DEACTIVATED)
+        current_date = current_time.date()
+        deleted_date = user.deleted_at.date()
+
+        if deleted_date == current_date:
+            raise AccountDeactivatedException(USER_WITHDRAWN)
         else:
             user.phone = PHONE_DEFAULT
             db.flush()

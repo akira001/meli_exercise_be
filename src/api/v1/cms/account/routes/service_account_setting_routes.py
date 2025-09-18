@@ -20,7 +20,7 @@ from src.core.database import get_db
 from src.core.enums.enums import Action, Feature
 from src.deps.deps import require_permission
 
-router = APIRouter(prefix=ADMIN + V1 + ACCOUNT_SETTING, tags=["workout"])
+router = APIRouter(prefix=ADMIN + V1 + ACCOUNT_SETTING, tags=["account"])
 
 
 @router.get("", response_model=PaginatedResponse)
