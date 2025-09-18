@@ -275,3 +275,15 @@ WALKING_TYPES = {
         ],
     },
 }
+
+WALKING_MESSAGES = {
+    "daily": {"steps_per_minute": {"F": [0, 99], "M": [0, 99]}, "message": "오늘은 산책수준의 일상걷기를 했어요"},
+    "promotion": {"steps_per_minute": {"F": [100, 119], "M": [120, 139]}, "message": "오늘은 씩씩하게 걸어다니셨네요!"},
+    "power": {"steps_per_minute": {"F": [120, 139], "M": [140, 159]}, "message": "건강해지기로 작정을 하셨군요!"},
+    "brisk": {
+        "steps_per_minute": {"F": [140, float("inf")], "M": [160, float("inf")]},
+        "message": "와우, 오늘은 거의 날아다니셨네요.",
+    },
+}
+
+WALKING_TITLE = "와우! 오늘 걸음 수 10000보 를 달성했어요!"

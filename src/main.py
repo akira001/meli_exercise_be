@@ -42,7 +42,10 @@ from src.core.middleware import (
     ServiceValidationMiddleware,
     UserValidationMiddleware,
 )
+from src.scheduler.config_firebase import initialize_firebase
+from src.scheduler.config_scheduler import scheduler
 
+# from scheduler.config_firebase import initialize_firebase
 main_app = FastAPI(title="Main Gateway", docs_url=None, redoc_url=None, openapi_url=None)
 mobile_app = FastAPI(
     docs_url="/api/docs", openapi_url="/api/docs/openapi.json", middleware=[Middleware(UserValidationMiddleware)]
@@ -101,6 +104,9 @@ for route in AGENCY_ROUTES:
 for route in SERVICE_ROUTES:
     service_app.include_router(route.router)
 
+
+initialize_firebase()
+scheduler.start()
 
 main_app.mount(API + "/agency", agency_app)
 main_app.mount(API + "/service", service_app)

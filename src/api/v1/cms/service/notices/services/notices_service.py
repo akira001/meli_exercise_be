@@ -1,6 +1,7 @@
+import uuid as uuid_pkg
 from datetime import datetime, timezone
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 from starlette import status
 
@@ -25,13 +26,15 @@ from src.core.enums.enums import (
     ContentType,
     NoticeDisplayStatus,
     NoticeSearchType,
-    NotificationType,
+    NoticeType,
 )
 from src.core.exception.application_exceptions import (
     NotFoundException,
     ValidationException,
 )
-from src.core.models.models import NoticeModel, UserModel
+from src.core.models.models import NoticeModel, UserModel, UserNotificationModel
+from src.scheduler import tasks
+from src.scheduler.config_scheduler import scheduler
 
 
 def get_notices(request: NoticeFilterParams, current_user: CurrentUser, db: Session) -> PaginatedAnyResponse:
@@ -100,8 +103,10 @@ def create_notices(request: CreateNotice, current_user: CurrentUser, db: Session
         request.posting_start_at, request.posting_end_at, request.notice_type, request.content_type, request.status
     )
 
+    uuid = str(uuid_pkg.uuid4())
     current_time = datetime.now(timezone.utc)
     notice = NoticeModel(
+        uuid=uuid,
         type=request.notice_type.upper(),
         title=request.title,
         content=request.content,
@@ -118,6 +123,9 @@ def create_notices(request: CreateNotice, current_user: CurrentUser, db: Session
     db.add(notice)
 
     db.commit()
+
+    if request.posting_start_at and notice.is_pushed:
+        scheduler.update_job_schedule(uuid, request.posting_start_at, [notice])
 
 
 def _apply_notice_search_filters(request: NoticeFilterParams, query):
@@ -150,6 +158,8 @@ def update_notice(notice_id: str, request: UpdateNotice, current_user: CurrentUs
     if not notice_model:
         raise NotFoundException(NOTICE_NOT_FOUND)
 
+    old_posting_start_at = notice_model.posting_start_at
+
     current_time = datetime.now(timezone.utc)
     notice_model.notice_type = request.notice_type.upper()
     notice_model.posting_start_at = request.posting_start_at
@@ -163,6 +173,13 @@ def update_notice(notice_id: str, request: UpdateNotice, current_user: CurrentUs
     notice_model.updated_at = current_time
     notice_model.updated_by = current_user.user_id
 
+    db.flush()
+
+    if request.is_resend_now:
+        tasks.send_job_now(notice_model)
+    elif old_posting_start_at != request.posting_start_at and request.posting_start_at and notice_model.is_pushed:
+        db.execute(delete(UserNotificationModel).where(UserNotificationModel.notice_uuid == notice_id))
+        scheduler.update_job_schedule(notice_id, request.posting_start_at, [notice_model])
     db.commit()
 
 
@@ -177,7 +194,7 @@ def validate_notice_parameter(
         raise ValidationException(message=START_TIME_BEFORE_END_TIME)
 
     if notice_type:
-        valid_types = {e.name for e in NotificationType}
+        valid_types = {e.name for e in NoticeType}
         if notice_type.upper() not in valid_types:
             raise ValidationException(message=INVALID_NOTICE_TYPE)
 
@@ -204,6 +221,7 @@ def update_status(notice_id: str, request: UpdateStatusNotice, current_user: Cur
         raise NotFoundException(NOTICE_NOT_FOUND)
 
     notice_model.status = request.status.upper()
+    notice_model.is_displayed = request.status.upper() == NoticeDisplayStatus.DISPLAY.name
     notice_model.updated_at = datetime.now(timezone.utc)
     notice_model.updated_by = current_user.user_id
     db.commit()

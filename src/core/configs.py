@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     APP_STORE_URL: str = os.getenv("APP_STORE_URL")
     GOOGLE_PLAY_URL: str = os.getenv("GOOGLE_PLAY_URL")
     ALLOW_ORIGINS: str = os.getenv("ALLOW_ORIGINS", "")
+    FIREBASE_CERTIFICATE: str = os.getenv("FIREBASE_CERTIFICATE", "")
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

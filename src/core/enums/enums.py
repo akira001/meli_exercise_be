@@ -261,7 +261,7 @@ class InquirySearchType(str, Enum):
     QUESTION = "QUESTION"
 
 
-class NotificationType(str, Enum):
+class NoticeType(str, Enum):
     NOTICE = "NOTICE"
     ISSUE_MAINTENANCE = "ISSUE_MAINTENANCE"
     EVENT = "EVENT"
@@ -290,6 +290,13 @@ class NoticeSearchType(str, Enum):
 class UserNotificationStatus(str, Enum):
     READ = "READ"
     UNREAD = "UNREAD"
+
+
+class JobType(Enum):
+    WORKOUT_EXERCISE = (
+        "오늘 맞춤 운동을 시작해 보세요!",
+        "아무리 바빠도 건강까지 포기할 순 있나요. 오늘도 건강하게 운동을 이 어가세요",
+    )
 
 
 EXTENSION_MAP = {
