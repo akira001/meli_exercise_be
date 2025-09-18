@@ -13,6 +13,7 @@ from src.api.auth.schemas.auth_schemas import (
     OtpVerify,
     TokenResponse,
 )
+from src.core.commons.error_code import ErrorCode
 from src.core.commons.error_message_commons import (
     ACCOUNT_DEACTIVATED,
     INVALID_PHONE_FORMAT,
@@ -76,14 +77,14 @@ def create_otp(phone: str, country_code: str, is_mobile: bool, extra_check: bool
         deleted_date = user.deleted_at.date()
 
         if deleted_date == current_date:
-            raise AccountDeactivatedException(USER_WITHDRAWN)
+            raise AccountDeactivatedException(USER_WITHDRAWN, ErrorCode.USER_WITHDRAWN)
         else:
             user.phone = PHONE_DEFAULT
             db.flush()
             user = None
 
     if user and not user.is_active:
-        raise AccountDeactivatedException(ACCOUNT_DEACTIVATED)
+        raise AccountDeactivatedException(ACCOUNT_DEACTIVATED, ErrorCode.USER_DEACTIVATED)
 
     otp = "1234"
     if not settings.IS_SANDBOX and phone not in ROOT_PHONE.values():
@@ -154,7 +155,7 @@ def verify_otp_and_login(request: OtpVerify, api_key: str, extra_check: bool, db
     otp = request.otp
 
     if phone in banned_numbers:
-        raise AccountDeactivatedException(ACCOUNT_DEACTIVATED)
+        raise AccountDeactivatedException(ACCOUNT_DEACTIVATED, ErrorCode.USER_DEACTIVATED)
 
     record = otp_store.get(phone)
     if not record:
@@ -171,7 +172,7 @@ def verify_otp_and_login(request: OtpVerify, api_key: str, extra_check: bool, db
         raise NotFoundException(USER_NOT_FOUND)
 
     if not user.is_active:
-        raise AccountDeactivatedException(ACCOUNT_DEACTIVATED)
+        raise AccountDeactivatedException(ACCOUNT_DEACTIVATED, ErrorCode.USER_DEACTIVATED)
 
     count = otp_attempts.get(phone, 0)
     if user.otp != otp:
@@ -182,7 +183,7 @@ def verify_otp_and_login(request: OtpVerify, api_key: str, extra_check: bool, db
             raise WrongOtpException(WRONG_OTP_ATTEMPT.format(ATTEMPT=count, ATTEMPT_REMAINING=MAX_ATTEMPTS - count))
 
         # banned_numbers.add(phone)
-        raise AccountDeactivatedException(ACCOUNT_DEACTIVATED)
+        raise AccountDeactivatedException(ACCOUNT_DEACTIVATED, ErrorCode.USER_DEACTIVATED)
 
     user.last_login = current_time
 

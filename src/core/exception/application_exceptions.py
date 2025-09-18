@@ -24,13 +24,15 @@ class NoDataException(ApplicationException):
 
 
 class ValidationException(ApplicationException):
-    def __init__(self, message: str):
+    def __init__(self, message: str, error_code: int = None):
         super().__init__(message, status_code=HTTPStatus.BAD_REQUEST)
+        self.error_code = error_code
 
 
 class AccountDeactivatedException(ApplicationException):
-    def __init__(self, message: str):
+    def __init__(self, message: str, error_code: int = None):
         super().__init__(message, status_code=HTTPStatus.FORBIDDEN)
+        self.error_code = error_code
 
 
 class PermissionDeniedException(ApplicationException):
