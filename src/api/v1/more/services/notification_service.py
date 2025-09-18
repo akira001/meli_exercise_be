@@ -31,18 +31,27 @@ def get_user_notifications(start_date: date, end_date: date, current_user: Curre
     notice_type_workout = {e.name for e in [NoticeType.WORKOUT_STEPS, NoticeType.WORKOUT_EXERCISE]}
 
     for row in user_notifications:
+
         if row.notice_type and row.notice_type.upper() in notice_type_workout:
             posting_start_at = row.created_at
+            notice_type = row.notice_type
+            title = row.title
+            content = row.content
+            content_type = row.content_type
         else:
-            posting_start_at = row.posting_start_at
+            posting_start_at = row.admin_posting_start_at
+            notice_type = row.admin_notice_type
+            title = row.admin_notice_title
+            content = row.admin_content
+            content_type = row.admin_content_type
 
         notifications.append(
             NotificationItem(
                 id=row.uuid,
-                notice_type=row.notice_type.upper() if row.notice_type else "",
-                title=row.title or "",
-                content_type=row.content_type.upper() if row.content_type else "",
-                content=row.content or "",
+                notice_type=notice_type or "",
+                title=title or "",
+                content_type=content_type or "",
+                content=content or "",
                 status=row.status_user.upper() if row.status_user else "",
                 posting_start_at=posting_start_at,
                 created_at=row.created_at,

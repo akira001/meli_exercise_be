@@ -47,9 +47,9 @@ class Scheduler:
     def reschedule_job(self, job_id, run_date, args):
         if self.__check_valid_state(job_id):
             if args:
-                self.__scheduler.modify_job(job_id, next_run_time=self.__timezone.localize(run_date), args=args)
+                self.__scheduler.modify_job(job_id, next_run_time=run_date, args=args)
             else:
-                self.__scheduler.modify_job(job_id, next_run_time=self.__timezone.localize(run_date))
+                self.__scheduler.modify_job(job_id, next_run_time=run_date)
 
     def __check_valid_state(self, job_id):
         job = self.__scheduler.get_job(job_id)
@@ -77,18 +77,16 @@ class Scheduler:
 
     def __initial_jobs(self):
 
-        self.__scheduler.add_job(
-            self.__midnight_job_loader,
-            trigger=CronTrigger(hour=0, minute=0, timezone=self.__timezone),
-            id="daily_job_loader",
-            replace_existing=True,
-        )
+        # self.__scheduler.add_job(
+        #     self.__midnight_job_loader,
+        #     trigger=CronTrigger(hour=0, minute=0, timezone=self.__timezone),
+        #     id="daily_job_loader",
+        #     replace_existing=True,
+        # )
 
         self.__scheduler.add_job(
             daily_workout_checking,
             trigger=CronTrigger(hour=20, minute=0, timezone=self.__timezone),
-            # trigger="interval",
-            seconds=30,
             id="workout_checking_job",
             replace_existing=True,
             args=[self.__timezone],

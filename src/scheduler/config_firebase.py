@@ -1,10 +1,16 @@
+import logging
+
 import firebase_admin
 from firebase_admin import credentials, messaging
 from firebase_admin.exceptions import FirebaseError
 
+from src.core.configs import settings
+
+logger = logging.getLogger(__name__)
+
 
 def initialize_firebase():
-    cred = credentials.Certificate("Empty")
+    cred = credentials.Certificate(settings.FIREBASE_CERTIFICATE)
     firebase_admin.initialize_app(cred)
 
 
@@ -50,6 +56,8 @@ def send_fcm_message(token, title, body, data=None):
 
     try:
         response = messaging.send(message)
+        logger.info("FCM send successfully: %s", response)
         return response
-    except FirebaseError:
+    except FirebaseError as e:
+        logger.error("FCM send failed: %s", str(e), exc_info=True)
         return None

@@ -20,7 +20,10 @@ from src.scheduler.config_firebase import send_fcm_message, send_multicast
 def daily_job_loader(tz):
 
     db: Session = get_db_session()
-    jobs_config = db.query(NoticeModel).filter(func.timezone("Asia/Seoul", NoticeModel.posting_start_at) >= datetime.now(tz))
+    jobs_config = (
+        db.query(NoticeModel).filter(func.timezone("Asia/Seoul", NoticeModel.posting_start_at) >= datetime.now(tz)),
+        NoticeModel.status == NoticeDisplayStatus.PENDING.name,
+    )
 
     return jobs_config
 
@@ -72,6 +75,7 @@ def daily_workout_checking(tz):
     user_tokens = {}
     users_model = []
     for i, user in enumerate(red_lag_users):
+        current_time_user_noti = datetime.now(timezone.utc)
         user_uuid = str(uuid_pkg.uuid4())
         user_noti = UserNotificationModel(
             uuid=user_uuid,
@@ -83,10 +87,10 @@ def daily_workout_checking(tz):
             content=job_content,
             content_type=ContentType.TEXT,
             status_user=UserNotificationStatus.UNREAD.name,
-            push_sent_at=datetime.now(timezone.utc),
+            push_sent_at=current_time_user_noti,
             status_fcm=True,
-            created_at=current_date_time,
-            updated_at=current_date_time,
+            created_at=current_time_user_noti,
+            updated_at=current_time_user_noti,
         )
 
         if user.device_token:
@@ -106,6 +110,7 @@ def daily_workout_checking(tz):
 
     db.add_all(users_model)
     db.commit()
+    db.close()
 
 
 def one_time_job(job):
@@ -124,10 +129,6 @@ def one_time_job(job):
             user_id=user.user_id,
             tenant_id=user.tenant_id,
             notice_uuid=job.uuid,
-            notice_type=job.type,
-            title=job.title,
-            content=job.content,
-            content_type=job.content_type,
             status_user=UserNotificationStatus.UNREAD.name,
             status_fcm=False,
             created_at=current_time,
@@ -148,6 +149,7 @@ def one_time_job(job):
         db.add(user_noti)
 
     db.commit()
+    db.close()
 
 
 def __get_available_users(db):
@@ -193,10 +195,6 @@ def send_job_now(job):
             user_id=user.user_id,
             tenant_id=user.tenant_id,
             notice_uuid=job.uuid,
-            notice_type=job.type,
-            title=job.title,
-            content=job.content,
-            content_type=job.content_type,
             status_user=UserNotificationStatus.UNREAD.name,
             status_fcm=False,
             created_at=current_time,
@@ -217,6 +215,7 @@ def send_job_now(job):
         db.add(user_noti)
 
     db.commit()
+    db.close()
 
 
 def step_job(user_id, tenant_id, title, content):
@@ -259,3 +258,4 @@ def step_job(user_id, tenant_id, title, content):
 
     db.add(user_noti)
     db.commit()
+    db.close()
