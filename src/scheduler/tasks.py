@@ -86,7 +86,6 @@ def daily_workout_checking(tz):
             content=job_content,
             content_type=ContentType.TEXT,
             status_user=UserNotificationStatus.UNREAD.name,
-            push_sent_at=current_time_user_noti,
             status_fcm=True,
             created_at=current_time_user_noti,
             updated_at=current_time_user_noti,
@@ -239,8 +238,6 @@ def step_job(user_id, tenant_id, title, content):
         content=job_content,
         content_type=ContentType.TEXT,
         status_user=UserNotificationStatus.UNREAD.name,
-        push_sent_at=datetime.now(timezone.utc),
-        status_fcm=True,
         created_at=current_time,
         updated_at=current_time,
     )
@@ -249,6 +246,9 @@ def step_job(user_id, tenant_id, title, content):
         response = send_fcm_message(user_device.device_token, job_title, job_content, data={"type": job_type, "id": user_uuid})
         if not response:
             user_noti.status_fcm = False
+        else:
+            user_noti.status_fcm = True
+            user_noti.push_sent_at = current_time
 
     db.add(user_noti)
     db.commit()
