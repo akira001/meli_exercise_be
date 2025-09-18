@@ -46,3 +46,6 @@ INVALID_NOTICE_STATUS = "Invalid notice status"
 NOTICE_NOT_FOUND = "Notice not found"
 START_TIME_BEFORE_END_TIME = "The start time must be earlier than end time"
 INVALID_USER_NOTICE_STATUS = "Invalid user notification status"
+USER_WITHDRAWN = (
+    "The member linked to this phone number has already withdrawn. For further details, please contact our consultant support."
+)

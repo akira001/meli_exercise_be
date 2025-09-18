@@ -8,6 +8,7 @@ from src.api.auth.routes import (
     user_auth_routes,
 )
 from src.api.v1.cms.account.routes import (
+    admin_info_routes,
     agency_account_setting_routes,
     service_account_setting_routes,
 )
@@ -84,7 +85,7 @@ MOBILE_ROUTES = [
     notification_route,
 ]
 
-AGENCY_ROUTES = [agency_auth_routes, agency_account_setting_routes]
+AGENCY_ROUTES = [agency_auth_routes, agency_account_setting_routes, admin_info_routes]
 
 SERVICE_ROUTES = [
     service_auth_routes,
@@ -93,6 +94,7 @@ SERVICE_ROUTES = [
     member_history_routes,
     inquiry_management_routes,
     notices_routes,
+    admin_info_routes,
 ]
 
 for route in MOBILE_ROUTES:

@@ -112,7 +112,7 @@ def one_time_job(job):
     available_users = __get_available_users(db)
 
     job.status = NoticeDisplayStatus.DISPLAY
-    job.is_pushed = True
+    db.add(job)
 
     for user in available_users:
         current_time = datetime.now(timezone.utc)
@@ -176,7 +176,7 @@ def send_job_now(job):
 
     db.execute(delete(UserNotificationModel).where(UserNotificationModel.notice_uuid == job.uuid))
     job.status = NoticeDisplayStatus.DISPLAY
-    job.is_pushed = True
+    db.add(job)
 
     available_users = __get_available_users(db)
 
