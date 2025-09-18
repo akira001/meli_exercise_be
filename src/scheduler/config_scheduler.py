@@ -60,7 +60,12 @@ class Scheduler:
 
         for job in jobs_config:
             self.__scheduler.add_job(
-                one_time_job, trigger="date", run_date=self.__timezone.localize(job.posting_start_at), id=job.uuid, args=[job]
+                one_time_job,
+                replace_existing=True,
+                trigger="date",
+                run_date=self.__timezone.localize(job.posting_start_at),
+                id=job.uuid,
+                args=[job],
             )
 
     def update_job_schedule(self, job_id, new_run_date, args):
@@ -77,12 +82,12 @@ class Scheduler:
 
     def __initial_jobs(self):
 
-        # self.__scheduler.add_job(
-        #     self.__midnight_job_loader,
-        #     trigger=CronTrigger(hour=0, minute=0, timezone=self.__timezone),
-        #     id="daily_job_loader",
-        #     replace_existing=True,
-        # )
+        self.__scheduler.add_job(
+            self.__midnight_job_loader,
+            trigger=CronTrigger(hour=0, minute=0, timezone=self.__timezone),
+            id="daily_job_loader",
+            replace_existing=True,
+        )
 
         self.__scheduler.add_job(
             daily_workout_checking,

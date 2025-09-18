@@ -221,7 +221,7 @@ def update_status(notice_id: str, request: UpdateStatusNotice, current_user: Cur
         raise NotFoundException(NOTICE_NOT_FOUND)
 
     notice_model.status = request.status.upper()
-    notice_model.is_displayed = True if request.status.upper() == NoticeDisplayStatus.DISPLAY.name else False
+    notice_model.is_displayed = request.status.upper() == NoticeDisplayStatus.DISPLAY.name
     notice_model.updated_at = datetime.now(timezone.utc)
     notice_model.updated_by = current_user.user_id
     db.commit()
