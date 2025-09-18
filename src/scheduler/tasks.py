@@ -14,7 +14,7 @@ from src.core.enums.enums import (
     UserNotificationStatus,
 )
 from src.core.models.models import NoticeModel, UserDeviceModel, UserNotificationModel
-from src.scheduler.config_firebase import send_fcm_message, send_multicast
+from src.scheduler.config_firebase import send_fcm_message
 
 
 def daily_job_loader(tz):
@@ -72,7 +72,6 @@ def daily_workout_checking(tz):
     job_title = job_type.value[0]
     job_content = job_type.value[1]
 
-    user_tokens = {}
     users_model = []
     for i, user in enumerate(red_lag_users):
         current_time_user_noti = datetime.now(timezone.utc)
@@ -94,19 +93,14 @@ def daily_workout_checking(tz):
         )
 
         if user.device_token:
-            user_tokens[user.device_token] = i
+            response = send_fcm_message(user.device_token, job_title, job_content, data={"type": job_type.name, "id": user_uuid})
+            if not response:
+                user_noti.status_fcm = False
+            else:
+                user_noti.status_fcm = True
+                user_noti.push_sent_at = current_time_user_noti
 
         users_model.append(user_noti)
-
-    response = send_multicast(list(user_tokens.keys()), job_title, job_content, data={"type": job_type.name})
-
-    if response.failure_count > 0:
-        for idx, resp in enumerate(response.responses):
-            if not resp.success:
-                index = user_tokens.get(idx, None)
-                if index:
-                    fail_user_noti = users_model[index]
-                    fail_user_noti.status_fcm = False
 
     db.add_all(users_model)
     db.commit()
