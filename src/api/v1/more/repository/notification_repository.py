@@ -9,19 +9,22 @@ from src.api.auth.schemas.auth_schemas import CurrentUser
 def get_user_notification_history(start_date: date, end_date: date, user: CurrentUser, db: Session):
     sql = text(
         """
-        SELECT un.*, n.posting_start_at as admin_posting_start_at, n."type" as admin_notice_type,
-               n.title as admin_notice_title, n.content_type as admin_content_type, n."content" as admin_content
+        SELECT DISTINCT ON (un.user_id, un.tenant_id, un.notice_uuid)
+            un.*, n.posting_start_at as admin_posting_start_at, n."type" as admin_notice_type,
+            n.title as admin_notice_title, n.content_type as admin_content_type, n."content" as admin_content
         FROM user_notifications un
-                 LEFT JOIN notices n ON un.notice_uuid = n.uuid
+            LEFT JOIN notices n
+        ON un.notice_uuid = n.uuid
         WHERE un.user_id = :user_id
           AND un.tenant_id = :tenant_id
           AND un.created_at >= :start_date
           AND un.created_at <= :end_date
           AND (
-            (un.notice_uuid IS NOT NULL AND n.is_displayed = true)
-                OR un.notice_uuid IS NULL
+            (un.notice_uuid IS NOT NULL
+          AND n.is_displayed = true)
+           OR un.notice_uuid IS NULL
             )
-        ORDER BY un.created_at DESC
+        ORDER BY un.user_id, un.tenant_id, un.notice_uuid, un.created_at desc
     """
     )
 

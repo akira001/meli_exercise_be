@@ -19,6 +19,7 @@ from src.api.v1.cms.account.schemas.account_setting_schema import (
     UpdateAccount,
 )
 from src.api.v1.cms.account.services import get_web_url
+from src.core.commons.error_code import ErrorCode
 from src.core.commons.error_message_commons import DUPLICATE_PHONE_NUMBER
 from src.core.commons.message_commons import (
     PERMISSION_DENIED,
@@ -364,7 +365,7 @@ def __create_account(
     except IntegrityError as e:
         db.rollback()
         if isinstance(e.orig, UniqueViolation):
-            raise ValidationException(message=DUPLICATE_PHONE_NUMBER)
+            raise ValidationException(message=DUPLICATE_PHONE_NUMBER, error_code=ErrorCode.DUPLICATE_PHONE_NUMBER)
 
     return 1
 
