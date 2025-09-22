@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta, timezone
 from typing import Callable, List
 
-from sqlalchemy import select
+from sqlalchemy import exists, select
 from sqlalchemy.orm import Session, joinedload
 
 from src.api.auth.schemas.auth_schemas import CurrentUser
@@ -447,6 +447,11 @@ def create_device_token(
     current_user: CurrentUser,
     db: Session,
 ):
+
+    device_token_exists = db.scalar(select(exists().where(UserDeviceModel.device_token == request.device_token)))
+    if device_token_exists:
+        return
+
     current_time = datetime.now(timezone.utc)
     db.add(
         UserDeviceModel(
