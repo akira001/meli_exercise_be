@@ -173,10 +173,8 @@ def update_notice(notice_id: str, request: UpdateNotice, current_user: CurrentUs
     notice_model.updated_at = current_time
     notice_model.updated_by = current_user.user_id
 
-    db.flush()
-
     if request.is_resend_now:
-        tasks.send_job_now(notice_model)
+        tasks.send_job_now(notice_model, db)
     elif old_posting_start_at != request.posting_start_at and request.posting_start_at and notice_model.is_pushed:
         db.execute(delete(UserNotificationModel).where(UserNotificationModel.notice_uuid == notice_id))
         scheduler.update_job_schedule(notice_id, request.posting_start_at, [notice_model])

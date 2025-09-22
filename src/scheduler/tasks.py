@@ -170,8 +170,7 @@ def __get_available_users(db):
     ).fetchall()
 
 
-def send_job_now(job):
-    db = get_db_session()
+def send_job_now(job, db: Session):
 
     db.execute(delete(UserNotificationModel).where(UserNotificationModel.notice_uuid == job.uuid))
     job.status = NoticeDisplayStatus.DISPLAY
@@ -204,9 +203,6 @@ def send_job_now(job):
                 user_noti.push_sent_at = current_time
 
         db.add(user_noti)
-
-    db.commit()
-    db.close()
 
 
 def step_job(user_id, tenant_id, title, content):
