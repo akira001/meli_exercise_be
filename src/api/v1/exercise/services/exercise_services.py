@@ -447,6 +447,19 @@ def create_device_token(
     current_user: CurrentUser,
     db: Session,
 ):
+    device_token_exists = db.execute(
+        select(1)
+        .where(
+            UserDeviceModel.user_id == current_user.user_id,
+            UserDeviceModel.tenant_id == current_user.tenant.id,
+            UserDeviceModel.device_token == request.device_token,
+        )
+        .limit(1)
+    ).scalar()
+
+    if device_token_exists:
+        return
+
     current_time = datetime.now(timezone.utc)
     db.add(
         UserDeviceModel(

@@ -130,8 +130,7 @@ def one_time_job(job):
 
         if job.is_pushed and user.device_token:
             user_noti.push_sent_at = datetime.now(timezone.utc)
-            body = job.content.split(".", 1)[0] + "." if "." in job.content else job.content
-            response = send_fcm_message(user.device_token, job.title, body, data={"type": job.type, "id": user_uuid})
+            response = send_fcm_message(user.device_token, job.title, job.content, data={"type": job.type, "id": user_uuid})
 
             if not response:
                 user_noti.status_fcm = False
@@ -196,8 +195,7 @@ def send_job_now(job):
 
         if job.is_pushed and user.device_token:
             user_noti.push_sent_at = datetime.now(timezone.utc)
-            body = job.content.split(".", 1)[0] + "." if "." in job.content else job.content
-            response = send_fcm_message(user.device_token, job.title, body, data={"type": job.type, "id": user_uuid})
+            response = send_fcm_message(user.device_token, job.title, job.content, data={"type": job.type, "id": user_uuid})
 
             if not response:
                 user_noti.status_fcm = False

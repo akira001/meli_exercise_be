@@ -366,3 +366,5 @@ class UserDeviceModel(Base):
     updated_at: Mapped[datetime.datetime] = mapped_column(
         DateTime, default=datetime.datetime.now(datetime.timezone.utc), onupdate=datetime.datetime.now(datetime.timezone.utc)
     )
+
+    __table_args__ = (UniqueConstraint("user_id", "tenant_id", "device_token"),)
