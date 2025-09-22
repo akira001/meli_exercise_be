@@ -367,4 +367,4 @@ class UserDeviceModel(Base):
         DateTime, default=datetime.datetime.now(datetime.timezone.utc), onupdate=datetime.datetime.now(datetime.timezone.utc)
     )
 
-    __table_args__ = (UniqueConstraint("user_id", "tenant_id", "device_token"),)
+    __table_args__ = (UniqueConstraint("device_token"),)
