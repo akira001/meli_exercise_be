@@ -78,3 +78,7 @@ class CreateAccessLog(CamelCaseModel):
 
 class CreateDeviceToken(CamelCaseModel):
     device_token: str
+
+
+class OtpVerifyWithdraw(CamelCaseModel):
+    otp: str

@@ -66,9 +66,8 @@ async def handle_permission_denied_exception(request, exc):
 
 async def handle_wrong_otp_exception(request, exc):
     logger.error(exc.message)
-    return _create_json_response(
-        status_code=HTTPStatus.BAD_REQUEST, description=exc.message, code=ErrorCode.APPLICATION_EXCEPTION
-    )
+    error_code = getattr(exc, "error_code", None) or ErrorCode.APPLICATION_EXCEPTION
+    return _create_json_response(status_code=HTTPStatus.BAD_REQUEST, description=exc.message, code=error_code)
 
 
 async def handle_not_found_exception(request, exc):

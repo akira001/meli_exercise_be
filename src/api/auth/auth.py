@@ -23,7 +23,6 @@ from src.core.commons.error_message_commons import (
     PHONE_NOT_FOUND,
     TENANT_NOT_FOUND,
     USER_NOT_FOUND,
-    USER_WITHDRAWN,
     WRONG_OTP_ATTEMPT,
 )
 from src.core.commons.message_commons import (
@@ -31,7 +30,14 @@ from src.core.commons.message_commons import (
     REFRESHED_TOKEN_EXPIRED,
 )
 from src.core.configs import settings
-from src.core.constants.data_constants import PHONE_DEFAULT, PHONE_PATTERN, ROOT_PHONE
+from src.core.constants.data_constants import (
+    MAX_ATTEMPTS,
+    OTP_DEFAULT,
+    OTP_EXPIRY_SECONDS,
+    PHONE_DEFAULT,
+    PHONE_PATTERN,
+    ROOT_PHONE,
+)
 from src.core.enums import enums
 from src.core.enums.enums import JoinMethod, MemberStatus, Role
 from src.core.exception.application_exceptions import (
@@ -54,8 +60,6 @@ from src.core.models.models import (
 )
 from src.wrs.api import wrs_auth
 
-MAX_ATTEMPTS = 3
-OTP_EXPIRY_SECONDS = 180
 otp_attempts = {}
 otp_store = {}
 banned_numbers = set()
@@ -72,21 +76,15 @@ def create_otp(phone: str, country_code: str, is_mobile: bool, extra_check: bool
     user = db.query(UserModel).filter(UserModel.phone == phone).first()
 
     current_time = datetime.now(timezone.utc)
-    if user and user.deleted_at:
-        current_date = current_time.date()
-        deleted_date = user.deleted_at.date()
-
-        if deleted_date == current_date:
-            raise AccountDeactivatedException(USER_WITHDRAWN, ErrorCode.USER_WITHDRAWN)
-        else:
-            user.phone = PHONE_DEFAULT
-            db.flush()
-            user = None
+    if user and not user.is_active and user.deleted_at:
+        user.phone = PHONE_DEFAULT
+        db.flush()
+        user = None
 
     if user and not user.is_active:
         raise AccountDeactivatedException(ACCOUNT_DEACTIVATED, ErrorCode.USER_DEACTIVATED)
 
-    otp = "1234"
+    otp = OTP_DEFAULT
     if not settings.IS_SANDBOX and phone not in ROOT_PHONE.values():
         otp = str(random.randint(1000, 9999))
 
@@ -180,10 +178,16 @@ def verify_otp_and_login(request: OtpVerify, api_key: str, extra_check: bool, db
         otp_attempts[phone] = count
 
         if count < MAX_ATTEMPTS:
-            raise WrongOtpException(WRONG_OTP_ATTEMPT.format(ATTEMPT=count, ATTEMPT_REMAINING=MAX_ATTEMPTS - count))
+            raise WrongOtpException(
+                WRONG_OTP_ATTEMPT.format(ATTEMPT=count, ATTEMPT_REMAINING=MAX_ATTEMPTS - count), ErrorCode.WRONG_OTP_INPUT
+            )
+        else:
+            raise WrongOtpException(
+                WRONG_OTP_ATTEMPT.format(ATTEMPT=MAX_ATTEMPTS, ATTEMPT_REMAINING=0), ErrorCode.WRONG_OTP_INPUT
+            )
 
         # banned_numbers.add(phone)
-        raise AccountDeactivatedException(ACCOUNT_DEACTIVATED, ErrorCode.USER_DEACTIVATED)
+        # raise AccountDeactivatedException(ACCOUNT_DEACTIVATED, ErrorCode.USER_DEACTIVATED)
 
     user.last_login = current_time
 
