@@ -41,8 +41,9 @@ class PermissionDeniedException(ApplicationException):
 
 
 class WrongOtpException(ApplicationException):
-    def __init__(self, message: str):
+    def __init__(self, message: str, error_code: int = None):
         super().__init__(message, status_code=HTTPStatus.BAD_REQUEST)
+        self.error_code = error_code
 
 
 class NotFoundException(ApplicationException):

@@ -49,3 +49,6 @@ INVALID_USER_NOTICE_STATUS = "Invalid user notification status"
 USER_WITHDRAWN = (
     "The member linked to this phone number has already withdrawn. For further details, please contact our consultant support."
 )
+WRONG_OTP_INPUT_WITHDRAW = (
+    "You have entered the wrong verification code ({ATTEMPT}) time. Please contact our admin support for more information."
+)

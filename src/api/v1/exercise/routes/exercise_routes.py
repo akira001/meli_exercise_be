@@ -8,6 +8,7 @@ from src.api.v1.exercise.schemas.exercise_schemas import (
     BasicInformationUpdate,
     CreateAccessLog,
     CreateDeviceToken,
+    OtpVerifyWithdraw,
 )
 from src.api.v1.exercise.services import exercise_services
 from src.core.commons.message_commons import (
@@ -15,6 +16,7 @@ from src.core.commons.message_commons import (
     BASIC_INFO_SUCCESSFULLY,
     CREATE_ACCESS_LOG_SUCCESSFULLY,
     GET_BASIC_INFO_SUCCESSFULLY,
+    OTP_SENT_SUCCESSFULLY,
     UPDATE_BASIC_INFO_SUCCESSFULLY,
     WITHDRAW_USER_SUCCESSFULLY,
 )
@@ -25,7 +27,9 @@ from src.core.constants.path_constants import (
     BASIC_INFORMATION,
     DEVICE,
     EXERCISE,
+    REQUEST_OTP,
     V1,
+    VERIFY_OTP,
     WITHDRAW,
 )
 from src.core.database import get_db
@@ -81,17 +85,6 @@ def apply_protocol(
     )
 
 
-@router.post(WITHDRAW, response_model=CommonResponse)
-def withdraw_user_account(
-    current_user=Depends(require_permission(Feature.BASIC_INFORMATION.name, Action.UPDATE.name)),
-    db: Session = Depends(get_db),
-):
-    exercise_services.withdraw_user_account(current_user, db)
-    return CommonResponse(
-        message=Message(description=WITHDRAW_USER_SUCCESSFULLY, code=status.HTTP_200_OK), data=None, success=True
-    )
-
-
 @router.post(ACCESS_LOG, response_model=CommonResponse)
 def create_access_log(
     request: CreateAccessLog,
@@ -112,3 +105,24 @@ def create_device_token(
 ):
     exercise_services.create_device_token(request, current_user, db)
     return CommonResponse(message=Message(code=status.HTTP_200_OK), data=None, success=True)
+
+
+@router.post(WITHDRAW + REQUEST_OTP, response_model=CommonResponse)
+def request_otp_withdraw(
+    current_user=Depends(require_permission(Feature.BASIC_INFORMATION.name, Action.CREATE.name)),
+    db: Session = Depends(get_db),
+):
+    exercise_services.request_otp_withdraw(current_user, db)
+    return CommonResponse(message=Message(description=OTP_SENT_SUCCESSFULLY, code=status.HTTP_200_OK), data=None, success=True)
+
+
+@router.post(WITHDRAW + VERIFY_OTP, response_model=CommonResponse)
+def verify_otp_withdraw(
+    request: OtpVerifyWithdraw,
+    current_user=Depends(require_permission(Feature.BASIC_INFORMATION.name, Action.CREATE.name)),
+    db: Session = Depends(get_db),
+):
+    exercise_services.verify_otp_and_withdraw(request, current_user, db)
+    return CommonResponse(
+        message=Message(description=WITHDRAW_USER_SUCCESSFULLY, code=status.HTTP_200_OK), data=None, success=True
+    )
