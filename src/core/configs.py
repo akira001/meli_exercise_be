@@ -9,6 +9,10 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", 15)
     REFRESH_TOKEN_EXPIRE_DAY: int = os.getenv("REFRESH_TOKEN_EXPIRE_DAY", 1)
     ALGORITHM: str = "HS256"
+    MAX_FILE_SIZE = 10 * 1024 * 1024
+    ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".gif"}
+    MAX_ATTACHMENTS = 10
+    S3_BUCKET = os.getenv("S3_BUCKET_NAME", "your-bucket-name")
 
     SECRET_KEY: str = os.getenv("SECRET_KEY")
     WRS_CLIENT_KEY: str = os.getenv("WRS_CLIENT_KEY")
@@ -39,7 +43,7 @@ class Settings(BaseSettings):
             host=self.POSTGRES_SERVER,
             port=self.POSTGRES_PORT,
             path=self.POSTGRES_DB,
-            query="sslmode=require",
+            # query="sslmode=require",
         )
 
     @computed_field()

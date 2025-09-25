@@ -223,3 +223,20 @@ def update_status(notice_id: str, request: UpdateStatusNotice, current_user: Cur
     notice_model.updated_at = datetime.now(timezone.utc)
     notice_model.updated_by = current_user.user_id
     db.commit()
+
+
+# def upload_images(files: List[UploadFile]):
+#
+#     if len(files) > settings.MAX_ATTACHMENTS:
+#         raise ValidationException(
+#             message=TOO_MANY_FILE.format(MAX_ATTACHMENTS=settings.MAX_ATTACHMENTS), error_code=ErrorCode.VALIDATION_FAILED
+#         )
+#
+#     uploaded_urls = []
+#
+#     for file in files:
+#         content = await file.read()
+#         # validate_file(file, content)
+#         # url = upload_to_s3(file, content)
+#         # uploaded_urls.append(url)
+#     return {"message": "Notice created successfully", "image_urls": uploaded_urls}

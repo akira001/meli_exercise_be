@@ -73,3 +73,24 @@ def update_notice(
         data=None,
         success=True,
     )
+
+
+#
+# @router.post("/upload")
+# async def upload_files(files: List[UploadFile] = File(..., description="Upload up to 10 image files")):
+#     if len(files) > MAX_ATTACHMENTS:
+#         raise HTTPException(status_code=400, detail=f"Too many files. Max {MAX_ATTACHMENTS} allowed.")
+#
+#     uploaded_urls = []
+#
+#     for file in files:
+#         content = await file.read()
+#         validate_file(file, content)
+#         url = upload_to_s3(file, content)
+#         uploaded_urls.append(url)
+#
+#     # Build HTML with embedded images (you could store just URLs in DB)
+#     image_tags = [f'<img src="{url}" style="max-width:300px;" />' for url in uploaded_urls]
+#     body_with_images = text + "<br>" + "<br>".join(image_tags)
+#
+#     return {"message": "Notice created successfully", "body_html": body_with_images, "image_urls": uploaded_urls}

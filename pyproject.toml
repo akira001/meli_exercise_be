@@ -18,6 +18,7 @@ dependencies = [
     "apscheduler (>=3.11.0,<4.0.0)",
     "pytz (>=2025.2,<2026.0)",
     "firebase-admin (>=7.1.0,<8.0.0)",
+    "boto3 (>=1.40.38,<2.0.0)",
 ]
 
 
