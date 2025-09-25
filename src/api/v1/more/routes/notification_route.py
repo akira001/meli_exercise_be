@@ -13,7 +13,7 @@ from src.core.database import get_db
 from src.core.enums.enums import Action, Feature
 from src.deps.deps import require_permission
 
-router = APIRouter(prefix=EXERCISE + V1 + MORE + NOTICES, tags=["notices"])
+router = APIRouter(prefix=EXERCISE + V1 + MORE + NOTICES, tags=["more"])
 
 
 @router.get("", response_model=CommonResponse)
