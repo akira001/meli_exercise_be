@@ -57,8 +57,13 @@ def get_notices(request: NoticeFilterParams, current_user: CurrentUser, db: Sess
     if request.search_type and request.search_value:
         query = _apply_notice_search_filters(request, query)
 
+    total_results = query.all()
+    count_pending = sum(1 for notice in total_results if notice.status == NoticeDisplayStatus.PENDING.name)
+    count_display = sum(1 for notice in total_results if notice.status == NoticeDisplayStatus.DISPLAY.name)
+    count_not_display = sum(1 for notice in total_results if notice.status == NoticeDisplayStatus.NOT_DISPLAY.name)
+    total = len(total_results)
+
     notice_list_pagination = query.offset(skip).limit(size).all()
-    total = query.count()
     pic_maps = get_notice_pic(notice_list_pagination, db)
 
     notices_final = []
@@ -83,9 +88,9 @@ def get_notices(request: NoticeFilterParams, current_user: CurrentUser, db: Sess
         )
 
     result = NoticeData(
-        count_pending=sum(item.status == NoticeDisplayStatus.PENDING.value for item in notices_final),
-        count_display=sum(item.status == NoticeDisplayStatus.DISPLAY.value for item in notices_final),
-        count_not_display=sum(item.status == NoticeDisplayStatus.NOT_DISPLAY.value for item in notices_final),
+        count_pending=count_pending,
+        count_display=count_display,
+        count_not_display=count_not_display,
         notices=notices_final,
     )
 
