@@ -22,7 +22,7 @@ from src.core.exception.application_exceptions import ValidationException
 from src.core.models.models import InquiryModel, UserModel, UserTenantModel
 
 
-def get_inquiry_list(request: InquiryFilterParams, current_user: CurrentUser, db: Session):
+def get_inquiry_list(request: InquiryFilterParams, current_user: CurrentUser, db: Session) -> PaginatedResponse:
     page = request.page
     size = request.size
     skip = (page - 1) * size
