@@ -53,6 +53,14 @@ def get_history_record(start_date: date, end_date: date, user: CurrentUser, db: 
             SELECT uuid, root_uuid
             FROM ranked_routines
             WHERE rn = 1
+        ),
+        routines_with_completed_workouts AS (
+            SELECT DISTINCT dr.uuid, dr.root_uuid
+            FROM distinct_routines dr
+            JOIN workouts w ON w.routine_id = dr.uuid
+            WHERE w.user_id = :user_id
+              AND w.tenant_id = :tenant_id
+              AND w.is_done = true
         )
         (
             SELECT r.uuid AS routine_uuid,
@@ -76,9 +84,9 @@ def get_history_record(start_date: date, end_date: date, user: CurrentUser, db: 
                    w.body_parts AS workout_body_parts,
                    w.performances AS workout_performances,
                    w.is_done AS workout_is_done,
-                   dr.root_uuid
+                   rwcw.root_uuid
             FROM routines r
-            JOIN distinct_routines dr ON r.uuid = dr.uuid
+            JOIN routines_with_completed_workouts rwcw ON r.uuid = rwcw.uuid
             JOIN workouts w ON w.user_id = r.user_id
               AND w.tenant_id = r.tenant_id
               AND w.routine_id = r.uuid
@@ -113,6 +121,7 @@ def get_history_record(start_date: date, end_date: date, user: CurrentUser, db: 
             WHERE w.user_id = :user_id
               AND w.tenant_id = :tenant_id
               AND w.routine_id IS NULL
+              AND w.is_done = true
               AND w.progress_duration IS NOT NULL
               AND w.created_at >= :start_date
               AND w.created_at < :end_date

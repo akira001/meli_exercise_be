@@ -545,6 +545,7 @@ def verify_otp_and_withdraw(
     otp_store.pop(phone, None)
 
     user_model.is_active = False
+    user_model.phone = PHONE_DEFAULT
     user_model.member_status = MemberStatus.WITHDRAWN.name
     user_model.changed_status_at = current_time
     user_model.deleted_at = current_time
