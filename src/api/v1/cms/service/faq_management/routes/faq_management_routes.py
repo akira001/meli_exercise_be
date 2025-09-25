@@ -8,7 +8,11 @@ from src.api.v1.cms.service.faq_management.schemas.faq_management_schema import 
     UpdateStatusFaq,
 )
 from src.api.v1.cms.service.faq_management.services import faq_management_service
-from src.core.commons.response_commons import CommonResponse, Message
+from src.core.commons.response_commons import (
+    CommonResponse,
+    Message,
+    PaginatedAnyResponse,
+)
 from src.core.constants.path_constants import (
     ADMIN,
     CUSTOMER_CENTER,
@@ -25,17 +29,13 @@ from src.deps.deps import require_permission
 router = APIRouter(prefix=ADMIN + V1 + CUSTOMER_CENTER + FAQ, tags=["customer_center"])
 
 
-@router.get("", response_model=CommonResponse)
+@router.get("", response_model=PaginatedAnyResponse)
 def get_faqs(
     request: FaqFilterParams = Depends(),
     current_user=Depends(require_permission(Feature.FAQ.name, Action.READ.name)),
     db: Session = Depends(get_db),
 ):
-    return CommonResponse(
-        message=Message(code=status.HTTP_200_OK),
-        data=faq_management_service.get_faqs(request, current_user, db),
-        success=True,
-    )
+    return faq_management_service.get_faqs(request, current_user, db)
 
 
 @router.post("", response_model=CommonResponse)
