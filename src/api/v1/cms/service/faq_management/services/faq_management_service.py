@@ -66,7 +66,7 @@ def get_faqs(request: FaqFilterParams, current_user: CurrentUser, db: Session):
     result = FaqData(
         count_display=count_display,
         count_not_display=count_not_display,
-        notices=faqs_final,
+        faqs=faqs_final,
     )
 
     return PaginatedAnyResponse(

@@ -84,11 +84,11 @@ def update_status(
 @router.put(FAQ_ID, response_model=CommonResponse)
 def update_faq(
     request: CreateFaqItem,
-    faqId: str = Path(alias="faqId"),
+    faq_id: str = Path(alias="faqId"),
     current_user=Depends(require_permission(Feature.FAQ.name, Action.UPDATE.name)),
     db: Session = Depends(get_db),
 ):
-    faq_management_service.update_faq(faqId, request, current_user, db)
+    faq_management_service.update_faq(faq_id, request, current_user, db)
     return CommonResponse(
         message=Message(code=status.HTTP_200_OK),
         data=None,

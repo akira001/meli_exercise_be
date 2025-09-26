@@ -48,7 +48,7 @@ class CreateFaqItem(CamelCaseModel):
 class FaqData(CamelCaseModel):
     count_display: int
     count_not_display: int
-    notices: List[FaqItem] = Field(default_factory=list)
+    faqs: List[FaqItem] = Field(default_factory=list)
 
 
 class UpdateStatusFaq(CamelCaseModel):
