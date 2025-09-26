@@ -72,7 +72,7 @@ def create_otp(phone: str, country_code: str, is_mobile: bool, extra_check: bool
     if not tenant:
         raise NotFoundException(TENANT_NOT_FOUND)
 
-    user = db.query(UserModel).filter(UserModel.phone == phone).first()
+    user = db.query(UserModel).filter(UserModel.phone == phone, UserModel.deleted_at.is_(None)).first()
 
     current_time = datetime.now(timezone.utc)
 
@@ -160,7 +160,7 @@ def verify_otp_and_login(request: OtpVerify, api_key: str, extra_check: bool, db
         otp_store.pop(phone, None)
         raise NoDataException(OTP_EXPIRED)
 
-    user: UserModel | None = db.query(UserModel).filter(UserModel.phone == phone).first()
+    user: UserModel | None = db.query(UserModel).filter(UserModel.phone == phone, UserModel.deleted_at.is_(None)).first()
     if not user:
         raise NotFoundException(USER_NOT_FOUND)
 
