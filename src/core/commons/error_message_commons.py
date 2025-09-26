@@ -52,3 +52,6 @@ USER_WITHDRAWN = (
 WRONG_OTP_INPUT_WITHDRAW = (
     "You have entered the wrong verification code ({ATTEMPT}) time. Please contact our admin support for more information."
 )
+INVALID_FAQ_CATEGORY = "Invalid faq category"
+FAQ_NOT_FOUND = "FAQ not found"
+DUPLICATE_POSITIONS = "Duplicate positions are not allowed"

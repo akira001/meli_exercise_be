@@ -12,6 +12,7 @@ from src.api.v1.cms.account.routes import (
     agency_account_setting_routes,
     service_account_setting_routes,
 )
+from src.api.v1.cms.service.faq_management.routes import faq_management_routes
 from src.api.v1.cms.service.inquiry_management.routes import inquiry_management_routes
 from src.api.v1.cms.service.member.routes import (
     member_history_routes,
@@ -21,6 +22,7 @@ from src.api.v1.cms.service.notices.routes import notices_routes
 from src.api.v1.exercise.routes import exercise_routes
 from src.api.v1.history.routes import history_route
 from src.api.v1.more.routes import (
+    faq_route,
     inquiry_route,
     notification_route,
     ongoing_program_route,
@@ -83,6 +85,7 @@ MOBILE_ROUTES = [
     ongoing_program_route,
     inquiry_route,
     notification_route,
+    faq_route,
 ]
 
 AGENCY_ROUTES = [agency_auth_routes, agency_account_setting_routes, admin_info_routes]
@@ -95,6 +98,7 @@ SERVICE_ROUTES = [
     inquiry_management_routes,
     notices_routes,
     admin_info_routes,
+    faq_management_routes,
 ]
 
 for route in MOBILE_ROUTES:

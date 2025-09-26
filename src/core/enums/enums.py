@@ -41,6 +41,7 @@ class Feature(Enum):
     ONGOING_PROGRAM = "ONGOING_PROGRAM"
     INQUIRY = "INQUIRY"
     NOTIFICATION = "NOTIFICATION"
+    FAQ = "FAQ"
 
 
 class FeatureDetail(Enum):
@@ -76,6 +77,8 @@ class FeatureDetail(Enum):
     SUBSCRIBER_CONSULTANT_SERVICE_SUB_ADMIN = "SUBSCRIBER_CONSULTANT:SUB"
     CUSTOM_PROTOCOL_CHANNEL_SERVICE_SUPER_ADMIN = "CUSTOM_PROTOCOL:SSA"
     CUSTOM_PROTOCOL_CHANNEL_SERVICE_SUB_ADMIN = "CUSTOM_PROTOCOL:SUB"
+    FAQ_SERVICE_SUPER_ADMIN = "FAQ:SSA"
+    FAQ_SERVICE_SUB_ADMIN = "FAQ:SUB"
 
 
 class WebType(Enum):
@@ -297,6 +300,15 @@ class JobType(Enum):
         "오늘 맞춤 운동을 시작해 보세요!",
         "아무리 바빠도 건강까지 포기할 순 있나요. 오늘도 건강하게 운동을 이 어가세요",
     )
+
+
+class FaqSearchType(str, Enum):
+    QUESTION_ANSWER = "QUESTION_ANSWER"
+    PIC = "PIC"
+
+
+class FaqCategory(str, Enum):
+    COMMON = "COMMON"
 
 
 EXTENSION_MAP = {
