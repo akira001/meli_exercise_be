@@ -34,7 +34,6 @@ from src.core.constants.data_constants import (
     MAX_ATTEMPTS,
     OTP_DEFAULT,
     OTP_EXPIRY_SECONDS,
-    PHONE_DEFAULT,
     PHONE_PATTERN,
     ROOT_PHONE,
 )
@@ -73,13 +72,9 @@ def create_otp(phone: str, country_code: str, is_mobile: bool, extra_check: bool
     if not tenant:
         raise NotFoundException(TENANT_NOT_FOUND)
 
-    user = db.query(UserModel).filter(UserModel.phone == phone).first()
+    user = db.query(UserModel).filter(UserModel.phone == phone, UserModel.deleted_at.is_(None)).first()
 
     current_time = datetime.now(timezone.utc)
-    if user and not user.is_active and user.deleted_at:
-        user.phone = PHONE_DEFAULT
-        db.flush()
-        user = None
 
     if user and not user.is_active:
         raise AccountDeactivatedException(ACCOUNT_DEACTIVATED, ErrorCode.USER_DEACTIVATED)
@@ -165,7 +160,7 @@ def verify_otp_and_login(request: OtpVerify, api_key: str, extra_check: bool, db
         otp_store.pop(phone, None)
         raise NoDataException(OTP_EXPIRED)
 
-    user: UserModel | None = db.query(UserModel).filter(UserModel.phone == phone).first()
+    user: UserModel | None = db.query(UserModel).filter(UserModel.phone == phone, UserModel.deleted_at.is_(None)).first()
     if not user:
         raise NotFoundException(USER_NOT_FOUND)
 
