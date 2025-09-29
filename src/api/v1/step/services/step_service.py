@@ -1,15 +1,19 @@
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import List
 
 from sqlalchemy import Date, cast, select
 from sqlalchemy.orm import Session
 
 from src.api.auth.schemas.auth_schemas import CurrentUser
-from src.api.v1.step.schemas.step_schema import StepInfo
+from src.api.v1.step.schemas.step_schema import StepInfo, StepInfoDaily
 from src.api.v1.workout.services import format_datetime_utc
 from src.core.constants.step_core_constants import WALKING_MESSAGES, WALKING_TITLE
 from src.core.enums.enums import NoticeType
-from src.core.models.models import UserNotificationModel, UserStepModel
+from src.core.models.models import (
+    UserNotificationModel,
+    UserStepDailyModel,
+    UserStepModel,
+)
 from src.scheduler import tasks
 from src.wrs.api import outcome as outcome_service
 
@@ -17,6 +21,7 @@ from src.wrs.api import outcome as outcome_service
 def send_step_count(requests: List[StepInfo], user: CurrentUser, db: Session):
     user_steps = []
     steps_info = []
+    current_time = datetime.now(timezone.utc)
     for step_info in requests:
         user_steps.append(
             UserStepModel(
@@ -25,6 +30,8 @@ def send_step_count(requests: List[StepInfo], user: CurrentUser, db: Session):
                 step_count=step_info.step_count,
                 start_at=step_info.start_at,
                 end_at=step_info.end_at,
+                created_at=current_time,
+                updated_at=current_time,
             )
         )
         steps_info.append(
@@ -114,3 +121,55 @@ def calculate_steps_today(user_id: str, tenant_id: str, db: Session) -> tuple[in
             total_duration_minutes += duration_minutes
 
     return total_steps, total_duration_minutes
+
+
+def get_step_daily(start_date: date, user: CurrentUser, db: Session) -> StepInfoDaily:
+    user_step_daily = db.execute(
+        select(UserStepDailyModel).where(
+            UserStepDailyModel.user_id == user.user_id,
+            UserStepDailyModel.tenant_id == user.tenant.id,
+            UserStepDailyModel.start_date == start_date,
+        )
+    ).scalar_one_or_none()
+
+    if not user_step_daily:
+        return StepInfoDaily(
+            start_date=start_date,
+            total_steps=0,
+            total_time=0,
+        )
+
+    return StepInfoDaily(
+        start_date=user_step_daily.start_date,
+        total_steps=user_step_daily.total_steps or 0,
+        total_time=user_step_daily.total_time or 0,
+    )
+
+
+def send_step_count_daily(requests: StepInfoDaily, user: CurrentUser, db: Session):
+    user_step_daily = db.execute(
+        select(UserStepDailyModel).where(
+            UserStepDailyModel.user_id == user.user_id,
+            UserStepDailyModel.tenant_id == user.tenant.id,
+            UserStepDailyModel.start_date == requests.start_date,
+        )
+    ).scalar_one_or_none()
+
+    current_time = datetime.now(timezone.utc)
+    if user_step_daily:
+        user_step_daily.total_steps = requests.total_steps
+        user_step_daily.total_time = requests.total_time
+        user_step_daily.updated_at = current_time
+    else:
+        user_step_daily_new = UserStepDailyModel(
+            user_id=user.user_id,
+            tenant_id=user.tenant.id,
+            start_date=requests.start_date,
+            total_steps=requests.total_steps,
+            total_time=requests.total_time,
+            created_at=current_time,
+            updated_at=current_time,
+        )
+        db.add(user_step_daily_new)
+
+    db.commit()
