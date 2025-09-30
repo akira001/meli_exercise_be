@@ -33,6 +33,10 @@ class NoticeItem(CamelCaseModel):
     is_pushed: bool
     is_displayed: bool
     is_published: bool
+    is_publish_representative_image: bool
+    representative_url: str
+    representative_size: int
+    representative_name: str
     status: str
     created_at: datetime
 
@@ -74,6 +78,7 @@ class UpdateNotice(CamelCaseModel):
     content_type: str
     is_displayed: bool
     is_published: bool
+    is_publish_representative_image: bool
     is_resend_now: bool = False
 
 

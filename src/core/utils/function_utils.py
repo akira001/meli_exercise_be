@@ -1,4 +1,5 @@
-from fastapi import UploadFile
+import re
+
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -20,9 +21,10 @@ def validate_phone_number_exists(phone_number: str, db: Session) -> bool:
     return False
 
 
-def validate_file(file: UploadFile, content: bytes):
+def validate_file(file, content: bytes):
 
-    if len(content) > settings.MAX_FILE_SIZE:
+    file_size = len(content)
+    if file_size > settings.MAX_FILE_SIZE:
         raise ValidationException(
             message=EXCEED_FILE_SIZE_LIMIT.format(FILE_NAME=file.filename), error_code=ErrorCode.VALIDATION_FAILED
         )
@@ -34,3 +36,23 @@ def validate_file(file: UploadFile, content: bytes):
             message=UNSUPPORTED_EXTENSION_IMG.format(FILE_NAME=file.filename, ALLOWED_EXTENSIONS=settings.ALLOWED_EXTENSIONS),
             error_code=ErrorCode.VALIDATION_FAILED,
         )
+
+    return file_size / 1024
+
+
+def is_base64_image(src: str) -> bool:
+    """
+    Check if the src is a base64 encoded image.
+    """
+    if not src:
+        return False
+    return bool(re.match(r"^data:image/\w+;base64,", src))
+
+
+def is_public_url(src: str) -> bool:
+    """
+    Check if the src is a public HTTP/HTTPS URL.
+    """
+    if not src:
+        return False
+    return src.startswith("http://") or src.startswith("https://")
