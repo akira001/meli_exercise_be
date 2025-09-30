@@ -31,7 +31,6 @@ from src.core.constants.data_constants import (
     MAX_ATTEMPTS,
     OTP_DEFAULT,
     OTP_EXPIRY_SECONDS,
-    PHONE_DEFAULT,
     ROOT_PHONE,
 )
 from src.core.constants.protocol_constants import PROTOCOL_TYPE
@@ -307,7 +306,7 @@ def get_basic_information(current_user: CurrentUser, db: Session) -> UserInfo:
             )
         )
     return UserInfo(
-        phone_number="" if user.phone == PHONE_DEFAULT else user.phone,
+        phone_number=user.phone,
         join_via=user.join_method.upper() if user.join_method else "",
         name=user.user_name or "",
         date_of_birth=user_tenant.date_of_birth,

@@ -565,16 +565,18 @@ def init_permission_table_mapping_by_service(current_user: CurrentUser, db: Sess
             FeatureDetail.NOTIFICATION_CHANNEL_SERVICE_SUPER_ADMIN.value,
             FeatureDetail.NOTIFICATION_SERVICE_SUPER_ADMIN.value,
             FeatureDetail.CUSTOM_PROTOCOL_CHANNEL_SERVICE_SUPER_ADMIN.value,
+            FeatureDetail.FAQ_SERVICE_SUPER_ADMIN.value,
         ],
         Role.SERVICE_SUB_ADMIN.value[0]: [
             FeatureDetail.MEMBER_SETTING_SERVICE_SUB_ADMIN.value,
-            FeatureDetail.INQUIRY_SERVICE_SUPER_ADMIN.value,
+            FeatureDetail.INQUIRY_SERVICE_SUB_ADMIN.value,
             FeatureDetail.ACCOUNT_SETTING_CHANNEL_ADMIN.value,
             FeatureDetail.ACCOUNT_SETTING_CHANNEL_SUBSCRIBER.value,
             FeatureDetail.SUBSCRIBER_CONSULTANT_SERVICE_SUB_ADMIN.value,
             FeatureDetail.NOTIFICATION_CHANNEL_SERVICE_SUB_ADMIN.value,
             FeatureDetail.NOTIFICATION_SERVICE_SUB_ADMIN.value,
             FeatureDetail.CUSTOM_PROTOCOL_CHANNEL_SERVICE_SUB_ADMIN.value,
+            FeatureDetail.FAQ_SERVICE_SUB_ADMIN.value,
         ],
     }
 
