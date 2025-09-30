@@ -12,7 +12,8 @@ class Settings(BaseSettings):
     MAX_FILE_SIZE: int = 10 * 1024 * 1024
     ALLOWED_EXTENSIONS: tuple[str, str, str, str] = (".jpg", ".jpeg", ".png", ".gif")
     MAX_ATTACHMENTS: int = 10
-    S3_BUCKET: str = os.getenv("S3_BUCKET_NAME", "NOTICE_IMAGES")
+    S3_BUCKET: str = os.getenv("S3_BUCKET_NAME", "meli-notification-images")
+    REGION_BUCKET: str = os.getenv("REGION_BUCKET", "us-east-2")
 
     SECRET_KEY: str = os.getenv("SECRET_KEY")
     WRS_CLIENT_KEY: str = os.getenv("WRS_CLIENT_KEY")
