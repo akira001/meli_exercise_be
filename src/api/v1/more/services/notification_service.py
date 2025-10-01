@@ -10,6 +10,7 @@ from src.api.v1.more.repository.notification_repository import (
 )
 from src.api.v1.more.schemas.notification_schema import (
     NotificationItem,
+    RepresentativeImage,
     UpdateStatusNotification,
 )
 from src.core.commons.error_message_commons import (
@@ -21,7 +22,7 @@ from src.core.exception.application_exceptions import (
     NotFoundException,
     ValidationException,
 )
-from src.core.models.models import UserNotificationModel
+from src.core.models.models import NoticeImage, UserNotificationModel
 
 
 def get_user_notifications(start_date: date, end_date: date, current_user: CurrentUser, db: Session) -> List[NotificationItem]:
@@ -45,6 +46,20 @@ def get_user_notifications(start_date: date, end_date: date, current_user: Curre
             content = row.admin_content
             content_type = row.admin_content_type
 
+        representative_image = None
+        if notice_type.upper() == NoticeType.EVENT.name:
+            notice_image = db.execute(
+                select(NoticeImage.uuid, NoticeImage.url, NoticeImage.file_name, NoticeImage.file_size).where(
+                    NoticeImage.notice == row.notice_uuid, NoticeImage.is_representative_image.is_(True)
+                )
+            ).first()
+            if notice_image:
+                representative_image = RepresentativeImage(
+                    url=notice_image.url or "",
+                    size=notice_image.file_size or 0,
+                    name=notice_image.file_name or "",
+                )
+
         notifications.append(
             NotificationItem(
                 id=row.uuid,
@@ -53,6 +68,7 @@ def get_user_notifications(start_date: date, end_date: date, current_user: Curre
                 content_type=content_type or "",
                 content=content or "",
                 status=row.status_user.upper() if row.status_user else "",
+                representative_image=representative_image,
                 posting_start_at=posting_start_at,
                 created_at=row.created_at,
             )

@@ -15,6 +15,7 @@ from src.api.v1.cms.service.notices.schemas.notices_schema import (
     UpdateNotice,
     UpdateStatusNotice,
 )
+from src.api.v1.more.schemas.notification_schema import RepresentativeImage
 from src.core.commons.error_code import ErrorCode
 from src.core.commons.error_message_commons import (
     INVALID_CONTENT_TYPE,
@@ -86,13 +87,13 @@ def get_notices(request: NoticeFilterParams, current_user: CurrentUser, db: Sess
             )
         ).first()
 
-        representative_url: str = ""
-        representative_size: int = 0
-        representative_name: str = ""
+        representative_image = None
         if notice_image:
-            representative_url = notice_image.url
-            representative_size = notice_image.file_size
-            representative_name = notice_image.file_name
+            representative_image = RepresentativeImage(
+                url=notice_image.url or "",
+                size=notice_image.file_size or 0,
+                name=notice_image.file_name or "",
+            )
 
         pic_name = pic_maps.get(notice.created_by) if notice.created_by else ""
         notices_final.append(
@@ -107,11 +108,8 @@ def get_notices(request: NoticeFilterParams, current_user: CurrentUser, db: Sess
                 pic=pic_name,
                 is_pushed=notice.is_pushed,
                 is_displayed=notice.is_displayed,
-                is_published=False,
                 is_publish_representative_image=notice.is_publish_representative_image,
-                representative_url=representative_url,
-                representative_size=representative_size,
-                representative_name=representative_name,
+                representative_image=representative_image,
                 status=notice.status.upper(),
                 created_at=notice.created_at,
             )
@@ -144,7 +142,6 @@ def create_notices(request: CreateNotice, current_user: CurrentUser, db: Session
         uuid=uuid,
         type=request.notice_type.upper(),
         title=request.title,
-        content=request.content,
         content_type=request.content_type.upper(),
         posting_start_at=request.posting_start_at,
         posting_end_at=request.posting_end_at,
@@ -154,7 +151,11 @@ def create_notices(request: CreateNotice, current_user: CurrentUser, db: Session
         created_by=current_user.user_id,
         created_at=current_time,
         updated_at=current_time,
+        is_publish_representative_image=request.is_publish_representative_image,
     )
+    content = process_html_images(notice.uuid, "", request.content, db)
+    notice.content = content
+
     db.add(notice)
 
     db.commit()
@@ -196,7 +197,7 @@ def update_notice(notice_id: str, request: UpdateNotice, current_user: CurrentUs
     old_posting_start_at = notice_model.posting_start_at
 
     current_time = datetime.now(timezone.utc)
-    notice_model.notice_type = request.notice_type.upper()
+    notice_model.type = request.notice_type.upper()
     notice_model.posting_start_at = request.posting_start_at
     notice_model.posting_end_at = request.posting_end_at
     notice_model.is_pushed = request.is_pushed
@@ -213,7 +214,7 @@ def update_notice(notice_id: str, request: UpdateNotice, current_user: CurrentUs
 
     if request.is_resend_now:
         tasks.send_job_now(notice_model, db)
-    elif old_posting_start_at != request.posting_start_at and request.posting_start_at and notice_model.is_pushed:
+    elif old_posting_start_at != request.posting_start_at.replace(tzinfo=None) and notice_model.is_pushed:
         db.execute(delete(UserNotificationModel).where(UserNotificationModel.notice_uuid == notice_id))
         scheduler.update_job_schedule(notice_id, request.posting_start_at, [notice_model])
     db.commit()
