@@ -43,10 +43,10 @@ def create_notices(
     current_user=Depends(require_permission(Feature.NOTIFICATION.name, Action.CREATE.name)),
     db: Session = Depends(get_db),
 ):
-    notices_service.create_notices(request, current_user, db)
+    uuid_new = notices_service.create_notices(request, current_user, db)
     return CommonResponse(
         message=Message(code=status.HTTP_200_OK),
-        data=None,
+        data=uuid_new,
         success=True,
     )
 

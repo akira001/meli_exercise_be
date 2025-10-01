@@ -163,6 +163,8 @@ def create_notices(request: CreateNotice, current_user: CurrentUser, db: Session
     if request.posting_start_at and notice.is_pushed:
         scheduler.update_job_schedule(uuid, request.posting_start_at, [notice])
 
+    return uuid
+
 
 def _apply_notice_search_filters(request: NoticeFilterParams, query):
     if request.search_type == NoticeSearchType.TITLE:
@@ -211,6 +213,9 @@ def update_notice(notice_id: str, request: UpdateNotice, current_user: CurrentUs
 
     content = process_html_images(notice_id, notice_model.content, request.content, db)
     notice_model.content = content
+
+    if request.is_delete_representative_image:
+        delete_image_representative(notice_id, db)
 
     if request.is_resend_now:
         tasks.send_job_now(notice_model, db)
@@ -348,3 +353,15 @@ def process_html_images(notice_uuid: str, original_html: str, html: str, db: Ses
 
     db.add_all(notice_images)
     return str(new_soup)
+
+
+def delete_image_representative(notice_id: str, db: Session):
+    notice_image = db.execute(
+        select(NoticeImage.uuid, NoticeImage.url).where(
+            NoticeImage.notice == notice_id, NoticeImage.is_representative_image.is_(True)
+        )
+    ).first()
+
+    if notice_image:
+        s3_config.delete_from_s3(S3Configuration.build_key(notice_image.uuid, notice_image.url))
+        db.execute(delete(NoticeImage).where(NoticeImage.uuid == notice_image.uuid))
