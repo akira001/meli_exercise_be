@@ -31,7 +31,6 @@ class S3Configuration:
             Key=key,
             Body=content,
             ContentType=file.content_type,
-            ACL="public-read",  # Optional: makes file publicly accessible
         )
 
         # Return public URL
@@ -61,7 +60,6 @@ class S3Configuration:
             Key=key,
             Body=content,
             ContentType=mime_type,
-            ACL="public-read",  # Optional: makes file publicly accessible
         )
 
         # Return public URL
