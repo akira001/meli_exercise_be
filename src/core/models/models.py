@@ -330,6 +330,22 @@ class NoticeModel(Base):
     updated_at: Mapped[datetime.datetime] = mapped_column(
         DateTime, default=datetime.datetime.now(datetime.timezone.utc), onupdate=datetime.datetime.now(datetime.timezone.utc)
     )
+    is_publish_representative_image: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+class NoticeImage(Base):
+    __tablename__ = "notice_images"
+    uuid: Mapped[str] = mapped_column(String(50), primary_key=True, default=lambda: str(uuid_pkg.uuid4()))
+    notice: Mapped[str] = mapped_column(String(50))
+    url: Mapped[str] = mapped_column(Text)
+    file_name: Mapped[str] = mapped_column(Text)
+    file_size: Mapped[int] = mapped_column(Integer)
+    is_representative_image: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_by: Mapped[str] = mapped_column(String(50))
+    created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now(datetime.timezone.utc))
+    updated_at: Mapped[datetime.datetime] = mapped_column(
+        DateTime, default=datetime.datetime.now(datetime.timezone.utc), onupdate=datetime.datetime.now(datetime.timezone.utc)
+    )
 
 
 class UserNotificationModel(Base):

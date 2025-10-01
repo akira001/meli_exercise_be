@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Path, status
+from fastapi import APIRouter, Depends, File, Path, UploadFile, status
 from sqlalchemy.orm import Session
 
 from src.api.v1.cms.service.notices.schemas.notices_schema import (
@@ -13,7 +13,13 @@ from src.core.commons.response_commons import (
     Message,
     PaginatedAnyResponse,
 )
-from src.core.constants.path_constants import ADMIN, NOTICES, STATUS, V1
+from src.core.constants.path_constants import (
+    ADMIN,
+    NOTICES,
+    STATUS,
+    UPLOAD_IMAGE_REPRESENTATIVE,
+    V1,
+)
 from src.core.constants.path_variable_constants import NOTICE_ID
 from src.core.database import get_db
 from src.core.enums.enums import Action, Feature
@@ -71,5 +77,20 @@ def update_notice(
     return CommonResponse(
         message=Message(code=status.HTTP_200_OK),
         data=None,
+        success=True,
+    )
+
+
+@router.post(NOTICE_ID + UPLOAD_IMAGE_REPRESENTATIVE)
+async def upload_notice_image_representative(
+    notice_id: str = Path(alias="noticeId"),
+    file: UploadFile = File(..., description="Upload representative image"),
+    db: Session = Depends(get_db),
+):
+
+    await notices_service.upload_notice_image_representative(notice_id, file, db)
+    return CommonResponse(
+        message=Message(code=status.HTTP_200_OK),
+        data=file.filename,
         success=True,
     )

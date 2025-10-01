@@ -1,0 +1,97 @@
+import base64
+import re
+import uuid as uuid4
+from urllib.parse import urlparse
+
+import boto3
+from botocore.exceptions import ClientError
+from fastapi import UploadFile
+
+from src.core.commons.error_code import ErrorCode
+from src.core.commons.error_message_commons import EXCEED_FILE_SIZE_LIMIT
+from src.core.configs import settings
+from src.core.exception.application_exceptions import ValidationException
+
+
+class S3Configuration:
+
+    def __init__(self, bucket_name, region_name):
+        self.__s3_client = boto3.client("s3", region_name=region_name)
+        self.__region_name = region_name
+        self.__S3_BUCKET = bucket_name
+
+    def upload_to_s3(self, file: UploadFile, content: bytes) -> tuple[str, str]:
+        # Generate unique filename
+        uuid = str(uuid4.uuid4())
+        key = S3Configuration.build_key(uuid, file.filename)
+
+        # Upload
+        self.__s3_client.put_object(
+            Bucket=self.__S3_BUCKET,
+            Key=key,
+            Body=content,
+            ContentType=file.content_type,
+            ACL="public-read",  # Optional: makes file publicly accessible
+        )
+
+        # Return public URL
+        return uuid, f"https://{self.__S3_BUCKET}.s3.{self.__region_name}.amazonaws.com/{key}"
+
+    def upload_base64_to_s3(self, base64_src: str) -> tuple[str, str]:
+
+        match = re.match(r"data:(image/\w+);base64,(.*)", base64_src)
+        if not match:
+            raise ValueError("Invalid base64 image src")
+
+        mime_type, b64_data = match.groups()
+        ext = mime_type.split("/")[-1]  # png, jpg, etc.
+        content = base64.b64decode(b64_data)
+
+        # Validate max size 10MB
+        if len(content) > settings.MAX_FILE_SIZE:
+            raise ValidationException(message=EXCEED_FILE_SIZE_LIMIT.format(FILE_NAME=""), error_code=ErrorCode.VALIDATION_FAILED)
+
+        # Generate unique filename
+        uuid = str(uuid4.uuid4())
+        key = S3Configuration.build_key(uuid, ext)
+
+        # Upload
+        self.__s3_client.put_object(
+            Bucket=self.__S3_BUCKET,
+            Key=key,
+            Body=content,
+            ContentType=mime_type,
+            ACL="public-read",  # Optional: makes file publicly accessible
+        )
+
+        # Return public URL
+        return uuid, f"https://{self.__S3_BUCKET}.s3.{self.__region_name}.amazonaws.com/{key}"
+
+    def delete_from_s3(self, key: str) -> bool:
+        try:
+            self.__s3_client.delete_object(Bucket=self.__S3_BUCKET, Key=key)
+            return True
+        except ClientError as e:
+            print(f"Error deleting {key}: {e}")
+            return False
+
+    def delete_from_s3_by_file_url(self, file_url: str) -> bool:
+        """
+        Delete file from S3 based on its URL.
+        """
+        try:
+            parsed = urlparse(file_url)
+            key = parsed.path.lstrip("/")  # remove leading /
+            self.__s3_client.delete_object(Bucket=self.__S3_BUCKET, Key=key)
+            return True
+        except Exception as e:
+            print(f"Error deleting {file_url}: {e}")
+            return False
+
+    @staticmethod
+    def build_key(uuid: str, ext: str) -> str:
+        ext = ext.split(".")[-1] if ext.split(".") else ext
+        return f"uploads/{uuid}.{ext}"
+
+
+s3_config = S3Configuration(settings.S3_BUCKET, settings.REGION_BUCKET)

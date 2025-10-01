@@ -52,6 +52,9 @@ USER_WITHDRAWN = (
 WRONG_OTP_INPUT_WITHDRAW = (
     "You have entered the wrong verification code ({ATTEMPT}) time. Please contact our admin support for more information."
 )
+EXCEED_FILE_SIZE_LIMIT = "File '{FILE_NAME}' exceeds the 10MB size limit"
+UNSUPPORTED_EXTENSION_IMG = "File '{FILE_NAME}' has unsupported format. Allowed: {ALLOWED_EXTENSIONS}"
+TOO_MANY_FILE = "Too many files. Max {MAX_ATTACHMENTS} allowed"
 INVALID_FAQ_CATEGORY = "Invalid faq category"
 FAQ_NOT_FOUND = "FAQ not found"
 DUPLICATE_POSITIONS = "Duplicate positions are not allowed"

@@ -18,7 +18,13 @@ class CreateNotice(CamelCaseModel):
     content: str
     content_type: str
     is_displayed: bool
-    is_published: bool
+    is_publish_representative_image: bool
+
+
+class RepresentativeImage(CamelCaseModel):
+    url: str
+    size: int
+    name: str
 
 
 class NoticeItem(CamelCaseModel):
@@ -32,7 +38,8 @@ class NoticeItem(CamelCaseModel):
     pic: str
     is_pushed: bool
     is_displayed: bool
-    is_published: bool
+    is_publish_representative_image: bool
+    representative_image: Optional[RepresentativeImage] = None
     status: str
     created_at: datetime
 
@@ -73,7 +80,7 @@ class UpdateNotice(CamelCaseModel):
     content: str
     content_type: str
     is_displayed: bool
-    is_published: bool
+    is_publish_representative_image: bool
     is_resend_now: bool = False
 
 

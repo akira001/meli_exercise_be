@@ -1,6 +1,7 @@
 import uuid as uuid_pkg
 from datetime import datetime, timezone
 
+from bs4 import BeautifulSoup
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 from starlette import status
@@ -14,14 +15,19 @@ from src.api.v1.cms.service.notices.schemas.notices_schema import (
     UpdateNotice,
     UpdateStatusNotice,
 )
+from src.api.v1.more.schemas.notification_schema import RepresentativeImage
+from src.core.commons.error_code import ErrorCode
 from src.core.commons.error_message_commons import (
     INVALID_CONTENT_TYPE,
     INVALID_NOTICE_STATUS,
     INVALID_NOTICE_TYPE,
     NOTICE_NOT_FOUND,
     START_TIME_BEFORE_END_TIME,
+    TOO_MANY_FILE,
 )
 from src.core.commons.response_commons import Message, PaginatedAnyResponse
+from src.core.configs import settings
+from src.core.configuration.s3_configuration import S3Configuration, s3_config
 from src.core.enums.enums import (
     ContentType,
     NoticeDisplayStatus,
@@ -32,7 +38,13 @@ from src.core.exception.application_exceptions import (
     NotFoundException,
     ValidationException,
 )
-from src.core.models.models import NoticeModel, UserModel, UserNotificationModel
+from src.core.models.models import (
+    NoticeImage,
+    NoticeModel,
+    UserModel,
+    UserNotificationModel,
+)
+from src.core.utils.function_utils import is_base64_image, validate_file
 from src.scheduler import tasks
 from src.scheduler.config_scheduler import scheduler
 
@@ -68,6 +80,21 @@ def get_notices(request: NoticeFilterParams, current_user: CurrentUser, db: Sess
 
     notices_final = []
     for notice in notice_list_pagination:
+
+        notice_image = db.execute(
+            select(NoticeImage.uuid, NoticeImage.url, NoticeImage.file_name, NoticeImage.file_size).where(
+                NoticeImage.notice == notice.uuid, NoticeImage.is_representative_image.is_(True)
+            )
+        ).first()
+
+        representative_image = None
+        if notice_image:
+            representative_image = RepresentativeImage(
+                url=notice_image.url or "",
+                size=notice_image.file_size or 0,
+                name=notice_image.file_name or "",
+            )
+
         pic_name = pic_maps.get(notice.created_by) if notice.created_by else ""
         notices_final.append(
             NoticeItem(
@@ -81,7 +108,8 @@ def get_notices(request: NoticeFilterParams, current_user: CurrentUser, db: Sess
                 pic=pic_name,
                 is_pushed=notice.is_pushed,
                 is_displayed=notice.is_displayed,
-                is_published=False,
+                is_publish_representative_image=notice.is_publish_representative_image,
+                representative_image=representative_image,
                 status=notice.status.upper(),
                 created_at=notice.created_at,
             )
@@ -114,7 +142,6 @@ def create_notices(request: CreateNotice, current_user: CurrentUser, db: Session
         uuid=uuid,
         type=request.notice_type.upper(),
         title=request.title,
-        content=request.content,
         content_type=request.content_type.upper(),
         posting_start_at=request.posting_start_at,
         posting_end_at=request.posting_end_at,
@@ -124,7 +151,11 @@ def create_notices(request: CreateNotice, current_user: CurrentUser, db: Session
         created_by=current_user.user_id,
         created_at=current_time,
         updated_at=current_time,
+        is_publish_representative_image=request.is_publish_representative_image,
     )
+    content = process_html_images(notice.uuid, "", request.content, db)
+    notice.content = content
+
     db.add(notice)
 
     db.commit()
@@ -166,21 +197,24 @@ def update_notice(notice_id: str, request: UpdateNotice, current_user: CurrentUs
     old_posting_start_at = notice_model.posting_start_at
 
     current_time = datetime.now(timezone.utc)
-    notice_model.notice_type = request.notice_type.upper()
+    notice_model.type = request.notice_type.upper()
     notice_model.posting_start_at = request.posting_start_at
     notice_model.posting_end_at = request.posting_end_at
     notice_model.is_pushed = request.is_pushed
+    notice_model.is_publish_representative_image = request.is_publish_representative_image
     notice_model.status = request.status.upper()
     notice_model.title = request.title
-    notice_model.content = request.content
     notice_model.content_type = request.content_type.upper()
     notice_model.is_displayed = request.is_displayed
     notice_model.updated_at = current_time
     notice_model.updated_by = current_user.user_id
 
+    content = process_html_images(notice_id, notice_model.content, request.content, db)
+    notice_model.content = content
+
     if request.is_resend_now:
         tasks.send_job_now(notice_model, db)
-    elif old_posting_start_at != request.posting_start_at and request.posting_start_at and notice_model.is_pushed:
+    elif old_posting_start_at != request.posting_start_at.replace(tzinfo=None) and notice_model.is_pushed:
         db.execute(delete(UserNotificationModel).where(UserNotificationModel.notice_uuid == notice_id))
         scheduler.update_job_schedule(notice_id, request.posting_start_at, [notice_model])
     db.commit()
@@ -228,3 +262,89 @@ def update_status(notice_id: str, request: UpdateStatusNotice, current_user: Cur
     notice_model.updated_at = datetime.now(timezone.utc)
     notice_model.updated_by = current_user.user_id
     db.commit()
+
+
+async def upload_notice_image_representative(notice_id: str, file, db: Session):
+    notice_image = db.execute(
+        select(NoticeImage.uuid, NoticeImage.url).where(
+            NoticeImage.notice == notice_id, NoticeImage.is_representative_image.is_(True)
+        )
+    ).first()
+
+    if notice_image:
+        s3_config.delete_from_s3(S3Configuration.build_key(notice_image.uuid, notice_image.url))
+        db.execute(delete(NoticeImage).where(NoticeImage.uuid == notice_image.uuid))
+
+    content = await file.read()
+    file_size = validate_file(file, content)
+    uuid, url = s3_config.upload_to_s3(file, content)
+    db.add(
+        NoticeImage(
+            uuid=uuid,
+            notice=notice_id,
+            file_name=file.filename,
+            file_size=file_size,
+            is_representative_image=True,
+            url=url,
+        )
+    )
+    db.commit()
+
+
+def process_html_images(notice_uuid: str, original_html: str, html: str, db: Session):
+    """
+    Compare prev vs new HTML and return:
+      - final updated HTML
+      - deleted images list [{uuid, src}]
+    """
+    prev_soup = BeautifulSoup(original_html, "html.parser")
+    new_soup = BeautifulSoup(html, "html.parser")
+
+    # collect old
+    prev_imgs = {img.get("data-uuid"): img.get("src") for img in prev_soup.find_all("img") if img.get("data-uuid")}
+
+    # new imgs
+    new_imgs = {img.get("data-uuid"): img.get("src") for img in new_soup.find_all("img") if img.get("data-uuid")}
+
+    # detect deleted
+    deleted_imgs = [{"uuid": uuid, "src": prev_imgs[uuid]} for uuid in prev_imgs if uuid not in new_imgs]
+
+    if (
+        len(prev_imgs)
+        - len(deleted_imgs)
+        + sum(1 for img in new_soup.find_all("img") if img.get("src") and is_base64_image(img.get("src")))
+        > settings.MAX_ATTACHMENTS
+    ):
+        raise ValidationException(
+            message=TOO_MANY_FILE.format(MAX_ATTACHMENTS=settings.MAX_ATTACHMENTS), error_code=ErrorCode.VALIDATION_FAILED
+        )
+
+    for di in deleted_imgs:
+        s3_config.delete_from_s3_by_file_url(di["src"])
+        db.execute(delete(NoticeImage).where(NoticeImage.uuid == di["uuid"]))
+
+    # process new imgs (base64 → S3)
+    notice_images = []
+    for img in new_soup.find_all("img"):
+        uuid = img.get("data-uuid")
+        src = img.get("src")
+
+        # unchanged → skip
+        if uuid and uuid in prev_imgs:
+            continue
+
+        # new base64 → upload + assign uuid
+        if not uuid and is_base64_image(src):
+            uuid, url = s3_config.upload_base64_to_s3(src)
+            img["src"] = url
+            img["data-uuid"] = uuid
+            notice_images.append(
+                NoticeImage(
+                    uuid=uuid,
+                    notice=notice_uuid,
+                    url=url,
+                )
+            )
+
+    db.add_all(notice_images)
+    return str(new_soup)
