@@ -81,6 +81,7 @@ class UpdateNotice(CamelCaseModel):
     content_type: str
     is_displayed: bool
     is_publish_representative_image: bool
+    is_delete_representative_image: bool
     is_resend_now: bool = False
 
 
