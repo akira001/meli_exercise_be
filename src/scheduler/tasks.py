@@ -92,7 +92,9 @@ def daily_workout_checking(tz):
         )
 
         if user.device_token:
-            response = send_fcm_message(user.device_token, job_title, job_content, data={"type": job_type.name, "id": user_uuid})
+            response = send_fcm_message(
+                user.device_token, job_title, job_content, data={"type": job_type.name, "id": user_uuid}, db=db
+            )
             if not response:
                 user_noti.status_fcm = False
             else:
@@ -130,7 +132,9 @@ def one_time_job(job):
 
         if job.is_pushed and user.device_token:
             user_noti.push_sent_at = datetime.now(timezone.utc)
-            response = send_fcm_message(user.device_token, job.title, job.content, data={"type": job.type, "id": user_uuid})
+            response = send_fcm_message(
+                user.device_token, job.title, job.content, data={"type": job.type, "id": user_uuid}, db=db
+            )
 
             if not response:
                 user_noti.status_fcm = False
@@ -194,7 +198,9 @@ def send_job_now(job, db: Session):
 
         if job.is_pushed and user.device_token:
             user_noti.push_sent_at = datetime.now(timezone.utc)
-            response = send_fcm_message(user.device_token, job.title, job.content, data={"type": job.type, "id": user_uuid})
+            response = send_fcm_message(
+                user.device_token, job.title, job.content, data={"type": job.type, "id": user_uuid}, db=db
+            )
 
             if not response:
                 user_noti.status_fcm = False
@@ -237,7 +243,9 @@ def step_job(user_id, tenant_id, title, content):
     )
 
     if user_device:
-        response = send_fcm_message(user_device.device_token, job_title, job_content, data={"type": job_type, "id": user_uuid})
+        response = send_fcm_message(
+            user_device.device_token, job_title, job_content, data={"type": job_type, "id": user_uuid}, db=db
+        )
         if not response:
             user_noti.status_fcm = False
         else:
