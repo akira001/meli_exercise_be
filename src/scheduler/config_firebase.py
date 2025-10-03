@@ -3,8 +3,11 @@ import logging
 import firebase_admin
 from firebase_admin import credentials, messaging
 from firebase_admin.exceptions import FirebaseError
+from sqlalchemy import delete
 
 from src.core.configs import settings
+from src.core.database import get_db_session
+from src.core.models.models import UserDeviceModel
 
 logger = logging.getLogger(__name__)
 
@@ -47,6 +50,13 @@ def send_to_topic(topic, title, body, data=None):
     return response
 
 
+def delete_device_token(device_token: str):
+    db = get_db_session()
+    db.execute(delete(UserDeviceModel).where(UserDeviceModel.device_token == device_token))
+    db.commit()
+    db.close()
+
+
 def send_fcm_message(token, title, body, data=None):
     message = messaging.Message(
         notification=messaging.Notification(title=title, body=body),
@@ -60,4 +70,6 @@ def send_fcm_message(token, title, body, data=None):
         return response
     except FirebaseError as e:
         logger.error("FCM send failed: %s", str(e), exc_info=True)
+        delete_device_token(token)
+        logger.info("Deleted invalid device token: %s", str(token), exc_info=True)
         return None
