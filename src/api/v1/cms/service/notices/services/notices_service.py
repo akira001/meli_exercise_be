@@ -340,7 +340,7 @@ def process_html_images(notice_uuid: str, original_html: str, html: str, db: Ses
 
         # new base64 → upload + assign uuid
         if not uuid and is_base64_image(src):
-            uuid, url = s3_config.upload_base64_to_s3(src)
+            uuid, url = s3_config.upload_base64_and_convert_avif_to_s3(src)
             img["src"] = url
             img["data-uuid"] = uuid
             notice_images.append(

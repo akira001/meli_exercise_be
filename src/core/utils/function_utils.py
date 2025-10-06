@@ -1,5 +1,8 @@
 import re
+from io import BytesIO
 
+from bs4 import BeautifulSoup
+from PIL import Image
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -58,3 +61,62 @@ def is_public_url(src: str) -> bool:
     if not src:
         return False
     return src.startswith("http://") or src.startswith("https://")
+
+
+def convert_to_avif(image_bytes: bytes) -> bytes:
+    """
+    Convert image (JPEG, PNG, etc.) → AVIF format.
+    - quality: 0–100 (lower = smaller size)
+    Returns AVIF image bytes.
+    """
+    img = Image.open(BytesIO(image_bytes))
+
+    # Ensure correct color mode (AVIF supports RGB and RGBA)
+    if img.mode not in ("RGB", "RGBA"):
+        img = img.convert("RGB")
+
+    """
+    Convert image (JPG, PNG, etc.) → AVIF.
+    Compression quality is chosen based on original file size.
+    - < 1 MB → quality 85
+    - 1–3 MB → quality 75
+    - 3–5 MB → quality 65
+    - > 5 MB → quality 55
+    """
+    original_kb = len(image_bytes) / 1024
+    original_mb = original_kb / 1024
+
+    if original_mb < 1:
+        quality = 85
+    elif original_mb < 3:
+        quality = 75
+    elif original_mb < 5:
+        quality = 65
+    else:
+        quality = 55
+
+    buffer = BytesIO()
+    img.save(buffer, format="AVIF", quality=quality)
+    return buffer.getvalue()
+
+
+def replace_img_src_with_avif(html_content: str) -> str:
+    """
+    Replace all image src URLs in HTML with their AVIF versions.
+    Example: https://.../photo.png → https://.../photo.avif
+    """
+    soup = BeautifulSoup(html_content, "html.parser")
+
+    for img in soup.find_all("img", src=True):
+        src = img["src"]
+
+        # Skip data URLs (like base64)
+        if src.startswith("data:"):
+            continue
+
+        # Only replace if not already .avif
+        if not src.lower().endswith(".avif"):
+            new_src = re.sub(r"\.(png|jpg|jpeg|gif)$", ".avif", src, flags=re.IGNORECASE)
+            img["src"] = new_src
+
+    return str(soup)

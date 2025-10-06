@@ -1,4 +1,5 @@
 import base64
+import os
 import re
 import uuid as uuid4
 from urllib.parse import urlparse
@@ -11,6 +12,7 @@ from src.core.commons.error_code import ErrorCode
 from src.core.commons.error_message_commons import EXCEED_FILE_SIZE_LIMIT
 from src.core.configs import settings
 from src.core.exception.application_exceptions import ValidationException
+from src.core.utils.function_utils import convert_to_avif
 
 
 class S3Configuration:
@@ -23,7 +25,7 @@ class S3Configuration:
     def upload_to_s3(self, file: UploadFile, content: bytes) -> tuple[str, str]:
         # Generate unique filename
         uuid = str(uuid4.uuid4())
-        key = S3Configuration.build_key(uuid, file.filename)
+        key, key_compress = S3Configuration.build_key(uuid, file.filename)
 
         # Upload
         self.__s3_client.put_object(
@@ -33,10 +35,19 @@ class S3Configuration:
             ContentType=file.content_type,
         )
 
+        compressed_content: bytes = convert_to_avif(content)
+
+        self.__s3_client.put_object(
+            Bucket=self.__S3_BUCKET,
+            Key=key_compress,
+            Body=compressed_content,
+            ContentType="image/avif",
+        )
+
         # Return public URL
         return uuid, f"https://{self.__S3_BUCKET}.s3.{self.__region_name}.amazonaws.com/{key}"
 
-    def upload_base64_to_s3(self, base64_src: str) -> tuple[str, str]:
+    def upload_base64_and_convert_avif_to_s3(self, base64_src: str) -> tuple[str, str]:
 
         match = re.match(r"data:(image/\w+);base64,(.*)", base64_src)
         if not match:
@@ -52,7 +63,7 @@ class S3Configuration:
 
         # Generate unique filename
         uuid = str(uuid4.uuid4())
-        key = S3Configuration.build_key(uuid, ext)
+        key, key_compress = S3Configuration.build_key(uuid, ext)
 
         # Upload
         self.__s3_client.put_object(
@@ -62,15 +73,24 @@ class S3Configuration:
             ContentType=mime_type,
         )
 
+        compressed_content: bytes = convert_to_avif(content)
+
+        self.__s3_client.put_object(
+            Bucket=self.__S3_BUCKET,
+            Key=key_compress,
+            Body=compressed_content,
+            ContentType="image/avif",
+        )
+
         # Return public URL
         return uuid, f"https://{self.__S3_BUCKET}.s3.{self.__region_name}.amazonaws.com/{key}"
 
-    def delete_from_s3(self, key: str) -> bool:
+    def delete_from_s3(self, keys: tuple[str, str]) -> bool:
         try:
-            self.__s3_client.delete_object(Bucket=self.__S3_BUCKET, Key=key)
+            self.__s3_client.delete_object(Bucket=self.__S3_BUCKET, Delete={"Objects": [{"Key": key} for key in keys]})
             return True
         except ClientError as e:
-            print(f"Error deleting {key}: {e}")
+            print(f"Error deleting {keys}: {e}")
             return False
 
     def delete_from_s3_by_file_url(self, file_url: str) -> bool:
@@ -79,17 +99,22 @@ class S3Configuration:
         """
         try:
             parsed = urlparse(file_url)
-            key = parsed.path.lstrip("/")  # remove leading /
-            self.__s3_client.delete_object(Bucket=self.__S3_BUCKET, Key=key)
+            key = parsed.path.lstrip("/")
+
+            base, _ = os.path.splitext(key)
+            avif_key = f"{base}.avif"
+            object_keys = [key, avif_key]
+            # remove leading /
+            self.__s3_client.delete_objects(Bucket=self.__S3_BUCKET, Delete={"Objects": [{"Key": key} for key in object_keys]})
             return True
         except Exception as e:
             print(f"Error deleting {file_url}: {e}")
             return False
 
     @staticmethod
-    def build_key(uuid: str, ext: str) -> str:
+    def build_key(uuid: str, ext: str, extra_ext: str = "avif") -> tuple[str, str]:
         ext = ext.split(".")[-1] if ext.split(".") else ext
-        return f"uploads/{uuid}.{ext}"
+        return f"uploads/{uuid}.{ext}", f"uploads/{uuid}.{extra_ext}"
 
 
 s3_config = S3Configuration(settings.S3_BUCKET, settings.REGION_BUCKET)
