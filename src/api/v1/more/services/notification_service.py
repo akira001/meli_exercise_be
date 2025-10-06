@@ -23,6 +23,10 @@ from src.core.exception.application_exceptions import (
     ValidationException,
 )
 from src.core.models.models import NoticeImage, UserNotificationModel
+from src.core.utils.function_utils import (
+    replace_img_src_with_avif,
+    replace_url_extension,
+)
 
 
 def get_user_notifications(start_date: date, end_date: date, current_user: CurrentUser, db: Session) -> List[NotificationItem]:
@@ -43,7 +47,7 @@ def get_user_notifications(start_date: date, end_date: date, current_user: Curre
             posting_start_at = row.admin_posting_start_at
             notice_type = row.admin_notice_type
             title = row.admin_notice_title
-            content = row.admin_content
+            content = replace_img_src_with_avif(row.admin_content)
             content_type = row.admin_content_type
 
         representative_image = None
@@ -53,9 +57,10 @@ def get_user_notifications(start_date: date, end_date: date, current_user: Curre
                     NoticeImage.notice == row.notice_uuid, NoticeImage.is_representative_image.is_(True)
                 )
             ).first()
+
             if notice_image:
                 representative_image = RepresentativeImage(
-                    url=notice_image.url or "",
+                    url=replace_url_extension(notice_image.url, "avif") or "",
                     size=notice_image.file_size or 0,
                     name=notice_image.file_name or "",
                 )
