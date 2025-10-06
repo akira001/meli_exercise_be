@@ -1,5 +1,7 @@
+import os
 import re
 from io import BytesIO
+from urllib.parse import urlparse, urlunparse
 
 from bs4 import BeautifulSoup
 from PIL import Image
@@ -120,3 +122,10 @@ def replace_img_src_with_avif(html_content: str) -> str:
             img["src"] = new_src
 
     return str(soup)
+
+
+def replace_url_extension(url: str, new_ext: str) -> str:
+    parts = urlparse(url)
+    base, _ = os.path.splitext(parts.path)
+    new_path = base + (new_ext if new_ext.startswith(".") else f".{new_ext}")
+    return str(urlunparse(parts._replace(path=new_path)))
