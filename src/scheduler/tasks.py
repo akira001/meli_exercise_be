@@ -117,6 +117,8 @@ def one_time_job(job):
     job.status = NoticeDisplayStatus.DISPLAY
     db.add(job)
 
+    content = remove_img_tags(job.content)
+
     for user in available_users:
         current_time = datetime.now(timezone.utc)
         user_uuid = str(uuid_pkg.uuid4())
@@ -133,10 +135,11 @@ def one_time_job(job):
 
         if job.is_pushed and user.device_token:
             user_noti.push_sent_at = datetime.now(timezone.utc)
+
             response = send_fcm_message(
                 user.device_token,
                 job.title,
-                remove_img_tags(job.content),
+                content,
                 data={"type": job.type, "id": user_uuid},
                 db=db,
             )
@@ -185,6 +188,7 @@ def send_job_now(job, db: Session):
     job.status = NoticeDisplayStatus.DISPLAY
     db.add(job)
 
+    content = remove_img_tags(job.content)
     available_users = __get_available_users(db)
 
     for user in available_users:
@@ -206,7 +210,7 @@ def send_job_now(job, db: Session):
             response = send_fcm_message(
                 user.device_token,
                 job.title,
-                remove_img_tags(job.content),
+                content,
                 data={"type": job.type, "id": user_uuid},
                 db=db,
             )
