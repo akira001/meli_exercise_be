@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, File, Path, UploadFile, status
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Path, UploadFile, status
 from sqlalchemy.orm import Session
 
 from src.api.v1.cms.service.notices.schemas.notices_schema import (
@@ -40,10 +40,11 @@ def get_notices(
 @router.post("", response_model=CommonResponse)
 def create_notices(
     request: CreateNotice,
+    background_tasks: BackgroundTasks,
     current_user=Depends(require_permission(Feature.NOTIFICATION.name, Action.CREATE.name)),
     db: Session = Depends(get_db),
 ):
-    uuid_new = notices_service.create_notices(request, current_user, db)
+    uuid_new = notices_service.create_notices(request, background_tasks, current_user, db)
     return CommonResponse(
         message=Message(code=status.HTTP_200_OK),
         data=uuid_new,
@@ -69,11 +70,12 @@ def update_status(
 @router.put(NOTICE_ID, response_model=CommonResponse)
 def update_notice(
     request: UpdateNotice,
+    background_tasks: BackgroundTasks,
     notice_id: str = Path(alias="noticeId"),
     current_user=Depends(require_permission(Feature.NOTIFICATION.name, Action.UPDATE.name)),
     db: Session = Depends(get_db),
 ):
-    notices_service.update_notice(notice_id, request, current_user, db)
+    notices_service.update_notice(notice_id, request, background_tasks, current_user, db)
     return CommonResponse(
         message=Message(code=status.HTTP_200_OK),
         data=None,
@@ -83,12 +85,13 @@ def update_notice(
 
 @router.post(NOTICE_ID + UPLOAD_IMAGE_REPRESENTATIVE)
 async def upload_notice_image_representative(
+    background_tasks: BackgroundTasks,
     notice_id: str = Path(alias="noticeId"),
     file: UploadFile = File(..., description="Upload representative image"),
     db: Session = Depends(get_db),
 ):
 
-    await notices_service.upload_notice_image_representative(notice_id, file, db)
+    await notices_service.upload_notice_image_representative(notice_id, file, background_tasks, db)
     return CommonResponse(
         message=Message(code=status.HTTP_200_OK),
         data=file.filename,
