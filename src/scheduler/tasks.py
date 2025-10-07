@@ -14,7 +14,7 @@ from src.core.enums.enums import (
     UserNotificationStatus,
 )
 from src.core.models.models import NoticeModel, UserDeviceModel, UserNotificationModel
-from src.core.utils.function_utils import remove_img_tags
+from src.core.utils.function_utils import remove_all_tags
 from src.scheduler.config_firebase import send_fcm_message
 
 
@@ -117,7 +117,7 @@ def one_time_job(job):
     job.status = NoticeDisplayStatus.DISPLAY
     db.add(job)
 
-    content = remove_img_tags(job.content)
+    content = remove_all_tags(job.content)
 
     for user in available_users:
         current_time = datetime.now(timezone.utc)
@@ -188,7 +188,7 @@ def send_job_now(job, db: Session):
     job.status = NoticeDisplayStatus.DISPLAY
     db.add(job)
 
-    content = remove_img_tags(job.content)
+    content = remove_all_tags(job.content)
     available_users = __get_available_users(db)
 
     for user in available_users:
