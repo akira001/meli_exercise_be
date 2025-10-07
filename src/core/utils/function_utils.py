@@ -65,7 +65,7 @@ def is_public_url(src: str) -> bool:
     return src.startswith("http://") or src.startswith("https://")
 
 
-def convert_to_avif(image_bytes: bytes) -> bytes:
+def convert_image(image_bytes: bytes, format_type: str = "webp") -> bytes:
     """
     Convert image (JPEG, PNG, etc.) → AVIF format.
     - quality: 0–100 (lower = smaller size)
@@ -81,11 +81,11 @@ def convert_to_avif(image_bytes: bytes) -> bytes:
     quality = get_compression_quality(original_kb)
 
     buffer = BytesIO()
-    img.save(buffer, format="AVIF", quality=quality)
+    img.save(buffer, format=format_type.upper(), quality=quality, method=6)
     return buffer.getvalue()
 
 
-def replace_img_src_with_avif(html_content: str) -> str:
+def replace_img_src_with(html_content: str, extension: str) -> str:
     """
     Replace all image src URLs in HTML with their AVIF versions.
     Example: https://.../photo.png → https://.../photo.avif
@@ -99,9 +99,10 @@ def replace_img_src_with_avif(html_content: str) -> str:
         if src.startswith("data:"):
             continue
 
+        new_extension = f".{extension}"
         # Only replace if not already .avif
-        if not src.lower().endswith(".avif"):
-            new_src = re.sub(r"\.(png|jpg|jpeg|gif)$", ".avif", src, flags=re.IGNORECASE)
+        if not src.lower().endswith(new_extension):
+            new_src = re.sub(r"\.(png|jpg|jpeg|gif)$", new_extension, src, flags=re.IGNORECASE)
             img["src"] = new_src
 
     return str(soup)
@@ -122,9 +123,15 @@ def remove_img_tags(html: str, allowed_tags=("p", "br")) -> str:
     return str(soup)
 
 
-def get_compression_quality(file_size_kb: float, target_kb: int = 500, alpha: float = 1) -> int:
+def remove_all_tags(html: str) -> str:
+    """Remove all HTML tags and return plain text."""
+    soup = BeautifulSoup(html, "html.parser")
+    return soup.get_text(separator=" ", strip=True)
+
+
+def get_compression_quality(file_size_kb: float, target_kb: int = 400, alpha: float = 1) -> int:
     """
-    Estimate a single AVIF quality value (1..95) based on file size (KB),
+    Estimate a single AVIF/WEBP quality value (1..95) based on file size (KB),
     aiming to produce an output roughly <= target_kb. No loops, just math.
     - file_size_kb: input file size in KB
     - target_kb: desired max output size in KB (default 500)

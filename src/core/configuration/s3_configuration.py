@@ -12,7 +12,7 @@ from src.core.commons.error_code import ErrorCode
 from src.core.commons.error_message_commons import EXCEED_FILE_SIZE_LIMIT
 from src.core.configs import settings
 from src.core.exception.application_exceptions import ValidationException
-from src.core.utils.function_utils import convert_to_avif
+from src.core.utils.function_utils import convert_image
 
 
 class S3Configuration:
@@ -35,12 +35,12 @@ class S3Configuration:
             ContentType=file.content_type,
         )
 
-        background_tasks.add_task(self.__convert_to_avif_async, key_compress, content)
+        background_tasks.add_task(self.__convert_image_async, key_compress, content, "webp")
 
         # Return public URL
         return uuid, f"https://{self.__S3_BUCKET}.s3.{self.__region_name}.amazonaws.com/{key}"
 
-    def upload_base64_and_convert_avif_to_s3(self, base64_src: str, background_tasks: BackgroundTasks) -> tuple[str, str]:
+    def upload_base64_and_convert_image_to_s3(self, base64_src: str, background_tasks: BackgroundTasks) -> tuple[str, str]:
 
         match = re.match(r"data:(image/\w+);base64,(.*)", base64_src)
         if not match:
@@ -66,7 +66,7 @@ class S3Configuration:
             ContentType=mime_type,
         )
 
-        background_tasks.add_task(self.__convert_to_avif_async, key_compress, content)
+        background_tasks.add_task(self.__convert_image_async, key_compress, content, "webp")
 
         # Return public URL
         return uuid, f"https://{self.__S3_BUCKET}.s3.{self.__region_name}.amazonaws.com/{key}"
@@ -88,8 +88,8 @@ class S3Configuration:
             key = parsed.path.lstrip("/")
 
             base, _ = os.path.splitext(key)
-            avif_key = f"{base}.avif"
-            object_keys = [key, avif_key]
+            webp_key = f"{base}.webp"
+            object_keys = [key, webp_key]
             # remove leading /
             self.__s3_client.delete_objects(Bucket=self.__S3_BUCKET, Delete={"Objects": [{"Key": key} for key in object_keys]})
             return True
@@ -97,18 +97,18 @@ class S3Configuration:
             print(f"Error deleting {file_url}: {e}")
             return False
 
-    def __convert_to_avif_async(self, key_compress: str, img_bytes: bytes):
-        compressed_content: bytes = convert_to_avif(img_bytes)
+    def __convert_image_async(self, key_compress: str, img_bytes: bytes, format_type: str = "webp"):
+        compressed_content: bytes = convert_image(img_bytes, format_type)
 
         self.__s3_client.put_object(
             Bucket=self.__S3_BUCKET,
             Key=key_compress,
             Body=compressed_content,
-            ContentType="image/avif",
+            ContentType=f"image/{format_type}",
         )
 
     @staticmethod
-    def build_key(uuid: str, ext: str, extra_ext: str = "avif") -> tuple[str, str]:
+    def build_key(uuid: str, ext: str, extra_ext: str = "webp") -> tuple[str, str]:
         ext = ext.split(".")[-1] if ext.split(".") else ext
         return f"uploads/{uuid}.{ext}", f"uploads/{uuid}.{extra_ext}"
 
