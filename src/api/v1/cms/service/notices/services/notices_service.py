@@ -2,6 +2,7 @@ import uuid as uuid_pkg
 from datetime import datetime, timezone
 
 from bs4 import BeautifulSoup
+from fastapi import BackgroundTasks
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 from starlette import status
@@ -131,7 +132,7 @@ def get_notices(request: NoticeFilterParams, current_user: CurrentUser, db: Sess
     )
 
 
-def create_notices(request: CreateNotice, current_user: CurrentUser, db: Session):
+def create_notices(request: CreateNotice, background_tasks: BackgroundTasks, current_user: CurrentUser, db: Session):
     validate_notice_parameter(
         request.posting_start_at, request.posting_end_at, request.notice_type, request.content_type, request.status
     )
@@ -153,7 +154,7 @@ def create_notices(request: CreateNotice, current_user: CurrentUser, db: Session
         updated_at=current_time,
         is_publish_representative_image=request.is_publish_representative_image,
     )
-    content = process_html_images(notice.uuid, "", request.content, db)
+    content = process_html_images(notice.uuid, "", request.content, background_tasks, db)
     notice.content = content
 
     db.add(notice)
@@ -186,7 +187,9 @@ def get_notice_pic(notice_list, db: Session) -> dict:
     return pic_maps
 
 
-def update_notice(notice_id: str, request: UpdateNotice, current_user: CurrentUser, db: Session):
+def update_notice(
+    notice_id: str, request: UpdateNotice, background_tasks: BackgroundTasks, current_user: CurrentUser, db: Session
+):
     validate_notice_parameter(
         request.posting_start_at, request.posting_end_at, request.notice_type, request.content_type, request.status
     )
@@ -211,7 +214,7 @@ def update_notice(notice_id: str, request: UpdateNotice, current_user: CurrentUs
     notice_model.updated_at = current_time
     notice_model.updated_by = current_user.user_id
 
-    content = process_html_images(notice_id, notice_model.content, request.content, db)
+    content = process_html_images(notice_id, notice_model.content, request.content, background_tasks, db)
     notice_model.content = content
 
     if request.is_delete_representative_image:
@@ -269,7 +272,7 @@ def update_status(notice_id: str, request: UpdateStatusNotice, current_user: Cur
     db.commit()
 
 
-async def upload_notice_image_representative(notice_id: str, file, db: Session):
+async def upload_notice_image_representative(notice_id: str, file, background_tasks: BackgroundTasks, db: Session):
     notice_image = db.execute(
         select(NoticeImage.uuid, NoticeImage.url).where(
             NoticeImage.notice == notice_id, NoticeImage.is_representative_image.is_(True)
@@ -282,7 +285,7 @@ async def upload_notice_image_representative(notice_id: str, file, db: Session):
 
     content = await file.read()
     file_size = validate_file(file, content)
-    uuid, url = s3_config.upload_to_s3(file, content)
+    uuid, url = s3_config.upload_to_s3(file, background_tasks, content)
     db.add(
         NoticeImage(
             uuid=uuid,
@@ -296,7 +299,7 @@ async def upload_notice_image_representative(notice_id: str, file, db: Session):
     db.commit()
 
 
-def process_html_images(notice_uuid: str, original_html: str, html: str, db: Session):
+def process_html_images(notice_uuid: str, original_html: str, html: str, background_tasks: BackgroundTasks, db: Session):
     """
     Compare prev vs new HTML and return:
       - final updated HTML
@@ -340,7 +343,7 @@ def process_html_images(notice_uuid: str, original_html: str, html: str, db: Ses
 
         # new base64 → upload + assign uuid
         if not uuid and is_base64_image(src):
-            uuid, url = s3_config.upload_base64_and_convert_avif_to_s3(src)
+            uuid, url = s3_config.upload_base64_and_convert_avif_to_s3(src, background_tasks)
             img["src"] = url
             img["data-uuid"] = uuid
             notice_images.append(

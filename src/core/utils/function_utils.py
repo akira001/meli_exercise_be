@@ -77,25 +77,8 @@ def convert_to_avif(image_bytes: bytes) -> bytes:
     if img.mode not in ("RGB", "RGBA"):
         img = img.convert("RGB")
 
-    """
-    Convert image (JPG, PNG, etc.) → AVIF.
-    Compression quality is chosen based on original file size.
-    - < 1 MB → quality 85
-    - 1–3 MB → quality 75
-    - 3–5 MB → quality 65
-    - > 5 MB → quality 55
-    """
     original_kb = len(image_bytes) / 1024
-    original_mb = original_kb / 1024
-
-    if original_mb < 1:
-        quality = 85
-    elif original_mb < 3:
-        quality = 75
-    elif original_mb < 5:
-        quality = 65
-    else:
-        quality = 55
+    quality = get_compression_quality(original_kb)
 
     buffer = BytesIO()
     img.save(buffer, format="AVIF", quality=quality)
@@ -129,3 +112,22 @@ def replace_url_extension(url: str, new_ext: str) -> str:
     base, _ = os.path.splitext(parts.path)
     new_path = base + (new_ext if new_ext.startswith(".") else f".{new_ext}")
     return str(urlunparse(parts._replace(path=new_path)))
+
+
+def get_compression_quality(file_size_kb: float, target_kb: int = 500, alpha: float = 1) -> int:
+    """
+    Estimate a single AVIF quality value (1..95) based on file size (KB),
+    aiming to produce an output roughly <= target_kb. No loops, just math.
+    - file_size_kb: input file size in KB
+    - target_kb: desired max output size in KB (default 500)
+    - alpha: exponent controlling aggressiveness (0.0..1.0). 0.5 = sqrt scaling.
+    """
+    if file_size_kb <= 0:
+        raise ValueError("file_size_kb must be > 0")
+
+    # raw formula
+    raw_q = 95.0 * (target_kb / file_size_kb) ** alpha
+
+    # clamp to Pillow-acceptable range (1..95)
+    quality = max(1, min(95, raw_q))
+    return int(round(quality))

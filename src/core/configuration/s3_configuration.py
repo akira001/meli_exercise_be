@@ -6,7 +6,7 @@ from urllib.parse import urlparse
 
 import boto3
 from botocore.exceptions import ClientError
-from fastapi import UploadFile
+from fastapi import BackgroundTasks, UploadFile
 
 from src.core.commons.error_code import ErrorCode
 from src.core.commons.error_message_commons import EXCEED_FILE_SIZE_LIMIT
@@ -22,7 +22,7 @@ class S3Configuration:
         self.__region_name = region_name
         self.__S3_BUCKET = bucket_name
 
-    def upload_to_s3(self, file: UploadFile, content: bytes) -> tuple[str, str]:
+    def upload_to_s3(self, file: UploadFile, background_tasks: BackgroundTasks, content: bytes) -> tuple[str, str]:
         # Generate unique filename
         uuid = str(uuid4.uuid4())
         key, key_compress = S3Configuration.build_key(uuid, file.filename)
@@ -35,19 +35,12 @@ class S3Configuration:
             ContentType=file.content_type,
         )
 
-        compressed_content: bytes = convert_to_avif(content)
-
-        self.__s3_client.put_object(
-            Bucket=self.__S3_BUCKET,
-            Key=key_compress,
-            Body=compressed_content,
-            ContentType="image/avif",
-        )
+        background_tasks.add_task(self.__convert_to_avif_async, key_compress, content)
 
         # Return public URL
         return uuid, f"https://{self.__S3_BUCKET}.s3.{self.__region_name}.amazonaws.com/{key}"
 
-    def upload_base64_and_convert_avif_to_s3(self, base64_src: str) -> tuple[str, str]:
+    def upload_base64_and_convert_avif_to_s3(self, base64_src: str, background_tasks: BackgroundTasks) -> tuple[str, str]:
 
         match = re.match(r"data:(image/\w+);base64,(.*)", base64_src)
         if not match:
@@ -73,14 +66,7 @@ class S3Configuration:
             ContentType=mime_type,
         )
 
-        compressed_content: bytes = convert_to_avif(content)
-
-        self.__s3_client.put_object(
-            Bucket=self.__S3_BUCKET,
-            Key=key_compress,
-            Body=compressed_content,
-            ContentType="image/avif",
-        )
+        background_tasks.add_task(self.__convert_to_avif_async, key_compress, content)
 
         # Return public URL
         return uuid, f"https://{self.__S3_BUCKET}.s3.{self.__region_name}.amazonaws.com/{key}"
@@ -110,6 +96,16 @@ class S3Configuration:
         except Exception as e:
             print(f"Error deleting {file_url}: {e}")
             return False
+
+    def __convert_to_avif_async(self, key_compress: str, img_bytes: bytes):
+        compressed_content: bytes = convert_to_avif(img_bytes)
+
+        self.__s3_client.put_object(
+            Bucket=self.__S3_BUCKET,
+            Key=key_compress,
+            Body=compressed_content,
+            ContentType="image/avif",
+        )
 
     @staticmethod
     def build_key(uuid: str, ext: str, extra_ext: str = "avif") -> tuple[str, str]:
