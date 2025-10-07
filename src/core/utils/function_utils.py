@@ -114,6 +114,14 @@ def replace_url_extension(url: str, new_ext: str) -> str:
     return str(urlunparse(parts._replace(path=new_path)))
 
 
+def remove_img_tags(html: str, allowed_tags=("p", "br")) -> str:
+    soup = BeautifulSoup(html, "html.parser")
+    for tag in soup.find_all(True):  # True matches all tags
+        if tag.name not in allowed_tags:
+            tag.unwrap()  # remove tag but keep content
+    return str(soup)
+
+
 def get_compression_quality(file_size_kb: float, target_kb: int = 500, alpha: float = 1) -> int:
     """
     Estimate a single AVIF quality value (1..95) based on file size (KB),
