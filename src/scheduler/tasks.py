@@ -14,7 +14,7 @@ from src.core.enums.enums import (
     UserNotificationStatus,
 )
 from src.core.models.models import NoticeModel, UserDeviceModel, UserNotificationModel
-from src.core.utils.function_utils import replace_img_src_with_avif
+from src.core.utils.function_utils import remove_img_tags
 from src.scheduler.config_firebase import send_fcm_message
 
 
@@ -136,7 +136,7 @@ def one_time_job(job):
             response = send_fcm_message(
                 user.device_token,
                 job.title,
-                replace_img_src_with_avif(job.content),
+                remove_img_tags(job.content),
                 data={"type": job.type, "id": user_uuid},
                 db=db,
             )
@@ -206,7 +206,7 @@ def send_job_now(job, db: Session):
             response = send_fcm_message(
                 user.device_token,
                 job.title,
-                replace_img_src_with_avif(job.content),
+                remove_img_tags(job.content),
                 data={"type": job.type, "id": user_uuid},
                 db=db,
             )
