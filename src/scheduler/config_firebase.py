@@ -54,8 +54,11 @@ def delete_device_token(device_token: str, db):
 
 
 def send_fcm_message(token, title, body, data, db):
+    trimmed_title = (title or "")[:150]
+    trimmed_body = (body or "")[:150]
+
     message = messaging.Message(
-        notification=messaging.Notification(title=title, body=body),
+        notification=messaging.Notification(title=trimmed_title, body=trimmed_body),
         data=data,
         token=token,
     )
@@ -64,8 +67,10 @@ def send_fcm_message(token, title, body, data, db):
         response = messaging.send(message)
         logger.info("FCM send successfully: %s", response)
         return response
-    except FirebaseError as e:
-        logger.error("FCM send failed: %s", str(e), exc_info=True)
+    except messaging.UnregisteredError:
         delete_device_token(token, db)
         logger.info("Deleted invalid device token: %s", str(token), exc_info=True)
+        return None
+    except FirebaseError as e:
+        logger.error("FCM send failed: %s", str(e), exc_info=True)
         return None
