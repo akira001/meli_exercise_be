@@ -55,7 +55,7 @@ def get_user_notifications(start_date: date, end_date: date, current_user: Curre
                 )
             ).first()
 
-            if notice_image:
+            if notice_image and row.admin_is_publish_representative_image:
                 representative_image = RepresentativeImage(
                     url=replace_url_extension(notice_image.url, "webp") or "",
                     size=notice_image.file_size or 0,

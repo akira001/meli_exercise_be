@@ -11,7 +11,8 @@ def get_user_notification_history(start_date: date, end_date: date, user: Curren
         """
         SELECT DISTINCT ON (un.user_id, un.tenant_id, un.notice_uuid)
             un.*, n.posting_start_at as admin_posting_start_at, n."type" as admin_notice_type,
-            n.title as admin_notice_title, n.content_type as admin_content_type, n."content" as admin_content
+            n.title as admin_notice_title, n.content_type as admin_content_type, n."content" as admin_content,
+            n.is_publish_representative_image as admin_is_publish_representative_image
         FROM user_notifications un
             LEFT JOIN notices n
         ON un.notice_uuid = n.uuid
