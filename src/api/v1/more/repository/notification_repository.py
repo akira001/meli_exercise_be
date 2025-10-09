@@ -40,3 +40,30 @@ def get_user_notification_history(start_date: date, end_date: date, user: Curren
     ).fetchall()
 
     return results
+
+
+def get_notification_detail(user_noti_uuid: str, db: Session):
+    sql = text(
+        """
+        SELECT un.*,
+               n.posting_start_at AS admin_posting_start_at,
+               n.type             AS admin_notice_type,
+               n.title            AS admin_notice_title,
+               n.content_type     AS admin_content_type,
+               n.content          AS admin_content,
+               n.is_publish_representative_image AS admin_is_publish_representative_image
+        FROM user_notifications un
+                 LEFT JOIN
+             notices n ON un.notice_uuid = n.uuid
+        WHERE un.uuid = :user_noti_uuid
+        """
+    )
+
+    results = db.execute(
+        sql,
+        {
+            "user_noti_uuid": user_noti_uuid,
+        },
+    ).fetchall()
+
+    return results

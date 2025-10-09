@@ -34,11 +34,24 @@ def get_user_notifications(
 def update_status_user_notification(
     request: UpdateStatusNotification,
     notice_id: str = Path(alias="noticeId"),
-    current_user=Depends(require_permission(Feature.NOTIFICATION.name, Action.READ.name)),
+    current_user=Depends(require_permission(Feature.NOTIFICATION.name, Action.UPDATE.name)),
     db: Session = Depends(get_db),
 ):
     return CommonResponse(
         message=Message(code=status.HTTP_200_OK),
         data=notification_service.update_status_user_notification(notice_id, request, current_user, db),
+        success=True,
+    )
+
+
+@router.get(NOTICE_ID, response_model=CommonResponse)
+def get_user_notification_detail(
+    notice_id: str = Path(alias="noticeId"),
+    current_user=Depends(require_permission(Feature.NOTIFICATION.name, Action.READ.name)),
+    db: Session = Depends(get_db),
+):
+    return CommonResponse(
+        message=Message(code=status.HTTP_200_OK),
+        data=notification_service.get_user_notification_detail(notice_id, current_user, db),
         success=True,
     )
