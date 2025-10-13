@@ -1,7 +1,8 @@
+import random
 from datetime import datetime, timedelta, timezone
 from typing import Callable, List
 
-from sqlalchemy import select
+from sqlalchemy import exists, select
 from sqlalchemy.orm import Session, joinedload
 
 from src.api.auth.schemas.auth_schemas import CurrentUser
@@ -11,26 +12,47 @@ from src.api.v1.exercise.schemas.exercise_schemas import (
     BasicInformation,
     BasicInformationUpdate,
     CreateAccessLog,
+    CreateDeviceToken,
+    OtpVerifyWithdraw,
     TreatmentBasicInfo,
     UserInfo,
 )
+from src.core.commons.error_code import ErrorCode
 from src.core.commons.error_message_commons import (
     MISSING_SENT_BASIC_INFO,
+    OTP_EXPIRED,
+    OTP_EXPIRED_NOT_FOUND,
     USER_NOT_FOUND,
+    WRONG_OTP_INPUT_WITHDRAW,
 )
-from src.core.constants.data_constants import COUNTRY_CODE_TO_TIMEZONE, PHONE_DEFAULT
+from src.core.configs import settings
+from src.core.constants.data_constants import (
+    COUNTRY_CODE_TO_TIMEZONE,
+    MAX_ATTEMPTS,
+    OTP_DEFAULT,
+    OTP_EXPIRY_SECONDS,
+    ROOT_PHONE,
+)
 from src.core.constants.protocol_constants import PROTOCOL_TYPE
 from src.core.enums.enums import Gender, HealthHistoryType, MemberStatus, ProtocolStatus
-from src.core.exception.application_exceptions import NotFoundException
+from src.core.exception.application_exceptions import (
+    NoDataException,
+    NotFoundException,
+    WrongOtpException,
+)
 from src.core.models.models import (
     AccessLogModel,
     HealthHistoryModel,
+    UserDeviceModel,
     UserModel,
     UserTenantModel,
     UserTreatmentModel,
 )
-from src.wrs.api import user_client
+from src.wrs.api import user_client, wrs_auth
 from src.wrs.schemas.user_schemas import UserBasicInfoWRS
+
+otp_attempts = {}
+otp_store = {}
 
 
 def save_basic_information(
@@ -284,7 +306,7 @@ def get_basic_information(current_user: CurrentUser, db: Session) -> UserInfo:
             )
         )
     return UserInfo(
-        phone_number="" if user.phone == PHONE_DEFAULT else user.phone,
+        phone_number=user.phone,
         join_via=user.join_method.upper() if user.join_method else "",
         name=user.user_name or "",
         date_of_birth=user_tenant.date_of_birth,
@@ -407,18 +429,6 @@ def update_member_status_by_treatment(
         update_member_status_by_protocol(protocol, user, tenant_id, False, db)
 
 
-def withdraw_user_account(current_user: CurrentUser, db: Session):
-    user = db.execute(select(UserModel).where(UserModel.id == current_user.user_id)).scalar_one_or_none()
-    if not user:
-        raise NotFoundException(USER_NOT_FOUND)
-    current_time = datetime.now(timezone.utc)
-    user.is_active = False
-    user.member_status = MemberStatus.WITHDRAWN.name
-    user.changed_status_at = current_time
-    user.deleted_at = current_time
-    db.commit()
-
-
 def create_user_access_log(
     request: CreateAccessLog,
     current_user: CurrentUser,
@@ -437,4 +447,105 @@ def create_user_access_log(
         end_at=request.end_at,
     )
     db.add(access_log)
+    db.commit()
+
+
+def create_device_token(
+    request: CreateDeviceToken,
+    current_user: CurrentUser,
+    db: Session,
+):
+
+    device_token_exists = db.scalar(select(exists().where(UserDeviceModel.device_token == request.device_token)))
+    if device_token_exists:
+        return
+
+    current_time = datetime.now(timezone.utc)
+    db.add(
+        UserDeviceModel(
+            user_id=current_user.user_id,
+            tenant_id=current_user.tenant.id,
+            device_token=request.device_token,
+            created_at=current_time,
+            updated_at=current_time,
+        )
+    )
+    db.commit()
+
+
+def request_otp_withdraw(
+    current_user: CurrentUser,
+    db: Session,
+):
+    user_id = current_user.user_id
+    tenant_id = current_user.tenant.id
+    phone = current_user.phone
+
+    country_code_log = db.execute(
+        select(AccessLogModel.country_code)
+        .where(
+            AccessLogModel.user_id == user_id,
+            AccessLogModel.tenant_id == tenant_id,
+        )
+        .order_by(AccessLogModel.start_at.desc())
+        .limit(1)
+    ).scalar_one_or_none()
+
+    country_code = country_code_log or ""
+
+    otp = OTP_DEFAULT
+    if not settings.IS_SANDBOX and phone not in ROOT_PHONE.values():
+        otp = str(random.randint(1000, 9999))
+        wrs_auth.sent_otp(current_user.phone, country_code, otp)
+
+    expires_at = datetime.now(timezone.utc) + timedelta(seconds=OTP_EXPIRY_SECONDS)
+
+    otp_store[phone] = (otp, expires_at)
+
+    user_model = db.execute(select(UserModel).where(UserModel.id == user_id)).scalar_one_or_none()
+    user_model.otp = otp
+    db.commit()
+
+
+def verify_otp_and_withdraw(
+    request: OtpVerifyWithdraw,
+    current_user: CurrentUser,
+    db: Session,
+):
+    user_id = current_user.user_id
+    phone = current_user.phone
+    otp = request.otp
+
+    record = otp_store.get(phone)
+    if not record:
+        raise NoDataException(OTP_EXPIRED_NOT_FOUND)
+
+    current_time = datetime.now(timezone.utc)
+    stored_otp, expires_at = record
+    if current_time > expires_at:
+        otp_store.pop(phone, None)
+        raise NoDataException(OTP_EXPIRED)
+
+    user_model = db.execute(select(UserModel).where(UserModel.id == user_id)).scalar_one_or_none()
+    if not user_model:
+        raise NotFoundException(USER_NOT_FOUND)
+
+    count = otp_attempts.get(phone, 0)
+    if user_model.otp != otp:
+        count += 1
+        otp_attempts[phone] = count
+
+        if count < MAX_ATTEMPTS:
+            raise WrongOtpException(WRONG_OTP_INPUT_WITHDRAW.format(ATTEMPT=count), ErrorCode.WRONG_OTP_INPUT)
+        else:
+            raise WrongOtpException(WRONG_OTP_INPUT_WITHDRAW.format(ATTEMPT=MAX_ATTEMPTS), ErrorCode.WRONG_OTP_INPUT)
+
+    otp_attempts.pop(phone, None)
+    otp_store.pop(phone, None)
+
+    user_model.is_active = False
+    user_model.member_status = MemberStatus.WITHDRAWN.name
+    user_model.changed_status_at = current_time
+    user_model.deleted_at = current_time
+
     db.commit()

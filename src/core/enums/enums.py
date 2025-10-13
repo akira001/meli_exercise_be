@@ -40,6 +40,8 @@ class Feature(Enum):
     MEMBER_SETTING = "MEMBER_SETTING"
     ONGOING_PROGRAM = "ONGOING_PROGRAM"
     INQUIRY = "INQUIRY"
+    NOTIFICATION = "NOTIFICATION"
+    FAQ = "FAQ"
 
 
 class FeatureDetail(Enum):
@@ -75,6 +77,8 @@ class FeatureDetail(Enum):
     SUBSCRIBER_CONSULTANT_SERVICE_SUB_ADMIN = "SUBSCRIBER_CONSULTANT:SUB"
     CUSTOM_PROTOCOL_CHANNEL_SERVICE_SUPER_ADMIN = "CUSTOM_PROTOCOL:SSA"
     CUSTOM_PROTOCOL_CHANNEL_SERVICE_SUB_ADMIN = "CUSTOM_PROTOCOL:SUB"
+    FAQ_SERVICE_SUPER_ADMIN = "FAQ:SSA"
+    FAQ_SERVICE_SUB_ADMIN = "FAQ:SUB"
 
 
 class WebType(Enum):
@@ -258,6 +262,53 @@ class InquirySearchType(str, Enum):
     MEMBER_NAME = "MEMBER_NAME"
     PHONE = "PHONE"
     QUESTION = "QUESTION"
+
+
+class NoticeType(str, Enum):
+    NOTICE = "NOTICE"
+    ISSUE_MAINTENANCE = "ISSUE_MAINTENANCE"
+    EVENT = "EVENT"
+    WORKOUT_EXERCISE = "WORKOUT_EXERCISE"
+    WORKOUT_STEPS = "WORKOUT_STEPS"
+
+
+class ContentType(str, Enum):
+    EDITOR = "EDITOR"
+    HTML = "HTML"
+    TEXT = "TEXT"
+
+
+class NoticeDisplayStatus(str, Enum):
+    PENDING = "PENDING"
+    DISPLAY = "DISPLAY"
+    NOT_DISPLAY = "NOT_DISPLAY"
+
+
+class NoticeSearchType(str, Enum):
+    TITLE = "TITLE"
+    TITLE_CONTENT = "TITLE_CONTENT"
+    PIC = "PIC"
+
+
+class UserNotificationStatus(str, Enum):
+    READ = "READ"
+    UNREAD = "UNREAD"
+
+
+class JobType(Enum):
+    WORKOUT_EXERCISE = (
+        "오늘 맞춤 운동을 시작해 보세요!",
+        "아무리 바빠도 건강까지 포기할 순 있나요. 오늘도 건강하게 운동을 이 어가세요",
+    )
+
+
+class FaqSearchType(str, Enum):
+    QUESTION_ANSWER = "QUESTION_ANSWER"
+    PIC = "PIC"
+
+
+class FaqCategory(str, Enum):
+    COMMON = "COMMON"
 
 
 EXTENSION_MAP = {

@@ -40,3 +40,21 @@ AT_LEAST_ONE_BLOOD_PRESSURE_MEASUREMENT_REQUIRED = "At least one blood pressure 
 INVALID_INQUIRY_STAUS = "Invalid inquiry status"
 INQUIRY_ALREADY_READ = "This inquiry has been read by the user."
 INVALID_INQUIRY_STATE = "Invalid inquiry state"
+INVALID_NOTICE_TYPE = "Invalid notice type"
+INVALID_CONTENT_TYPE = "Invalid content type"
+INVALID_NOTICE_STATUS = "Invalid notice status"
+NOTICE_NOT_FOUND = "Notice not found"
+START_TIME_BEFORE_END_TIME = "The start time must be earlier than end time"
+INVALID_USER_NOTICE_STATUS = "Invalid user notification status"
+USER_WITHDRAWN = (
+    "The member linked to this phone number has already withdrawn. For further details, please contact our consultant support."
+)
+WRONG_OTP_INPUT_WITHDRAW = (
+    "You have entered the wrong verification code ({ATTEMPT}) time. Please contact our admin support for more information."
+)
+EXCEED_FILE_SIZE_LIMIT = "File '{FILE_NAME}' exceeds the 10MB size limit"
+UNSUPPORTED_EXTENSION_IMG = "File '{FILE_NAME}' has unsupported format. Allowed: {ALLOWED_EXTENSIONS}"
+TOO_MANY_FILE = "Too many files. Max {MAX_ATTACHMENTS} allowed"
+INVALID_FAQ_CATEGORY = "Invalid faq category"
+FAQ_NOT_FOUND = "FAQ not found"
+DUPLICATE_POSITIONS = "Duplicate positions are not allowed"

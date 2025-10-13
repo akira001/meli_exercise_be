@@ -24,3 +24,11 @@ class PaginatedResponse(BaseModel):
     size: int = 20
     total: int = 0
     data: List[T] = Field(default_factory=list)
+
+
+class PaginatedAnyResponse(BaseModel):
+    message: Message
+    page: int = 1
+    size: int = 20
+    total: int = 0
+    data: Optional[T] = None

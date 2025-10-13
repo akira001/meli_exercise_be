@@ -13,6 +13,7 @@ from src.api.auth.schemas.auth_schemas import (
     OtpVerify,
     TokenResponse,
 )
+from src.core.commons.error_code import ErrorCode
 from src.core.commons.error_message_commons import (
     ACCOUNT_DEACTIVATED,
     INVALID_PHONE_FORMAT,
@@ -29,7 +30,13 @@ from src.core.commons.message_commons import (
     REFRESHED_TOKEN_EXPIRED,
 )
 from src.core.configs import settings
-from src.core.constants.data_constants import PHONE_DEFAULT, PHONE_PATTERN, ROOT_PHONE
+from src.core.constants.data_constants import (
+    MAX_ATTEMPTS,
+    OTP_DEFAULT,
+    OTP_EXPIRY_SECONDS,
+    PHONE_PATTERN,
+    ROOT_PHONE,
+)
 from src.core.enums import enums
 from src.core.enums.enums import JoinMethod, MemberStatus, Role
 from src.core.exception.application_exceptions import (
@@ -52,8 +59,6 @@ from src.core.models.models import (
 )
 from src.wrs.api import wrs_auth
 
-MAX_ATTEMPTS = 3
-OTP_EXPIRY_SECONDS = 180
 otp_attempts = {}
 otp_store = {}
 banned_numbers = set()
@@ -67,22 +72,14 @@ def create_otp(phone: str, country_code: str, is_mobile: bool, extra_check: bool
     if not tenant:
         raise NotFoundException(TENANT_NOT_FOUND)
 
-    user = db.query(UserModel).filter(UserModel.phone == phone).first()
+    user = db.query(UserModel).filter(UserModel.phone == phone, UserModel.deleted_at.is_(None)).first()
 
     current_time = datetime.now(timezone.utc)
-    if user and user.deleted_at:
-        days_since_deletion = (current_time.date() - user.deleted_at.date()).days
-        if days_since_deletion < 30:
-            raise AccountDeactivatedException(ACCOUNT_DEACTIVATED)
-        else:
-            user.phone = PHONE_DEFAULT
-            db.flush()
-            user = None
 
     if user and not user.is_active:
-        raise AccountDeactivatedException(ACCOUNT_DEACTIVATED)
+        raise AccountDeactivatedException(ACCOUNT_DEACTIVATED, ErrorCode.USER_DEACTIVATED)
 
-    otp = "1234"
+    otp = OTP_DEFAULT
     if not settings.IS_SANDBOX and phone not in ROOT_PHONE.values():
         otp = str(random.randint(1000, 9999))
 
@@ -151,7 +148,7 @@ def verify_otp_and_login(request: OtpVerify, api_key: str, extra_check: bool, db
     otp = request.otp
 
     if phone in banned_numbers:
-        raise AccountDeactivatedException(ACCOUNT_DEACTIVATED)
+        raise AccountDeactivatedException(ACCOUNT_DEACTIVATED, ErrorCode.USER_DEACTIVATED)
 
     record = otp_store.get(phone)
     if not record:
@@ -163,12 +160,12 @@ def verify_otp_and_login(request: OtpVerify, api_key: str, extra_check: bool, db
         otp_store.pop(phone, None)
         raise NoDataException(OTP_EXPIRED)
 
-    user: UserModel | None = db.query(UserModel).filter(UserModel.phone == phone).first()
+    user: UserModel | None = db.query(UserModel).filter(UserModel.phone == phone, UserModel.deleted_at.is_(None)).first()
     if not user:
         raise NotFoundException(USER_NOT_FOUND)
 
     if not user.is_active:
-        raise AccountDeactivatedException(ACCOUNT_DEACTIVATED)
+        raise AccountDeactivatedException(ACCOUNT_DEACTIVATED, ErrorCode.USER_DEACTIVATED)
 
     count = otp_attempts.get(phone, 0)
     if user.otp != otp:
@@ -176,10 +173,16 @@ def verify_otp_and_login(request: OtpVerify, api_key: str, extra_check: bool, db
         otp_attempts[phone] = count
 
         if count < MAX_ATTEMPTS:
-            raise WrongOtpException(WRONG_OTP_ATTEMPT.format(ATTEMPT=count, ATTEMPT_REMAINING=MAX_ATTEMPTS - count))
+            raise WrongOtpException(
+                WRONG_OTP_ATTEMPT.format(ATTEMPT=count, ATTEMPT_REMAINING=MAX_ATTEMPTS - count), ErrorCode.WRONG_OTP_INPUT
+            )
+        else:
+            raise WrongOtpException(
+                WRONG_OTP_ATTEMPT.format(ATTEMPT=MAX_ATTEMPTS, ATTEMPT_REMAINING=0), ErrorCode.WRONG_OTP_INPUT
+            )
 
         # banned_numbers.add(phone)
-        raise AccountDeactivatedException(ACCOUNT_DEACTIVATED)
+        # raise AccountDeactivatedException(ACCOUNT_DEACTIVATED, ErrorCode.USER_DEACTIVATED)
 
     user.last_login = current_time
 
@@ -326,6 +329,8 @@ def get_permissions_basic_info_user(role, db):
                 enums.Feature.SUMMARY.name,
                 enums.Feature.ONGOING_PROGRAM.name,
                 enums.Feature.INQUIRY.name,
+                enums.Feature.NOTIFICATION.name,
+                enums.Feature.FAQ.name,
             ]
         ),
         PermissionModel.action.in_([enums.Action.CREATE.name, enums.Action.READ.name, enums.Action.UPDATE.name]),

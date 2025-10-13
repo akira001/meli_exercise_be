@@ -8,17 +8,25 @@ from src.api.auth.routes import (
     user_auth_routes,
 )
 from src.api.v1.cms.account.routes import (
+    admin_info_routes,
     agency_account_setting_routes,
     service_account_setting_routes,
 )
+from src.api.v1.cms.service.faq_management.routes import faq_management_routes
 from src.api.v1.cms.service.inquiry_management.routes import inquiry_management_routes
 from src.api.v1.cms.service.member.routes import (
     member_history_routes,
     member_setting_routes,
 )
+from src.api.v1.cms.service.notices.routes import notices_routes
 from src.api.v1.exercise.routes import exercise_routes
 from src.api.v1.history.routes import history_route
-from src.api.v1.more.routes import inquiry_route, ongoing_program_route
+from src.api.v1.more.routes import (
+    faq_route,
+    inquiry_route,
+    notification_route,
+    ongoing_program_route,
+)
 from src.api.v1.step.routes import step_route
 from src.api.v1.summary.routes import summary_route
 from src.api.v1.workout.routes import (
@@ -37,7 +45,10 @@ from src.core.middleware import (
     ServiceValidationMiddleware,
     UserValidationMiddleware,
 )
+from src.scheduler.config_firebase import initialize_firebase
+from src.scheduler.config_scheduler import scheduler
 
+# from scheduler.config_firebase import initialize_firebase
 main_app = FastAPI(title="Main Gateway", docs_url=None, redoc_url=None, openapi_url=None)
 mobile_app = FastAPI(
     docs_url="/api/docs", openapi_url="/api/docs/openapi.json", middleware=[Middleware(UserValidationMiddleware)]
@@ -73,9 +84,11 @@ MOBILE_ROUTES = [
     step_route,
     ongoing_program_route,
     inquiry_route,
+    notification_route,
+    faq_route,
 ]
 
-AGENCY_ROUTES = [agency_auth_routes, agency_account_setting_routes]
+AGENCY_ROUTES = [agency_auth_routes, agency_account_setting_routes, admin_info_routes]
 
 SERVICE_ROUTES = [
     service_auth_routes,
@@ -83,6 +96,9 @@ SERVICE_ROUTES = [
     member_setting_routes,
     member_history_routes,
     inquiry_management_routes,
+    notices_routes,
+    admin_info_routes,
+    faq_management_routes,
 ]
 
 for route in MOBILE_ROUTES:
@@ -94,6 +110,9 @@ for route in AGENCY_ROUTES:
 for route in SERVICE_ROUTES:
     service_app.include_router(route.router)
 
+
+initialize_firebase()
+scheduler.start()
 
 main_app.mount(API + "/agency", agency_app)
 main_app.mount(API + "/service", service_app)

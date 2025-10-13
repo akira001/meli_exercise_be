@@ -48,8 +48,12 @@ def get_inquiry_list(request: InquiryFilterParams, current_user: CurrentUser, db
     if request.search_type and request.search_value:
         query = _apply_inquiry_search_filters(request, query)
 
+    total_results = query.all()
+    count_pending = sum(1 for inquiry in total_results if inquiry.state == InquiryState.PENDING.name)
+    count_completed = sum(1 for inquiry in total_results if inquiry.state == InquiryState.COMPLETED.name)
+    total = len(total_results)
+
     inquiry_list_pagination = query.offset(skip).limit(size).all()
-    total = query.count()
 
     pic_maps = get_inquiry_pic(inquiry_list_pagination, db)
     user_tuples = get_inquiry_users_info(inquiry_list_pagination, db)
@@ -86,12 +90,11 @@ def get_inquiry_list(request: InquiryFilterParams, current_user: CurrentUser, db
 
     data = (
         {
-            "count_pending": sum(inquiry.state == InquiryState.PENDING.name for inquiry in inquiry_list_final),
-            "count_completed": sum(inquiry.state == InquiryState.COMPLETED.name for inquiry in inquiry_list_final),
+            "count_pending": count_pending,
+            "count_completed": count_completed,
             "inquiries": inquiry_list_final,
         },
     )
-
     return PaginatedResponse(
         message=Message(code=status.HTTP_200_OK),
         page=page,

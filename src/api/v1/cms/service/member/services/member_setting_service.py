@@ -114,7 +114,7 @@ def get_members_info(request: MemberFilterParams, current_user: CurrentUser, db:
         user_id = item.user_id
         tenant_id = item.tenant_id
         member = item.user
-        member_phone = "" if member.phone == PHONE_DEFAULT else member.phone
+        member_phone = member.phone
 
         access_log = db.execute(
             select(AccessLogModel)
@@ -153,17 +153,13 @@ def get_members_info(request: MemberFilterParams, current_user: CurrentUser, db:
             else []
         )
 
-        member_status = member.member_status or ""
-        if last_login and (current_time.date() - last_login.date()).days > 365:
-            member_status = MemberStatus.DORMANT.name
-        elif member.phone == PHONE_DEFAULT:
+        if member.member_status == MemberStatus.WITHDRAWN.name:
+            member_phone = ""
             member_status = MemberStatus.WITHDRAWN.name
-        elif not member.member_status:
+        elif last_login and (current_time.date() - last_login.date()).days > 365:
+            member_status = MemberStatus.DORMANT.name
+        elif member.member_status:
             member_status = MemberStatus.GENERAL.name
-
-        if member.member_status != member_status:
-            member.member_status = member_status
-            db.add(member)
 
         member_info = MemberInfo(
             id=user_id if user_id else "",
@@ -390,7 +386,7 @@ def get_member_by_id(user_id: str, tenant_id: str, current_user: CurrentUser, db
         raise NotFoundException(USER_NOT_FOUND)
 
     user = user_tenant_model.user
-    user_phone = "" if user.phone == PHONE_DEFAULT else user.phone
+    user_phone = "" if user.member_status == MemberStatus.WITHDRAWN.name else user.phone
 
     last_login = None
     app_os = ""

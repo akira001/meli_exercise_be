@@ -19,6 +19,7 @@ from src.api.v1.cms.account.schemas.account_setting_schema import (
     UpdateAccount,
 )
 from src.api.v1.cms.account.services import get_web_url
+from src.core.commons.error_code import ErrorCode
 from src.core.commons.error_message_commons import DUPLICATE_PHONE_NUMBER
 from src.core.commons.message_commons import (
     PERMISSION_DENIED,
@@ -357,12 +358,14 @@ def __create_account(
 
         if not settings.IS_SANDBOX and request.phone not in ROOT_PHONE.values():
             send_message_to_user(request.name, request.phone, request.account_level, request.country_code, web_type)
+
+        create_admin_permission_default(user_id, request.belong, request.account_level, db)
         db.commit()
 
     except IntegrityError as e:
         db.rollback()
         if isinstance(e.orig, UniqueViolation):
-            raise ValidationException(message=DUPLICATE_PHONE_NUMBER)
+            raise ValidationException(message=DUPLICATE_PHONE_NUMBER, error_code=ErrorCode.DUPLICATE_PHONE_NUMBER)
 
     return 1
 
@@ -562,16 +565,18 @@ def init_permission_table_mapping_by_service(current_user: CurrentUser, db: Sess
             FeatureDetail.NOTIFICATION_CHANNEL_SERVICE_SUPER_ADMIN.value,
             FeatureDetail.NOTIFICATION_SERVICE_SUPER_ADMIN.value,
             FeatureDetail.CUSTOM_PROTOCOL_CHANNEL_SERVICE_SUPER_ADMIN.value,
+            FeatureDetail.FAQ_SERVICE_SUPER_ADMIN.value,
         ],
         Role.SERVICE_SUB_ADMIN.value[0]: [
             FeatureDetail.MEMBER_SETTING_SERVICE_SUB_ADMIN.value,
-            FeatureDetail.INQUIRY_SERVICE_SUPER_ADMIN.value,
+            FeatureDetail.INQUIRY_SERVICE_SUB_ADMIN.value,
             FeatureDetail.ACCOUNT_SETTING_CHANNEL_ADMIN.value,
             FeatureDetail.ACCOUNT_SETTING_CHANNEL_SUBSCRIBER.value,
             FeatureDetail.SUBSCRIBER_CONSULTANT_SERVICE_SUB_ADMIN.value,
             FeatureDetail.NOTIFICATION_CHANNEL_SERVICE_SUB_ADMIN.value,
             FeatureDetail.NOTIFICATION_SERVICE_SUB_ADMIN.value,
             FeatureDetail.CUSTOM_PROTOCOL_CHANNEL_SERVICE_SUB_ADMIN.value,
+            FeatureDetail.FAQ_SERVICE_SUB_ADMIN.value,
         ],
     }
 
@@ -634,3 +639,23 @@ def send_message_to_user(
         "recipientNo": phone,
     }
     wrs_auth.send_message(params)
+
+
+def create_admin_permission_default(user_id: str, tenant_id: str, role_id: str, db: Session):
+    permissions_stmt = select(PermissionModel).where(
+        PermissionModel.feature.in_(
+            [
+                Feature.BASIC_INFORMATION.name,
+            ]
+        ),
+        PermissionModel.role_id == role_id,
+    )
+    permissions = db.execute(permissions_stmt).scalars().all()
+
+    if permissions:
+        db.execute(
+            insert(UserTenantPermissionModel)
+            .values([{"user_id": user_id, "tenant_id": tenant_id, "permission_id": p.id} for p in permissions])
+            .on_conflict_do_nothing(index_elements=["user_id", "tenant_id", "permission_id"])
+        )
+        db.commit()

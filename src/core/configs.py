@@ -9,6 +9,11 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", 15)
     REFRESH_TOKEN_EXPIRE_DAY: int = os.getenv("REFRESH_TOKEN_EXPIRE_DAY", 1)
     ALGORITHM: str = "HS256"
+    MAX_FILE_SIZE: int = 10 * 1024 * 1024
+    ALLOWED_EXTENSIONS: tuple[str, str, str, str] = (".jpg", ".jpeg", ".png", ".gif")
+    MAX_ATTACHMENTS: int = 10
+    S3_BUCKET: str = os.getenv("S3_BUCKET_NAME", "meli-notification-images")
+    REGION_BUCKET: str = os.getenv("REGION_BUCKET", "us-east-2")
 
     SECRET_KEY: str = os.getenv("SECRET_KEY")
     WRS_CLIENT_KEY: str = os.getenv("WRS_CLIENT_KEY")
@@ -19,6 +24,7 @@ class Settings(BaseSettings):
     APP_STORE_URL: str = os.getenv("APP_STORE_URL")
     GOOGLE_PLAY_URL: str = os.getenv("GOOGLE_PLAY_URL")
     ALLOW_ORIGINS: str = os.getenv("ALLOW_ORIGINS", "")
+    FIREBASE_CERTIFICATE: str = os.getenv("FIREBASE_CERTIFICATE", "")
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
