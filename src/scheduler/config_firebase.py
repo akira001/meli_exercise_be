@@ -7,6 +7,7 @@ from sqlalchemy import delete
 
 from src.core.configs import settings
 from src.core.models.models import UserDeviceModel
+from src.core.utils.function_utils import trim_text
 
 logger = logging.getLogger(__name__)
 
@@ -54,11 +55,8 @@ def delete_device_token(device_token: str, db):
 
 
 def send_fcm_message(token, title, body, data, db):
-    trimmed_title = (title or "")[:150]
-    trimmed_body = (body or "")[:150]
-
     message = messaging.Message(
-        notification=messaging.Notification(title=trimmed_title, body=trimmed_body),
+        notification=messaging.Notification(title=trim_text(title), body=trim_text(body)),
         data=data,
         token=token,
     )

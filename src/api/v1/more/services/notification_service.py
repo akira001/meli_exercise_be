@@ -24,7 +24,12 @@ from src.core.exception.application_exceptions import (
     ValidationException,
 )
 from src.core.models.models import NoticeImage, UserNotificationModel
-from src.core.utils.function_utils import replace_img_src_with, replace_url_extension
+from src.core.utils.function_utils import (
+    remove_all_tags,
+    replace_img_src_with,
+    replace_url_extension,
+    trim_text,
+)
 
 
 def get_user_notifications(start_date: date, end_date: date, current_user: CurrentUser, db: Session) -> List[NotificationItem]:
@@ -45,7 +50,7 @@ def get_user_notifications(start_date: date, end_date: date, current_user: Curre
             posting_start_at = row.admin_posting_start_at
             notice_type = row.admin_notice_type
             title = row.admin_notice_title
-            content = replace_img_src_with(row.admin_content, "webp")
+            content = trim_text(remove_all_tags(row.admin_content))
             content_type = row.admin_content_type
 
             representative_image = get_representative_image(
@@ -55,6 +60,7 @@ def get_user_notifications(start_date: date, end_date: date, current_user: Curre
                 db=db,
             )
 
+        title = trim_text(title)
         notifications.append(
             NotificationItem(
                 id=row.uuid,

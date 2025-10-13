@@ -146,3 +146,7 @@ def get_compression_quality(file_size_kb: float, target_kb: int = 400, alpha: fl
     # clamp to Pillow-acceptable range (1..95)
     quality = max(1, min(95, raw_q))
     return int(round(quality))
+
+
+def trim_text(text: str, max_length: int = 150) -> str:
+    return (text or "")[:max_length]
