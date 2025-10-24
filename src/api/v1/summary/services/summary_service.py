@@ -89,14 +89,14 @@ def get_radar_data(
 
     performances = (
         db.execute(
-            select(WorkoutModel.performances).where(
-                WorkoutModel.user_id == user_id,
-                WorkoutModel.tenant_id == tenant_id,
-                WorkoutModel.is_done.is_(True),
-                WorkoutModel.performances.is_not(None),
-                WorkoutModel.performances != "",
-                WorkoutModel.created_at >= start_date,
-                WorkoutModel.created_at < end_date + timedelta(days=1),
+            select(WorkoutActivityModel.performances).where(
+                WorkoutActivityModel.user_id == user_id,
+                WorkoutActivityModel.tenant_id == tenant_id,
+                WorkoutActivityModel.is_done.is_(True),
+                WorkoutActivityModel.performances.is_not(None),
+                WorkoutActivityModel.performances != "",
+                WorkoutActivityModel.created_at >= start_date,
+                WorkoutActivityModel.created_at < end_date + timedelta(days=1),
             )
         )
         .scalars()
