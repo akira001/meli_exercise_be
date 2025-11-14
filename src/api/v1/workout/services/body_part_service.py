@@ -2,10 +2,11 @@ import uuid
 from datetime import datetime, timezone
 from typing import List
 
-from sqlalchemy import Date, cast, func, select
+from sqlalchemy import Date, cast, select
 from sqlalchemy.orm import Session
 
 from src.api.auth.schemas.auth_schemas import CurrentUser
+from src.api.v1.workout.repository import workout_repository
 from src.api.v1.workout.schemas.body_part_schema import (
     BodyPartDetail,
     BodyPartItem,
@@ -43,35 +44,7 @@ def get_workout_by_body_part_region(region: str, current_user: CurrentUser, db: 
 def get_progress_duration(body_parts, current_user, db):
     workout_ids = [item.id for item in body_parts]
 
-    latest_workouts = (
-        select(WorkoutModel.uuid_wrs, func.max(WorkoutModel.created_at).label("latest_update"))
-        .where(
-            WorkoutModel.uuid_wrs.in_(workout_ids),
-            WorkoutModel.user_id == current_user.user_id,
-            WorkoutModel.tenant_id == current_user.tenant.id,
-            WorkoutModel.routine_id.is_(None),
-        )
-        .group_by(WorkoutModel.uuid_wrs)
-        .subquery()
-    )
-
-    workout_models = (
-        db.execute(
-            select(WorkoutModel)
-            .join(
-                latest_workouts,
-                (WorkoutModel.uuid_wrs == latest_workouts.c.uuid_wrs)
-                & (WorkoutModel.created_at == latest_workouts.c.latest_update),
-            )
-            .where(
-                WorkoutModel.user_id == current_user.user_id,
-                WorkoutModel.tenant_id == current_user.tenant.id,
-                WorkoutModel.routine_id.is_(None),
-            )
-        )
-        .scalars()
-        .all()
-    )
+    workout_models = workout_repository.get_progress_workout_body_part(workout_ids, current_user, db)
 
     duration_map = {item.uuid_wrs: item.progress_duration for item in workout_models}
 
