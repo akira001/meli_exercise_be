@@ -243,8 +243,6 @@ def refresh_token(refresh_token_data: str, api_key: str, extra_check: bool, db: 
 
         access_exp = datetime.now(timezone.utc) + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
 
-        new_refresh_exp = datetime.now(timezone.utc) + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAY)
-
         user_id = decoded.get("userId")
         user = db.execute(select(UserModel).where(UserModel.id == user_id)).scalar_one_or_none()
         current_tenant_id = get_current_tenant_id(user)
@@ -265,19 +263,11 @@ def refresh_token(refresh_token_data: str, api_key: str, extra_check: bool, db: 
             "exp": int(access_exp.timestamp()),
         }
 
-        new_refresh_payload = {
-            "userId": user_payload.user_id,
-            "type": "refresh",
-            "exp": int(new_refresh_exp.timestamp()),
-        }
-
         access_token = encode(access_payload, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
-
-        new_refresh_token = encode(new_refresh_payload, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
 
         return TokenResponse(
             access_token=access_token,
-            refresh_token=new_refresh_token,
+            refresh_token=refresh_token_data,
             is_has_basic_info=user_tenant.user.user_id_recommendation is not None,
         )
 
