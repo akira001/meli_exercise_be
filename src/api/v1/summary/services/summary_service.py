@@ -286,7 +286,6 @@ def get_same_treatment_ids(db: Session, user_id: str, tenant_id: str, my_treatme
             select(UserTreatmentModel.user_id)
             .where(
                 UserTreatmentModel.tenant_id == tenant_id,
-                UserTreatmentModel.user_id != user_id,
                 UserTreatmentModel.treatment_uuid.in_(my_treatment_uuids),
             )
             .group_by(UserTreatmentModel.user_id)
