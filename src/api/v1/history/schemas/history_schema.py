@@ -21,6 +21,7 @@ class WorkoutBodyPartHistory(CamelCaseModel):
     body_parts: List[BodyPartWorkoutItem] = Field(default_factory=list)
     equipments: List[EquipmentWorkoutItem] = Field(default_factory=list)
     is_done: bool
+    body_part_region: str = ""
 
     class Config:
         json_encoders = {datetime: lambda v: v.strftime("%Y-%m-%dT%H:%M:%SZ")}

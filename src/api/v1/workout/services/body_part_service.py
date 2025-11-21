@@ -83,6 +83,7 @@ def update_workout_duration(request: UpdateWorkoutDuration, current_user: Curren
         body_parts=list_to_json(request.bodyparts) if request.bodyparts else None,
         equipments=list_to_json(request.equipments) if request.equipments else None,
         thumbnail=request.thumbnail,
+        body_part_region=request.body_part_region,
     )
     db.add(workout)
 
@@ -119,6 +120,7 @@ def update_workout_duration_activity(request: UpdateWorkoutDuration, current_use
         workout.body_parts = list_to_json(request.bodyparts) if request.bodyparts else None
         workout.equipments = list_to_json(request.equipments) if request.equipments else None
         workout.thumbnail = request.thumbnail
+        workout.body_part_region = request.body_part_region
         workout.updated_at = current_time
     else:
         workout = WorkoutActivityModel(
@@ -135,6 +137,7 @@ def update_workout_duration_activity(request: UpdateWorkoutDuration, current_use
             body_parts=list_to_json(request.bodyparts) if request.bodyparts else None,
             equipments=list_to_json(request.equipments) if request.equipments else None,
             thumbnail=request.thumbnail,
+            body_part_region=request.body_part_region,
             created_at=current_time,
             updated_at=current_time,
         )

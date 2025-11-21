@@ -90,6 +90,7 @@ def get_history_record(start_date: date, end_date: date, user: CurrentUser, db: 
                 w.body_parts AS workout_body_parts,
                 w.performances AS workout_performances,
                 w.is_done AS workout_is_done,
+                w.body_part_region as workout_body_part_region,
                 dsr.root_uuid
             FROM daily_selected_routines dsr
             JOIN routines r ON r.uuid = dsr.uuid
@@ -127,6 +128,7 @@ def get_history_record(start_date: date, end_date: date, user: CurrentUser, db: 
                    w.body_parts AS workout_body_parts,
                    w.performances AS workout_performances,
                    w.is_done AS workout_is_done,
+                   w.body_part_region as workout_body_part_region,
                    NULL AS root_uuid
             FROM workouts w
             WHERE w.user_id = :user_id

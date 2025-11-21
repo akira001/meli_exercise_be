@@ -160,6 +160,7 @@ class WorkoutModel(AuditTable):
     body_parts: Mapped[str] = mapped_column(Text, nullable=True)
     equipments: Mapped[str] = mapped_column(Text, nullable=True)
     is_done: Mapped[bool] = mapped_column(Boolean, default=False)
+    body_part_region: Mapped[str] = mapped_column(Text, nullable=True)
 
 
 class UserTreatmentModel(AuditTable):
@@ -278,6 +279,7 @@ class WorkoutActivityModel(AuditTable):
     equipments: Mapped[str] = mapped_column(Text, nullable=True)
     is_done: Mapped[bool] = mapped_column(Boolean, default=False)
     workout_session_id: Mapped[str] = mapped_column(String(50), nullable=True)
+    body_part_region: Mapped[str] = mapped_column(Text, nullable=True)
 
 
 class NoticeModel(AuditTable):
