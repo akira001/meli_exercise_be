@@ -32,6 +32,7 @@ WORKOUT_FIELDS = [
     (WorkoutModel.body_parts, "workout_body_parts"),
     (WorkoutModel.performances, "workout_performances"),
     (WorkoutModel.is_done, "workout_is_done"),
+    (WorkoutModel.body_part_region, "workout_body_part_region"),
 ]
 
 routine_field_map = {model_field: label for model_field, label in ROUTINE_FIELDS}

@@ -53,6 +53,7 @@ def get_history_workout(start_date: date, end_date: date, user: CurrentUser, db:
             workout_field_map[WorkoutModel.body_parts]: row.workout_body_parts,
             workout_field_map[WorkoutModel.performances]: row.workout_performances,
             workout_field_map[WorkoutModel.is_done]: row.workout_is_done,
+            workout_field_map[WorkoutModel.body_part_region]: row.workout_body_part_region,
         }
 
         if row.routine_uuid is None:
@@ -96,6 +97,7 @@ def get_orphan_workout_history(orphan_workouts):
                 equipments=equipments,
                 body_parts=body_parts,
                 is_done=item[workout_field_map[WorkoutModel.is_done]] or False,
+                body_part_region=item[workout_field_map[WorkoutModel.body_part_region]] or "",
             )
         )
     return orphan_history

@@ -115,3 +115,4 @@ class UpdateWorkoutDuration(CamelCaseModel):
     bodyparts: Optional[List[BodyPartWorkoutItem]] = None
     equipments: Optional[List[EquipmentWorkoutItem]] = None
     workout_session_id: str
+    body_part_region: Optional[str] = None
