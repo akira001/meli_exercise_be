@@ -227,13 +227,19 @@ def send_job_now(job, db: Session):
 def step_job(user_id, tenant_id, title, content):
     db = get_db_session()
 
-    user_device = db.execute(
-        select(UserDeviceModel)
-        .where(
-            UserDeviceModel.user_id == user_id, UserDeviceModel.tenant_id == tenant_id, UserDeviceModel.device_token.is_not(None)
+    user_devices = (
+        db.execute(
+            select(UserDeviceModel)
+            .where(
+                UserDeviceModel.user_id == user_id,
+                UserDeviceModel.tenant_id == tenant_id,
+                UserDeviceModel.device_token.is_not(None),
+            )
+            .order_by(UserDeviceModel.created_at.desc())
         )
-        .order_by(UserDeviceModel.created_at.desc())
-    ).scalar_one_or_none()
+        .scalars()
+        .all()
+    )
 
     job_title = title
     job_content = content
@@ -255,7 +261,7 @@ def step_job(user_id, tenant_id, title, content):
         updated_at=current_time,
     )
 
-    if user_device:
+    for user_device in user_devices:
         response = send_fcm_message(
             user_device.device_token, job_title, job_content, data={"type": job_type, "id": user_uuid}, db=db
         )
