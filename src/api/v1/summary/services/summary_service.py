@@ -168,7 +168,6 @@ def get_workout_time_chart(
         )
 
     # My Average
-    my_bmi_status = get_bmi_status(my_user_tenant_model.weight, my_user_tenant_model.height)
     my_avg = average_workout_time(db, [user_id], tenant_id, start_date, end_date)
 
     treatment_models = (
@@ -225,12 +224,8 @@ def get_workout_time_chart(
             .all()
         )
 
-        rehab_user_ids = []
-        for item in user_tenant_same_treatment_models:
-            if get_bmi_status(item.weight, item.height) == my_bmi_status:
-                rehab_user_ids.append(item.user_id)
-
-        if rehab_user_ids:
+        if user_tenant_same_treatment_models:
+            rehab_user_ids = [item.user_id for item in user_tenant_same_treatment_models]
             rehab_avg = average_workout_time(db, rehab_user_ids, tenant_id, start_date, end_date)
 
     return WorkoutTimeChartData(my_average=my_avg, normal_group_average=normal_avg, rehab_group_average=rehab_avg)
@@ -266,8 +261,6 @@ def average_workout_time(db: Session, user_ids: List[str], tenant_id: str, start
         if durations:
             user_avg = sum(durations) / len(durations)
             user_averages.append(user_avg)
-        else:
-            user_averages.append(0)
 
     if not user_averages:
         return 0
