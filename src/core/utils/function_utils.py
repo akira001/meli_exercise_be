@@ -15,8 +15,11 @@ from src.core.commons.error_message_commons import (
     UNSUPPORTED_EXTENSION_IMG,
 )
 from src.core.configs import settings
+from src.core.configuration.redis_configuration import redis_service
 from src.core.exception.application_exceptions import ValidationException
 from src.core.models.models import UserModel
+
+USER_SESSION_PREFIX = "user_session"
 
 
 def validate_phone_number_exists(phone_number: str, db: Session) -> bool:
@@ -150,3 +153,8 @@ def get_compression_quality(file_size_kb: float, target_kb: int = 400, alpha: fl
 
 def trim_text(text: str, max_length: int = 150) -> str:
     return (text or "")[:max_length]
+
+
+def validate_user_session(user_id: str, session_id: str) -> bool:
+    session_key = f"{USER_SESSION_PREFIX}:{user_id}:{session_id}"
+    return redis_service.exists(session_key)

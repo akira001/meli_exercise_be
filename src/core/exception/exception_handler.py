@@ -11,6 +11,7 @@ from src.core.exception.application_exceptions import (
     AuthenticationException,
     GeneralException,
     InvalidRefreshTokenException,
+    InvalidSessionException,
     NoDataException,
     NotFoundException,
     PermissionDeniedException,
@@ -105,6 +106,12 @@ async def handle_unsupported_media_type_exception(request, exc):
     )
 
 
+async def handle_invalid_session_exception(request, exc):
+    logger.error(exc.message)
+    error_code = getattr(exc, "error_code", None) or ErrorCode.APPLICATION_EXCEPTION
+    return _create_json_response(status_code=HTTPStatus.UNAUTHORIZED, description=exc.message, code=error_code)
+
+
 def _create_json_response(status_code, description, code):
     return JSONResponse(
         status_code=status_code,
@@ -126,3 +133,4 @@ def register_exception_handlers(app):
     app.add_exception_handler(RefreshTokenExpiredException, handle_refresh_token_expired_exception)
     app.add_exception_handler(WRSException, handle_wrs_exception)
     app.add_exception_handler(UnsupportedMediaTypeException, handle_unsupported_media_type_exception)
+    app.add_exception_handler(InvalidSessionException, handle_invalid_session_exception)

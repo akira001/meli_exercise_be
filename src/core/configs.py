@@ -15,6 +15,10 @@ class Settings(BaseSettings):
     S3_BUCKET: str = os.getenv("S3_BUCKET_NAME", "meli-notification-images")
     REGION_BUCKET: str = os.getenv("REGION_BUCKET", "us-east-2")
 
+    REDIS_HOST: str = os.getenv("REDIS_HOST", "localhost")
+    REDIS_PORT: int = os.getenv("REDIS_PORT", 6379)
+    REDIS_DB: int = os.getenv("REDIS_DB", 0)
+
     SECRET_KEY: str = os.getenv("SECRET_KEY")
     WRS_CLIENT_KEY: str = os.getenv("WRS_CLIENT_KEY")
     WRS_CLIENT_SECRET: str = os.getenv("WRS_CLIENT_SECRET")
