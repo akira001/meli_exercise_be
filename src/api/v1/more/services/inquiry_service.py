@@ -114,3 +114,25 @@ def update_status(inquiry_id: str, request: UpdateStatusInquiry, current_user: C
         inquiry_model.status = request.status.upper()
 
     db.commit()
+
+
+def get_inquiry_detail(inquiry_id: str, current_user: CurrentUser, db: Session) -> InquiryDetail | None:
+    inquiry_model = db.execute(
+        select(InquiryModel).where(
+            InquiryModel.uuid == inquiry_id,
+        )
+    ).scalar_one_or_none()
+    if not inquiry_model:
+        return None
+
+    inquiry_detail = InquiryDetail(
+        id=inquiry_model.uuid,
+        inquiry_number=inquiry_model.inquiry_number,
+        question=inquiry_model.question or "",
+        answer=inquiry_model.answer or "",
+        state=inquiry_model.state or "",
+        status=inquiry_model.status or "",
+        response_at=inquiry_model.response_at,
+        create_at=inquiry_model.created_at,
+    )
+    return inquiry_detail

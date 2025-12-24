@@ -8,7 +8,11 @@ from src.api.v1.cms.service.inquiry_management.schemas.inquiry_management_schema
 from src.api.v1.cms.service.inquiry_management.services import (
     inquiry_management_service,
 )
-from src.core.commons.response_commons import CommonResponse, Message, PaginatedResponse
+from src.core.commons.response_commons import (
+    CommonResponse,
+    Message,
+    PaginatedAnyResponse,
+)
 from src.core.constants.path_constants import ADMIN, CUSTOMER_CENTER, INQUIRY, V1
 from src.core.constants.path_variable_constants import INQUIRY_ID
 from src.core.database import get_db
@@ -18,7 +22,7 @@ from src.deps.deps import require_permission
 router = APIRouter(prefix=ADMIN + V1 + CUSTOMER_CENTER, tags=["customer_center"])
 
 
-@router.get(INQUIRY, response_model=PaginatedResponse)
+@router.get(INQUIRY, response_model=PaginatedAnyResponse)
 def get_inquiry_list(
     request: InquiryFilterParams = Depends(),
     current_user=Depends(require_permission(Feature.INQUIRY.name, Action.READ.name)),

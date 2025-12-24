@@ -270,6 +270,7 @@ class NoticeType(str, Enum):
     EVENT = "EVENT"
     WORKOUT_EXERCISE = "WORKOUT_EXERCISE"
     WORKOUT_STEPS = "WORKOUT_STEPS"
+    INQUIRY = "INQUIRY"
 
 
 class ContentType(str, Enum):
@@ -298,8 +299,9 @@ class UserNotificationStatus(str, Enum):
 class JobType(Enum):
     WORKOUT_EXERCISE = (
         "오늘 맞춤 운동을 시작해 보세요!",
-        "아무리 바빠도 건강까지 포기할 순 있나요. 오늘도 건강하게 운동을 이 어가세요",
+        "아무리 바빠도 건강까지 포기할 순 있나요. 오늘도 건강하게 운동을 이어가세요.",
     )
+    INQUIRY = "답변완료"
 
 
 class FaqSearchType(str, Enum):

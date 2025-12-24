@@ -1,5 +1,5 @@
 from datetime import date, datetime
-from typing import Optional
+from typing import List, Optional
 
 from pydantic import Field, model_validator
 
@@ -16,6 +16,7 @@ class InquiryFilterParams(CamelCaseModel):
     state: Optional[str] = None
     page: int = Field(default=1, ge=1)
     size: int = Field(default=10, ge=1, le=100)
+    is_display_list: bool = True
 
     @model_validator(mode="after")
     def check_date_pair(self):
@@ -46,3 +47,9 @@ class InquiryItem(CamelCaseModel):
 
 class InquiryReply(CamelCaseModel):
     answer: str
+
+
+class InquiryData(CamelCaseModel):
+    count_pending: int
+    count_completed: int
+    inquiries: List[InquiryItem] = Field(default_factory=list)
