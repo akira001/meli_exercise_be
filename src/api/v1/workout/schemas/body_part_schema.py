@@ -78,6 +78,12 @@ class BodyPartRegionItem(CamelCaseModel):
     name: str
 
 
+class SortingBodyPartItem(CamelCaseModel):
+    tier: Optional[int] = None
+    tag_count: Optional[int] = None
+    representative_tag: Optional[str] = None
+
+
 class BodyPartRegionDetail(CamelCaseModel):
     id: Optional[str] = None
     workoutCode: Optional[str] = None
@@ -103,6 +109,7 @@ class BodyPartRegionDetail(CamelCaseModel):
     bodyparts: Optional[List[BodyPart]] = None
     performances: Optional[List[Performance]] = None
     progress_duration: int = 0
+    sorting: Optional[SortingBodyPartItem] = None
 
 
 class UpdateWorkoutDuration(CamelCaseModel):

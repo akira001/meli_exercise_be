@@ -1,4 +1,3 @@
-from collections import Counter
 from datetime import date, datetime, time, timedelta, timezone
 from typing import List, Optional, Tuple
 
@@ -11,7 +10,7 @@ from src.api.v1.cms.service.member.schemas.member_history_schema import (
 )
 from src.api.v1.exercise.services.exercise_services import calculate_protocol_status
 from src.api.v1.history.services import parse_json_list
-from src.api.v1.summary.repository.summary_repository import get_step_count_with_hour
+from src.api.v1.summary.repository.summary_repository import get_avg_step_count
 from src.api.v1.summary.schemas.summary_schema import (
     BloodPressureChartData,
     BloodPressureItem,
@@ -29,7 +28,6 @@ from src.api.v1.summary.schemas.summary_schema import (
     WorkoutTimeChartData,
 )
 from src.api.v1.summary.services import (
-    CORE_ATTRIBUTE_NAMES,
     calculate_bmi,
     generate_12_months,
     get_blood_pressure_status,
@@ -42,15 +40,19 @@ from src.core.commons.error_message_commons import (
     AT_LEAST_ONE_BLOOD_SUGAR_MEASUREMENT_REQUIRED,
     USER_NOT_FOUND,
 )
-from src.core.constants.body_constants import (
-    HIGHEST_REGION_BODY,
-    MAJOR_REGION_BODY,
-    MAX_BODY_SCORE,
-    MAX_DAILY_POINTS,
-    MIDDLE_SUB_REGION,
-    REGION_CLASSIFICATION_BODY,
-    REGION_TO_BODY_PART_FOR_STEP,
-    SCORE_REDUCE_RATE,
+from src.core.constants.data_constants import (
+    MAX_DAILY_WORKOUT_SCORE,
+    SCORE_DEFAULT_BODY,
+    SCORE_MAX_BODY,
+    SCORE_PER_ATTRIBUTE,
+    SCORE_REDUCE_DAY,
+)
+from src.core.constants.exercise_area_constants import (
+    EXERCISE_AREAS,
+    LEVEL_HIGHEST,
+    LEVEL_MIDDLE,
+    LEVEL_SUB,
+    get_all_child,
 )
 from src.core.constants.protocol_constants import PROTOCOL_TYPE
 from src.core.constants.step_core_constants import WALKING_TYPES
@@ -61,9 +63,6 @@ from src.core.enums.enums import (
     BMIStatus,
     BodyPartType,
     HealthHistoryType,
-    HighestRegionBody,
-    MajorRegionBody,
-    MiddleSubRegionBody,
     ProtocolStatus,
     RegionClassification,
     WorkoutAttribute,
@@ -71,7 +70,9 @@ from src.core.enums.enums import (
 from src.core.exception.application_exceptions import NotFoundException
 from src.core.models.models import (
     HealthHistoryModel,
+    RoutineActivityModel,
     UserBodyScore,
+    UserModel,
     UserStepModel,
     UserTenantModel,
     UserTreatmentModel,
@@ -87,9 +88,9 @@ def get_radar_data(
 
     attribute_score_step = get_attribute_scores_from_steps(start_date, end_date, user_id, tenant_id, db)
 
-    performances = (
+    workout_activities = (
         db.execute(
-            select(WorkoutActivityModel.performances).where(
+            select(WorkoutActivityModel).where(
                 WorkoutActivityModel.user_id == user_id,
                 WorkoutActivityModel.tenant_id == tenant_id,
                 WorkoutActivityModel.is_done.is_(True),
@@ -103,50 +104,94 @@ def get_radar_data(
         .all()
     )
 
-    flat_items: List[PerformanceWorkoutItem] = []
+    routine_ids = [activity.routine_id for activity in workout_activities if activity.routine_id]
 
-    for item in performances:
-        flat_items.extend(parse_json_list(item, PerformanceWorkoutItem))
+    routines_map = {}
+    if routine_ids:
+        routines = db.execute(select(RoutineActivityModel).where(RoutineActivityModel.uuid.in_(routine_ids))).scalars().all()
+        routines_map = {routine.uuid: routine for routine in routines}
 
-    name_attribute_step_map = {}
-    for attr_enum_name, score in attribute_score_step.items():
-        try:
-            name = WorkoutAttribute[attr_enum_name].value
-            name_attribute_step_map[name] = score
-        except (KeyError, AttributeError):
-            pass
+    attribute_score_workout = {}
 
-    if not flat_items and not name_attribute_step_map:
-        return [RadarData(name=name, score=0, workout_count=0) for name in CORE_ATTRIBUTE_NAMES]
+    for item in workout_activities:
+        performances = parse_json_list(item.performances, PerformanceWorkoutItem)
 
-    id_counter = Counter()
-    name_attribute_workout_map: dict[str, str] = {}
-    for item in flat_items:
-        id_counter[item.id] += 1
-        name_attribute_workout_map[item.id] = item.name
+        if item.routine_id and item.routine_id in routines_map:
+            # Routine Workout
+            routine = routines_map[item.routine_id]
+            update_attribute_scores(routine.performances, SCORE_PER_ATTRIBUTE, attribute_score_workout)
 
-    combined_counts = {}
+            for performance in performances:
+                workout_attributes = get_performance_attributes(performance)
+                update_attribute_scores(workout_attributes, SCORE_PER_ATTRIBUTE, attribute_score_workout)
+        else:
+            # Workout Body Part
+            for performance in performances:
+                workout_attributes = get_performance_attributes(performance)
+                update_attribute_scores(workout_attributes, SCORE_PER_ATTRIBUTE, attribute_score_workout)
 
-    for item_id, count in id_counter.items():
-        name = name_attribute_workout_map[item_id]
-        combined_counts[name] = combined_counts.get(name, 0) + count
+    # Combine step scores with workout scores
+    combined_scores = combine_attribute_scores(attribute_score_workout, attribute_score_step)
 
-    for name, score in name_attribute_step_map.items():
-        combined_counts[name] = combined_counts.get(name, 0) + score
+    attribute_names = [attr.value for attr in WorkoutAttribute]
 
-    max_count = max(combined_counts.values()) if combined_counts else 0
+    if not combined_scores:
+        return [
+            RadarData(name=name, name_en=get_name_from_workout_attribute(name), score=0, workout_count=0)
+            for name in attribute_names
+        ]
+
+    max_count = max(combined_scores.values())
 
     radars_data = []
-    for name, combined_count in combined_counts.items():
+    for name, combined_count in combined_scores.items():
         score = int(combined_count / max_count * 100) if max_count > 0 else 0
-        radars_data.append(RadarData(name=name, score=score, workout_count=combined_count))
+        radars_data.append(
+            RadarData(name=name, name_en=get_name_from_workout_attribute(name), score=score, workout_count=combined_count)
+        )
 
     existing_names = {item.name for item in radars_data}
-    for name in set(CORE_ATTRIBUTE_NAMES) - existing_names:
-        radars_data.append(RadarData(name=name, score=0, workout_count=0))
+    for name in set(attribute_names) - existing_names:
+        radars_data.append(RadarData(name=name, name_en=get_name_from_workout_attribute(name), score=0, workout_count=0))
 
-    radars_data.sort(key=lambda x: CORE_ATTRIBUTE_NAMES.index(x.name))
+    radars_data.sort(key=lambda x: attribute_names.index(x.name))
     return radars_data
+
+
+def update_attribute_scores(attributes: List[str], score_per_attr: float, attribute_scores: dict):
+    for attr in attributes:
+        enum_name = get_name_from_workout_attribute(attr)
+        if enum_name:
+            attribute_scores[enum_name] = attribute_scores.get(enum_name, 0) + score_per_attr
+
+
+def get_name_from_workout_attribute(value: str) -> Optional[str]:
+    for attr in WorkoutAttribute:
+        if attr.value == value:
+            return attr.name
+    return ""
+
+
+def get_performance_attributes(performance: PerformanceWorkoutItem) -> List[str]:
+    return [performance.name] if performance.name != "" else []
+
+
+def combine_attribute_scores(attribute_score_workout, attribute_score_step):
+    combined_scores = {}
+    for attr_name, score in attribute_score_step.items():
+        calculate_combined_score(attr_name, score, combined_scores)
+
+    for attr_name, score in attribute_score_workout.items():
+        calculate_combined_score(attr_name, score, combined_scores)
+    return combined_scores
+
+
+def calculate_combined_score(attr_enum_name: str, score: float, combined_scores) -> None:
+    try:
+        name = WorkoutAttribute[attr_enum_name].value
+        combined_scores[name] = round(combined_scores.get(name, 0) + score, 1)
+    except (KeyError, AttributeError):
+        pass
 
 
 def get_workout_time_chart(
@@ -644,9 +689,12 @@ def get_body_score(user: CurrentUser, db: Session, member: MemberInfoHistory | N
 
     step_body_part_scores = get_body_part_scores_from_steps(user_id, tenant_id, current_time, db)
 
+    default_body_part_scores = get_default_body_part_score(user_id, tenant_id, current_time, db)
     today_body_part_scores = get_today_body_part_scores(user_id, tenant_id, current_date, step_body_part_scores, db)
     previous_body_part_scores = get_previous_body_part_score(user_id, tenant_id, current_date, db)
-    total_body_part_score = combine_body_part_score_attributes(today_body_part_scores, previous_body_part_scores)
+    total_body_part_score = combine_body_part_score_attributes(
+        default_body_part_scores, today_body_part_scores, previous_body_part_scores
+    )
 
     body_part_scores_final = []
     for body_part_type, score, attributes in total_body_part_score:
@@ -681,72 +729,20 @@ def get_body_score(user: CurrentUser, db: Session, member: MemberInfoHistory | N
     )
 
 
-def get_body_part_scores_from_steps(user_id: str, tenant_id: str, current_time: datetime, db: Session):
-    steps = (
-        db.execute(
-            select(UserStepModel)
-            .where(
-                UserStepModel.user_id == user_id,
-                UserStepModel.tenant_id == tenant_id,
-                UserStepModel.step_count > 0,
-                cast(UserStepModel.start_at, Date) >= current_time.date(),
-                UserStepModel.end_at <= current_time,
-            )
-            .order_by(UserStepModel.start_at)
-        )
-        .scalars()
-        .all()
-    )
-
-    if not steps:
-        return {}
-
-    region_max_points = {}
-    body_part_points = {}
-
-    region_body_part = list(REGION_TO_BODY_PART_FOR_STEP.keys())
-
-    for step_record in steps:
-        if step_record.start_at and step_record.end_at:
-            duration_minutes = (step_record.end_at - step_record.start_at).total_seconds() / 60
-            if duration_minutes > 0:
-                steps_per_minute = step_record.step_count / duration_minutes
-
-                walking_type = None
-                for w_type, params in WALKING_TYPES.items():
-                    if params["steps_per_minute"][0] <= steps_per_minute < params["steps_per_minute"][1]:
-                        walking_type = w_type
-                        break
-
-                if walking_type:
-                    for category in WALKING_TYPES[walking_type]["categories"]:
-                        if category["range"][0] <= step_record.step_count <= category["range"][1]:
-                            for region, points in category["points"].items():
-                                if region not in region_body_part:
-                                    continue
-                                region_max_points[region] = max(region_max_points.get(region, 0), points)
-                            break
-
-    for region, max_points in region_max_points.items():
-        if region in REGION_TO_BODY_PART_FOR_STEP:
-            for body_part in REGION_TO_BODY_PART_FOR_STEP[region]:
-                body_part_points[body_part] = min(1.4, max_points)
-
-    return body_part_points
-
-
-def combine_body_part_score_attributes(today_body_part_scores, previous_body_part_scores):
+def combine_body_part_score_attributes(default_body_part_scores, today_body_part_scores, previous_body_part_scores):
     body_part_scores: List[Tuple[str, float, List[str]]] = []
     for body_part in BodyPartType:
         body_part_name = body_part.name
 
         # Get today and previous scores with attributes
+        default_record = next((item for item in default_body_part_scores if item[0] == body_part_name), None)
         today_record = next((item for item in today_body_part_scores if item[0] == body_part_name), None)
         previous_record = next((item for item in previous_body_part_scores if item[0] == body_part_name), None)
 
+        default_score = default_record[1] if default_record else 0.0
         today_score = today_record[1] if today_record else 0.0
         previous_score = previous_record[1] if previous_record else 0.0
-        final_score = min(MAX_BODY_SCORE, round(today_score + previous_score, 1))
+        final_score = min(SCORE_MAX_BODY, round(default_score + today_score + previous_score, 1))
 
         # Parse attributes from both records
         today_attrs = parse_attributes_from_record(today_record[2] if today_record else None)
@@ -772,6 +768,53 @@ def combine_body_part_score_attributes(today_body_part_scores, previous_body_par
 
         body_part_scores.append((body_part_name, final_score, weak_attributes))
     return body_part_scores
+
+
+def get_default_body_part_score(
+    user_id: str, tenant_id: str, current_time: datetime, db: Session
+) -> List[Tuple[str, float, str]]:
+    default_body_part_scores: List[Tuple[str, float, str]] = []
+
+    user = db.execute(
+        select(UserModel)
+        .join(UserTenantModel)
+        .where(
+            UserTenantModel.user_id == user_id,
+            UserTenantModel.tenant_id == tenant_id,
+        )
+    ).scalar_one_or_none()
+
+    if not user:
+        return default_body_part_scores
+
+    early_records = db.execute(
+        select(UserBodyScore.type, UserBodyScore.start_date)
+        .where(
+            UserBodyScore.user_id == user_id,
+            UserBodyScore.tenant_id == tenant_id,
+        )
+        .distinct(UserBodyScore.type)
+        .order_by(UserBodyScore.type, UserBodyScore.start_date.asc())
+    ).all()
+
+    early_record_map = {record.type: record.start_date for record in early_records}
+
+    current_date = current_time.date()
+
+    for body_part in BodyPartType:
+        body_part_name = body_part.name
+
+        reference_date = early_record_map.get(body_part_name)
+
+        if reference_date:
+            days_since_update = (reference_date - user.created_at.date()).days
+        else:
+            days_since_update = (current_date - user.created_at.date()).days
+
+        reduced_score = max(0.0, round(SCORE_DEFAULT_BODY - (days_since_update * SCORE_REDUCE_DAY), 1))
+        default_body_part_scores.append((body_part_name, reduced_score, ""))
+
+    return default_body_part_scores
 
 
 def get_today_body_part_scores(
@@ -802,7 +845,7 @@ def get_today_body_part_scores(
         if record:
             today_total_score = record.score
             current_day_step_score = body_part_score_steps.get(body_part_name, 0.0)
-            total_score_today = min(MAX_DAILY_POINTS, today_total_score + current_day_step_score)
+            total_score_today = min(MAX_DAILY_WORKOUT_SCORE, today_total_score + current_day_step_score)
 
             today_body_part_scores.append((body_part_name, total_score_today, record.attributes))
         else:
@@ -841,13 +884,20 @@ def get_previous_body_part_score(user_id: str, tenant_id: str, current_date: dat
         previous_records = records_by_type.get(body_part_name, [])
 
         total_score = 0.0
+        combined_attributes = {}
 
         if previous_records:
             for record in previous_records:
                 days_since_update = (current_date - record.start_date).days
-                reduced_score = max(0.0, round(float(record.score) - (days_since_update * SCORE_REDUCE_RATE), 1))
+                reduced_score = max(0.0, round(float(record.score) - (days_since_update * SCORE_REDUCE_DAY), 1))
                 total_score += reduced_score
-                previous_body_part_scores.append((body_part_name, round(total_score, 1), record.attributes))
+
+                attrs = parse_attributes_from_record(record.attributes)
+                for key, value in attrs.items():
+                    combined_attributes[key] = combined_attributes.get(key, 0) + value
+
+            attr_str = str([combined_attributes]) if combined_attributes else ""
+            previous_body_part_scores.append((body_part_name, round(total_score, 1), attr_str))
         else:
             previous_body_part_scores.append((body_part_name, 0.0, ""))
 
@@ -855,31 +905,33 @@ def get_previous_body_part_score(user_id: str, tenant_id: str, current_date: dat
 
 
 def get_region_info(body_part_type: str) -> tuple[str, str]:
-    for middle, sub in MIDDLE_SUB_REGION.items():
-        if body_part_type in sub:
-            middle_value = MiddleSubRegionBody[middle].value
-            return middle_value, middle_value
+    area = EXERCISE_AREAS[body_part_type]
+    area_level = area.level
 
-    for major, middle in MAJOR_REGION_BODY.items():
-        if body_part_type in middle:
-            region = BodyPartType[body_part_type].value
-            parent_region = MajorRegionBody[major].value
-            return region, parent_region
+    if area_level == LEVEL_SUB and area.parent:
+        parent_area = EXERCISE_AREAS.get(area.parent)
+        if parent_area:
+            return parent_area.name_kr, parent_area.name_kr
 
-    if body_part_type in HIGHEST_REGION_BODY:
-        parent_region = HighestRegionBody[body_part_type].value
-        return parent_region, parent_region
+    if area_level == LEVEL_MIDDLE and area.parent:
+        parent_area = EXERCISE_AREAS.get(area.parent)
+        if parent_area:
+            return area.name_kr, parent_area.name_kr
+
+    if area_level == LEVEL_HIGHEST:
+        return area.name_kr, area.name_kr
 
     return "", ""
 
 
 def get_region_classification(body_part_type: str) -> str:
-    for classification, body_parts in REGION_CLASSIFICATION_BODY.items():
-        if body_part_type in body_parts:
-            try:
-                return RegionClassification[classification].value
-            except (KeyError, ValueError):
-                return ""
+    area = EXERCISE_AREAS[body_part_type]
+    classification = area.classification
+    if classification:
+        try:
+            return RegionClassification[classification].value
+        except (KeyError, ValueError):
+            return ""
 
     return ""
 
@@ -890,30 +942,62 @@ def extract_user_identity(current_user: CurrentUser, member: MemberInfoHistory |
     return user_id, tenant_id
 
 
+def get_body_part_scores_from_steps(user_id: str, tenant_id: str, current_time: datetime, db: Session):
+    avg_step = get_avg_step_count(datetime.combine(current_time, time.min), current_time, user_id, tenant_id, db)
+    step_count = (avg_step[0] or 0) if avg_step else 0
+    duration_minutes = (avg_step[1] or 0) if avg_step else 0
+
+    body_part_score = {}
+    if duration_minutes > 0:
+        steps_per_minute = step_count / duration_minutes
+
+        walking_type = None
+        for w_type, params in WALKING_TYPES.items():
+            if params["steps_per_minute"][0] <= steps_per_minute < params["steps_per_minute"][1]:
+                walking_type = w_type
+                break
+
+        if walking_type:
+            for category in WALKING_TYPES[walking_type]["categories"]:
+                if category["range"][0] <= step_count <= category["range"][1]:
+                    for region, points in category["points"].items():
+                        child_body_parts = get_all_child(region)
+                        for body_part in child_body_parts:
+                            body_part_score[body_part] = max(
+                                body_part_score.get(body_part, 0), min(MAX_DAILY_WORKOUT_SCORE, points)
+                            )
+                    break
+
+    return body_part_score
+
+
 def get_attribute_scores_from_steps(start_date: date, end_date: date, user_id: str, tenant_id: str, db: Session):
-    step_hours = get_step_count_with_hour(start_date, end_date, user_id, tenant_id, db)
+
+    avg_step = get_avg_step_count(
+        datetime.combine(start_date, time.min), datetime.combine(end_date, time.max), user_id, tenant_id, db
+    )
+    step_count = (avg_step[0] or 0) if avg_step else 0
+    duration_minutes = (avg_step[1] or 0) if avg_step else 0
+
     all_workout_attrs = {attr.name for attr in WorkoutAttribute}
     attribute_scores = {}
 
-    for row in step_hours:
-        if row.start_at and row.end_at:
-            duration_minutes = (row.end_at - row.start_at).total_seconds() / 60
-            if duration_minutes > 0:
-                steps_per_minute = row.step_count / duration_minutes
+    if duration_minutes > 0:
+        steps_per_minute = step_count / duration_minutes
 
-                walking_type = None
-                for w_type, params in WALKING_TYPES.items():
-                    if params["steps_per_minute"][0] <= steps_per_minute < params["steps_per_minute"][1]:
-                        walking_type = w_type
-                        break
+        walking_type = None
+        for w_type, params in WALKING_TYPES.items():
+            if params["steps_per_minute"][0] <= steps_per_minute < params["steps_per_minute"][1]:
+                walking_type = w_type
+                break
 
-                if walking_type:
-                    for category in WALKING_TYPES[walking_type]["categories"]:
-                        if category["range"][0] <= row.step_count <= category["range"][1]:
-                            for attribute, point in category["points"].items():
-                                if attribute not in all_workout_attrs:
-                                    continue
-                                attribute_scores[attribute] = point + attribute_scores.get(attribute, 0)
-                            break
+        if walking_type:
+            for category in WALKING_TYPES[walking_type]["categories"]:
+                if category["range"][0] <= step_count <= category["range"][1]:
+                    for attribute, point in category["points"].items():
+                        if attribute not in all_workout_attrs:
+                            continue
+                        attribute_scores[attribute] = point + attribute_scores.get(attribute, 0)
+                    break
 
     return attribute_scores

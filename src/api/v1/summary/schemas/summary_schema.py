@@ -7,8 +7,9 @@ from src.core.constants.data_constants import UTC_FORMAT
 
 class RadarData(CamelCaseModel):
     name: str
-    score: int
-    workout_count: int
+    name_en: Optional[str] = None
+    score: float
+    workout_count: float
 
 
 class WorkoutTimeChartData(CamelCaseModel):
