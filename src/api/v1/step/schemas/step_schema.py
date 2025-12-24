@@ -14,3 +14,12 @@ class StepInfoDaily(CamelCaseModel):
     start_date: date
     total_steps: int
     total_time: int
+
+
+class StepMessage(CamelCaseModel):
+    message: str
+    distance: float
+    avg_speed: float
+    step_per_minute: float
+    total_time: int
+    total_step: int
