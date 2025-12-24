@@ -23,6 +23,7 @@ class TokenResponse(CamelCaseModel):
     refresh_token: str
     token_type: str = "bearer"
     is_has_basic_info: bool = False
+    is_first_login: bool = False
 
 
 class RefreshRequest(CamelCaseModel):
@@ -46,3 +47,34 @@ class CurrentUser(CamelCaseModel):
     gender: Optional[str] = None
     role: CurrentRole
     tenant: CurrentTenant
+    email: Optional[str] = None
+    login_id: Optional[str] = None
+    session_id: Optional[str] = None
+
+
+class LoginRequest(CamelCaseModel):
+    id: str
+    password: str
+
+
+class CreatePasswordRequest(CamelCaseModel):
+    new_password: str
+    confirm_password: str
+
+
+class ResetPasswordRequest(CamelCaseModel):
+    new_password: str
+    confirm_password: str
+
+
+class ForgotPasswordRequest(CamelCaseModel):
+    email: str
+
+
+class ResetPasswordParams(CamelCaseModel):
+    reset_code: str
+    login_id: str
+
+
+class LogoutRequest(CamelCaseModel):
+    device_token: str

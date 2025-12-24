@@ -69,3 +69,9 @@ class WRSException(ApplicationException):
 class UnsupportedMediaTypeException(ApplicationException):
     def __init__(self, message: str):
         super().__init__(message, status_code=HTTPStatus.BAD_REQUEST)
+
+
+class InvalidSessionException(ApplicationException):
+    def __init__(self, message: str, error_code: int = None):
+        super().__init__(message, status_code=HTTPStatus.UNAUTHORIZED)
+        self.error_code = error_code

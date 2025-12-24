@@ -1,15 +1,18 @@
 import random
+import uuid
 from datetime import datetime, timedelta, timezone
 from typing import List, Tuple
 
 from jwt import ExpiredSignatureError, decode, encode
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session, joinedload
 
+from src.api.auth import create_access_payload, create_refresh_payload
 from src.api.auth.schemas.auth_schemas import (
     CurrentRole,
     CurrentTenant,
     CurrentUser,
+    LogoutRequest,
     OtpVerify,
     TokenResponse,
 )
@@ -17,6 +20,7 @@ from src.core.commons.error_code import ErrorCode
 from src.core.commons.error_message_commons import (
     ACCOUNT_DEACTIVATED,
     INVALID_PHONE_FORMAT,
+    INVALID_SESSION,
     INVALID_TOKEN_TYPE,
     OTP_EXPIRED,
     OTP_EXPIRED_NOT_FOUND,
@@ -30,6 +34,7 @@ from src.core.commons.message_commons import (
     REFRESHED_TOKEN_EXPIRED,
 )
 from src.core.configs import settings
+from src.core.configuration.redis_configuration import redis_service
 from src.core.constants.data_constants import (
     MAX_ATTEMPTS,
     OTP_DEFAULT,
@@ -43,6 +48,7 @@ from src.core.exception.application_exceptions import (
     AccountDeactivatedException,
     AuthenticationException,
     InvalidRefreshTokenException,
+    InvalidSessionException,
     NoDataException,
     NotFoundException,
     RefreshTokenExpiredException,
@@ -53,10 +59,12 @@ from src.core.models.models import (
     PermissionModel,
     RoleModel,
     TenantModel,
+    UserDeviceModel,
     UserModel,
     UserTenantModel,
     UserTenantPermissionModel,
 )
+from src.core.utils.function_utils import USER_SESSION_PREFIX, validate_user_session
 from src.wrs.api import wrs_auth
 
 otp_attempts = {}
@@ -196,7 +204,9 @@ def verify_otp_and_login(request: OtpVerify, api_key: str, extra_check: bool, db
 
     user_tenant = get_user_tenant(user.id, current_tenant_id, extra_check, db)
 
-    access_token, refresh_token_data = create_token(user, user_tenant.role, user_tenant)
+    session_id = create_user_session_mobile(user.id, current_tenant_id)
+
+    access_token, refresh_token_data = create_token(user, user_tenant.role, user_tenant, session_id)
 
     return TokenResponse(
         access_token=access_token,
@@ -205,7 +215,7 @@ def verify_otp_and_login(request: OtpVerify, api_key: str, extra_check: bool, db
     )
 
 
-def create_token(user: UserModel, role: RoleModel, user_tenant: UserTenantModel) -> Tuple[str, str]:
+def create_token(user: UserModel, role: RoleModel, user_tenant: UserTenantModel, session_id) -> Tuple[str, str]:
     access_exp = datetime.now(timezone.utc) + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
     refresh_exp = datetime.now(timezone.utc) + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAY)
 
@@ -213,21 +223,8 @@ def create_token(user: UserModel, role: RoleModel, user_tenant: UserTenantModel)
 
     user_payload = get_user_payload(user, tenant, role, user_tenant)
 
-    access_payload = {
-        "userId": user_payload.user_id,
-        "phone": user_payload.phone,
-        "userUuid": user_payload.user_uuid,
-        "gender": user_payload.gender,
-        "role": user_payload.role.model_dump(),
-        "tenant": user_payload.tenant.model_dump(),
-        "exp": int(access_exp.timestamp()),
-    }
-
-    refresh_payload = {
-        "userId": str(user.id),
-        "type": "refresh",
-        "exp": int(refresh_exp.timestamp()),
-    }
+    access_payload = create_access_payload(user_payload, access_exp, session_id)
+    refresh_payload = create_refresh_payload(user_payload.user_id, user_payload.tenant.id, refresh_exp, session_id)
 
     access_token = encode(access_payload, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
     refresh_token_data = encode(refresh_payload, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
@@ -244,25 +241,31 @@ def refresh_token(refresh_token_data: str, api_key: str, extra_check: bool, db: 
         access_exp = datetime.now(timezone.utc) + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
 
         user_id = decoded.get("userId")
-        user = db.execute(select(UserModel).where(UserModel.id == user_id)).scalar_one_or_none()
-        current_tenant_id = get_current_tenant_id(user)
-        user_tenant = get_user_tenant(user_id, current_tenant_id, extra_check, db)
+        tenant_id = decoded.get("tenantId")
+        session_id = decoded.get("sessionId")
+
+        if not session_id or not validate_user_session(user_id, session_id):
+            raise InvalidSessionException(INVALID_SESSION, ErrorCode.INVALID_SESSION)
+
+        user_tenant = db.execute(
+            select(UserTenantModel)
+            .join(UserModel)
+            .where(
+                UserTenantModel.tenant_id == tenant_id,
+                UserTenantModel.role_id == enums.Role.USER_PLAYER.value[0],
+                UserModel.id == user_id,
+            )
+        ).scalar_one_or_none()
 
         if not user_tenant:
             raise NotFoundException(USER_NOT_FOUND)
+        user = user_tenant.user
 
-        user_payload = get_user_payload(user_tenant.user, user_tenant.tenant, user_tenant.role, user_tenant)
+        if not user.is_active or user.deleted_at is not None:
+            raise AccountDeactivatedException(ACCOUNT_DEACTIVATED, ErrorCode.USER_DEACTIVATED)
+        user_payload = get_user_payload(user, user_tenant.tenant, user_tenant.role, user_tenant)
 
-        access_payload = {
-            "userId": user_payload.user_id,
-            "phone": user_payload.phone,
-            "userUuid": user_payload.user_uuid,
-            "gender": user_payload.gender,
-            "role": user_payload.role.model_dump(),
-            "tenant": user_payload.tenant.model_dump(),
-            "exp": int(access_exp.timestamp()),
-        }
-
+        access_payload = create_access_payload(user_payload, access_exp, session_id)
         access_token = encode(access_payload, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
 
         return TokenResponse(
@@ -271,6 +274,8 @@ def refresh_token(refresh_token_data: str, api_key: str, extra_check: bool, db: 
             is_has_basic_info=user_tenant.user.user_id_recommendation is not None,
         )
 
+    except InvalidSessionException:
+        raise InvalidSessionException(INVALID_SESSION, ErrorCode.INVALID_SESSION)
     except ExpiredSignatureError:
         raise RefreshTokenExpiredException(REFRESHED_TOKEN_EXPIRED)
     except Exception:
@@ -335,3 +340,34 @@ def get_current_tenant_id(user: UserModel) -> str:
         raise NotFoundException(TENANT_NOT_FOUND)
     tenant_id = user_tenant.tenant_id
     return tenant_id
+
+
+def create_user_session_mobile(user_id: str, tenant_id: str) -> str:
+    session_id = str(uuid.uuid4())
+    session_key = f"{USER_SESSION_PREFIX}:{user_id}:{session_id}"
+
+    session_data = {
+        "user_id": str(user_id),
+        "tenant_id": str(tenant_id),
+    }
+
+    redis_service.hsetex(
+        name=session_key,
+        mapping=session_data,
+        ex=settings.REFRESH_TOKEN_EXPIRE_DAY * 24 * 60 * 60,
+    )
+    return session_id
+
+
+def logout(request: LogoutRequest, current_user: CurrentUser, db: Session):
+    user_id = current_user.user_id
+    session_id = current_user.session_id
+
+    pattern = f"{USER_SESSION_PREFIX}:{user_id}:{session_id}"
+    existing_sessions = redis_service.keys(pattern)
+
+    for session_key in existing_sessions:
+        redis_service.delete(session_key)
+
+    db.execute(delete(UserDeviceModel).where(UserDeviceModel.device_token == request.device_token))
+    db.commit()

@@ -5,11 +5,14 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from src.api.auth.schemas.auth_schemas import CurrentRole, CurrentUser
+from src.core.commons.error_code import ErrorCode
+from src.core.commons.error_message_commons import INVALID_SESSION
 from src.core.commons.message_commons import PERMISSION_DENIED
 from src.core.configs import settings
 from src.core.database import get_db
 from src.core.exception.application_exceptions import (
     AuthenticationException,
+    InvalidSessionException,
     PermissionDeniedException,
 )
 from src.core.models.models import (
@@ -18,6 +21,7 @@ from src.core.models.models import (
     UserTenantModel,
     UserTenantPermissionModel,
 )
+from src.core.utils.function_utils import validate_user_session
 
 security_scheme = HTTPBearer()
 
@@ -33,6 +37,7 @@ def get_current_user(
             algorithms=[settings.ALGORITHM],
         )
         user = CurrentUser(**decoded_token)
+
         current_user_tenant: UserTenantModel = db.execute(
             select(UserTenantModel).where(UserTenantModel.user_id == user.user_id, UserTenantModel.tenant_id == user.tenant.id)
         ).scalar_one_or_none()
@@ -44,11 +49,21 @@ def get_current_user(
         if not current_user or current_user.is_active is False or current_user.deleted_at:
             raise AuthenticationException()
 
+        session_id = decoded_token.get("sessionId")
+        if not session_id:
+            raise AuthenticationException()
+
+        if not validate_user_session(user.user_id, session_id):
+            raise InvalidSessionException(INVALID_SESSION, ErrorCode.INVALID_SESSION)
+
         user.role = CurrentRole(id=current_user_tenant.role.id, name=current_user_tenant.role.name)
         user.gender = current_user_tenant.gender
         user.user_uuid = current_user_tenant.user.user_id_recommendation
+        user.session_id = session_id
         return user
 
+    except InvalidSessionException:
+        raise InvalidSessionException(INVALID_SESSION, ErrorCode.INVALID_SESSION)
     except Exception:
         raise AuthenticationException()
 
