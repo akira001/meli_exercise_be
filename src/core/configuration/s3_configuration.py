@@ -18,7 +18,7 @@ from src.core.utils.function_utils import convert_image
 class S3Configuration:
 
     def __init__(self, bucket_name, region_name):
-        self.__s3_client = boto3.client("s3", region_name=region_name)
+        self.__s3_client = boto3.client("s3", region_name=region_name, endpoint_url="http://localhost:4566")
         self.__region_name = region_name
         self.__S3_BUCKET = bucket_name
 

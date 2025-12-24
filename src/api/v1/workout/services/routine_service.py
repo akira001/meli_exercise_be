@@ -1,4 +1,5 @@
 import uuid as uuid_pkg
+from copy import deepcopy
 from datetime import datetime, timezone
 from typing import List
 
@@ -16,7 +17,7 @@ from src.api.v1.workout.services import (
     format_datetime_utc,
     init_user_uuid,
     list_to_json,
-    update_scores_from_workout,
+    update_scores_from_workout_routine,
 )
 from src.core.commons.error_message_commons import MISSING_SENT_BASIC_INFO
 from src.core.enums.enums import ExerciseDivisionType
@@ -113,13 +114,12 @@ def update_routine_workout_duration(request: UpdateRoutineWorkoutDuration, curre
             updated_at=workout_current_time,
         )
         new_workouts.append(workout_model)
-        if item.is_done:
-            update_scores_from_workout(current_user, workout_model, db)
 
     if new_workouts:
         db.add_all(new_workouts)
 
     update_routine_workout_duration_activity(request, current_user, db)
+
     db.commit()
 
 
@@ -232,9 +232,12 @@ def update_routine_workout_duration_activity(request: UpdateRoutineWorkoutDurati
             .scalars()
             .all()
         )
+        existing_workout_activities_old = deepcopy(existing_workout_activities)
         workout_map = {wa.uuid_wrs: wa for wa in existing_workout_activities}
 
+        workout_activities = []
         for item in request.workouts:
+
             if item.id in workout_map:
                 workout = workout_map[item.id]
                 workout.progress_duration = item.progress_duration
@@ -243,6 +246,7 @@ def update_routine_workout_duration_activity(request: UpdateRoutineWorkoutDurati
                 workout.equipments = list_to_json(item.equipments)
                 workout.is_done = item.is_done
             else:
+
                 workout_activity = WorkoutActivityModel(
                     uuid=str(uuid_pkg.uuid4()),
                     uuid_wrs=item.id,
@@ -254,8 +258,13 @@ def update_routine_workout_duration_activity(request: UpdateRoutineWorkoutDurati
                     body_parts=list_to_json(item.bodyparts),
                     equipments=list_to_json(item.equipments),
                     is_done=item.is_done,
+                    workout_session_id=session_id,
                 )
-                db.add(workout_activity)
+                workout_activities.append(workout_activity)
+
+        update_scores_from_workout_routine(current_user, request, recent_activity, existing_workout_activities_old, db)
+        db.add_all(workout_activities)
+
     else:
         activity_id = str(uuid_pkg.uuid4())
         routine_activity = RoutineActivityModel(
@@ -274,8 +283,8 @@ def update_routine_workout_duration_activity(request: UpdateRoutineWorkoutDurati
             created_at=current_time,
             updated_at=current_time,
         )
-        db.add(routine_activity)
 
+        workout_activities = []
         for item in request.workouts:
             workout_activity = WorkoutActivityModel(
                 uuid=str(uuid_pkg.uuid4()),
@@ -288,8 +297,13 @@ def update_routine_workout_duration_activity(request: UpdateRoutineWorkoutDurati
                 body_parts=list_to_json(item.bodyparts),
                 equipments=list_to_json(item.equipments),
                 is_done=item.is_done,
+                workout_session_id=session_id,
             )
-            db.add(workout_activity)
+            workout_activities.append(workout_activity)
+
+        update_scores_from_workout_routine(current_user, request, routine_activity, [], db)
+        db.add(routine_activity)
+        db.add_all(workout_activities)
 
     db.commit()
 
