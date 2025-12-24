@@ -16,6 +16,7 @@ from src.core.commons.error_message_commons import (
 )
 from src.core.configs import settings
 from src.core.configuration.redis_configuration import redis_service
+from src.core.constants.step_core_constants import WALKING_MESSAGES, WALKING_TYPES
 from src.core.exception.application_exceptions import ValidationException
 from src.core.models.models import UserModel
 
@@ -158,3 +159,42 @@ def trim_text(text: str, max_length: int = 150) -> str:
 def validate_user_session(user_id: str, session_id: str) -> bool:
     session_key = f"{USER_SESSION_PREFIX}:{user_id}:{session_id}"
     return redis_service.exists(session_key)
+
+
+def calculate_step_per_minute(steps: int, duration_minutes: float) -> float:
+    if duration_minutes <= 0:
+        return 0.0
+    return round(steps / duration_minutes, 1)
+
+
+def get_walking_type(steps_per_minute: float) -> str:
+    for w_type, params in WALKING_TYPES.items():
+        if params["steps_per_minute"][0] <= steps_per_minute < params["steps_per_minute"][1]:
+            return w_type
+    return ""
+
+
+def get_step_message_by_type(walking_type: str) -> str:
+    walking_message = ""
+    for w_type, params in WALKING_MESSAGES.items():
+        if w_type == walking_type:
+            walking_message = params["message"]
+
+    return walking_message
+
+
+def calculate_distance(steps: int, step_length_cm: int) -> float:
+    distance_km = (steps * step_length_cm) / 100000.0
+    return distance_km
+
+
+def calculate_average_speed(distance_km: float, duration_minutes: float) -> float:
+    if duration_minutes <= 0:
+        return 0.0
+    hours = duration_minutes / 60.0
+    average_speed = distance_km / hours
+    return average_speed
+
+
+def round_float(value: float, decimals: int = 1) -> float:
+    return round(value, decimals)

@@ -1,18 +1,28 @@
-from datetime import date, datetime, timezone
+from datetime import date, datetime, time, timezone
 from typing import List
 
 from sqlalchemy import Date, cast, select
 from sqlalchemy.orm import Session
 
 from src.api.auth.schemas.auth_schemas import CurrentUser
-from src.api.v1.step.schemas.step_schema import StepInfo, StepInfoDaily
+from src.api.v1.step.schemas.step_schema import StepInfo, StepInfoDaily, StepMessage
+from src.api.v1.summary.repository.summary_repository import get_total_step_count
 from src.api.v1.workout.services import format_datetime_utc
+from src.core.constants.data_constants import STRIDE_LENGTH
 from src.core.constants.step_core_constants import WALKING_MESSAGES, WALKING_TITLE
 from src.core.enums.enums import NoticeType
 from src.core.models.models import (
     UserNotificationModel,
     UserStepDailyModel,
     UserStepModel,
+)
+from src.core.utils.function_utils import (
+    calculate_average_speed,
+    calculate_distance,
+    calculate_step_per_minute,
+    get_step_message_by_type,
+    get_walking_type,
+    round_float,
 )
 from src.scheduler import tasks
 from src.wrs.api import outcome as outcome_service
@@ -173,3 +183,43 @@ def send_step_count_daily(requests: StepInfoDaily, user: CurrentUser, db: Sessio
         db.add(user_step_daily_new)
 
     db.commit()
+
+
+def get_step_message(start_date: date, user: CurrentUser, db: Session) -> StepMessage:
+    now = datetime.now(timezone.utc)
+
+    if start_date == now.date():
+        start_time = datetime.combine(start_date, time.min).replace(tzinfo=timezone.utc)
+        end_time = now
+    else:
+        start_time = datetime.combine(start_date, time.min).replace(tzinfo=timezone.utc)
+        end_time = datetime.combine(start_date, time.max).replace(tzinfo=timezone.utc)
+
+    total_step = get_total_step_count(start_time, end_time, user.user_id, user.tenant.id, db)
+    step_count, duration_seconds = total_step if total_step else (0, 0)
+    duration_minutes = (duration_seconds or 0) / 60
+
+    if duration_minutes > 0:
+        steps_per_minute = calculate_step_per_minute(step_count, duration_minutes)
+        walking_type = get_walking_type(steps_per_minute)
+        message = get_step_message_by_type(walking_type)
+        distance = calculate_distance(step_count, STRIDE_LENGTH)
+        avg_speed = calculate_average_speed(distance, duration_minutes)
+
+        return StepMessage(
+            message=message,
+            distance=round_float(distance),
+            avg_speed=round_float(avg_speed),
+            step_per_minute=steps_per_minute,
+            total_step=step_count,
+            total_time=duration_seconds,
+        )
+    else:
+        return StepMessage(
+            message="",
+            distance=0,
+            avg_speed=0,
+            step_per_minute=0,
+            total_time=0,
+            total_step=0,
+        )

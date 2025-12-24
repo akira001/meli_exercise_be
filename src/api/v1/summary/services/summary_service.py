@@ -10,7 +10,7 @@ from src.api.v1.cms.service.member.schemas.member_history_schema import (
 )
 from src.api.v1.exercise.services.exercise_services import calculate_protocol_status
 from src.api.v1.history.services import parse_json_list
-from src.api.v1.summary.repository.summary_repository import get_avg_step_count
+from src.api.v1.summary.repository.summary_repository import get_total_step_count
 from src.api.v1.summary.schemas.summary_schema import (
     BloodPressureChartData,
     BloodPressureItem,
@@ -79,6 +79,7 @@ from src.core.models.models import (
     WorkoutActivityModel,
     WorkoutModel,
 )
+from src.core.utils.function_utils import calculate_step_per_minute, get_walking_type
 
 
 def get_radar_data(
@@ -943,61 +944,49 @@ def extract_user_identity(current_user: CurrentUser, member: MemberInfoHistory |
 
 
 def get_body_part_scores_from_steps(user_id: str, tenant_id: str, current_time: datetime, db: Session):
-    avg_step = get_avg_step_count(datetime.combine(current_time, time.min), current_time, user_id, tenant_id, db)
-    step_count = (avg_step[0] or 0) if avg_step else 0
-    duration_minutes = (avg_step[1] or 0) if avg_step else 0
+    step_count, walking_type = calculate_step_data(datetime.combine(current_time, time.min), current_time, user_id, tenant_id, db)
 
     body_part_score = {}
-    if duration_minutes > 0:
-        steps_per_minute = step_count / duration_minutes
-
-        walking_type = None
-        for w_type, params in WALKING_TYPES.items():
-            if params["steps_per_minute"][0] <= steps_per_minute < params["steps_per_minute"][1]:
-                walking_type = w_type
+    if walking_type:
+        for category in WALKING_TYPES[walking_type]["categories"]:
+            if category["range"][0] <= step_count <= category["range"][1]:
+                for region, points in category["points"].items():
+                    child_body_parts = get_all_child(region)
+                    for body_part in child_body_parts:
+                        body_part_score[body_part] = max(body_part_score.get(body_part, 0), min(MAX_DAILY_WORKOUT_SCORE, points))
                 break
-
-        if walking_type:
-            for category in WALKING_TYPES[walking_type]["categories"]:
-                if category["range"][0] <= step_count <= category["range"][1]:
-                    for region, points in category["points"].items():
-                        child_body_parts = get_all_child(region)
-                        for body_part in child_body_parts:
-                            body_part_score[body_part] = max(
-                                body_part_score.get(body_part, 0), min(MAX_DAILY_WORKOUT_SCORE, points)
-                            )
-                    break
 
     return body_part_score
 
 
 def get_attribute_scores_from_steps(start_date: date, end_date: date, user_id: str, tenant_id: str, db: Session):
-
-    avg_step = get_avg_step_count(
+    step_count, walking_type = calculate_step_data(
         datetime.combine(start_date, time.min), datetime.combine(end_date, time.max), user_id, tenant_id, db
     )
-    step_count = (avg_step[0] or 0) if avg_step else 0
-    duration_minutes = (avg_step[1] or 0) if avg_step else 0
 
     all_workout_attrs = {attr.name for attr in WorkoutAttribute}
     attribute_scores = {}
 
-    if duration_minutes > 0:
-        steps_per_minute = step_count / duration_minutes
-
-        walking_type = None
-        for w_type, params in WALKING_TYPES.items():
-            if params["steps_per_minute"][0] <= steps_per_minute < params["steps_per_minute"][1]:
-                walking_type = w_type
+    if walking_type:
+        for category in WALKING_TYPES[walking_type]["categories"]:
+            if category["range"][0] <= step_count <= category["range"][1]:
+                for attribute, point in category["points"].items():
+                    if attribute not in all_workout_attrs:
+                        continue
+                    attribute_scores[attribute] = point + attribute_scores.get(attribute, 0)
                 break
 
-        if walking_type:
-            for category in WALKING_TYPES[walking_type]["categories"]:
-                if category["range"][0] <= step_count <= category["range"][1]:
-                    for attribute, point in category["points"].items():
-                        if attribute not in all_workout_attrs:
-                            continue
-                        attribute_scores[attribute] = point + attribute_scores.get(attribute, 0)
-                    break
-
     return attribute_scores
+
+
+def calculate_step_data(start_time: datetime, end_time: datetime, user_id: str, tenant_id: str, db: Session) -> tuple[int, str]:
+    total_step = get_total_step_count(start_time, end_time, user_id, tenant_id, db)
+    step_count = (total_step[0] or 0) if total_step else 0
+    duration_minutes = ((total_step[1] or 0) / 60) if total_step else 0
+
+    walking_type = ""
+    if duration_minutes > 0:
+        steps_per_minute = calculate_step_per_minute(step_count, duration_minutes)
+        walking_type = get_walking_type(steps_per_minute)
+
+    return step_count, walking_type
