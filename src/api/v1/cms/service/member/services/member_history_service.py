@@ -48,6 +48,7 @@ from src.core.enums.enums import (
     HealthHistoryType,
     InquiryState,
     InquiryStatus,
+    JobType,
     Role,
 )
 from src.core.exception.application_exceptions import ValidationException
@@ -59,6 +60,7 @@ from src.core.models.models import (
     UserModel,
     WorkoutActivityModel,
 )
+from src.scheduler.tasks import send_inquiry
 
 
 def get_member_workout_history(
@@ -526,4 +528,6 @@ def reply_member_inquiry(inquiry_id: str, request: InquiryReply, current_user: C
     inquiry_model.response_at = current_time
     inquiry_model.pic = current_user.user_id
     inquiry_model.updated_at = current_time
+
+    send_inquiry(inquiry_model.user_id, inquiry_model.tenant_id, JobType.INQUIRY.value, request.answer, inquiry_id)
     db.commit()

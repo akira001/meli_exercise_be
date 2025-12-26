@@ -7,22 +7,31 @@ from starlette import status
 
 from src.api.auth.schemas.auth_schemas import CurrentUser
 from src.api.v1.cms.service.inquiry_management.schemas.inquiry_management_schema import (
+    InquiryData,
     InquiryFilterParams,
     InquiryItem,
     InquiryReply,
 )
 from src.api.v1.cms.service.inquiry_management.services import get_inquiry_waiting_time
+from src.core.commons.error_code import ErrorCode
 from src.core.commons.error_message_commons import (
     INQUIRY_ALREADY_READ,
     INVALID_INQUIRY_STATE,
 )
-from src.core.commons.response_commons import Message, PaginatedResponse
-from src.core.enums.enums import InquirySearchType, InquiryState, InquiryStatus, Role
+from src.core.commons.response_commons import Message, PaginatedAnyResponse
+from src.core.enums.enums import (
+    InquirySearchType,
+    InquiryState,
+    InquiryStatus,
+    JobType,
+    Role,
+)
 from src.core.exception.application_exceptions import ValidationException
 from src.core.models.models import InquiryModel, UserModel, UserTenantModel
+from src.scheduler.tasks import send_inquiry
 
 
-def get_inquiry_list(request: InquiryFilterParams, current_user: CurrentUser, db: Session) -> PaginatedResponse:
+def get_inquiry_list(request: InquiryFilterParams, current_user: CurrentUser, db: Session) -> PaginatedAnyResponse:
     page = request.page
     size = request.size
     skip = (page - 1) * size
@@ -60,8 +69,21 @@ def get_inquiry_list(request: InquiryFilterParams, current_user: CurrentUser, db
 
     inquiry_list_final = []
 
+    if not request.is_display_list:
+        return PaginatedAnyResponse(
+            message=Message(code=status.HTTP_200_OK),
+            page=page,
+            size=size,
+            total=total,
+            data=InquiryData(
+                count_pending=count_pending,
+                count_completed=count_completed,
+                inquiries=[],
+            ),
+        )
+
     for item in inquiry_list_pagination:
-        pic_name = pic_maps.get(str(item.pic)) if item.pic else ""
+        pic_name = pic_maps.get(item.pic, "") if item.pic else ""
 
         waiting_time = get_inquiry_waiting_time(item.created_at, item.response_at)
 
@@ -88,19 +110,18 @@ def get_inquiry_list(request: InquiryFilterParams, current_user: CurrentUser, db
         )
         inquiry_list_final.append(inquiry_item)
 
-    data = (
-        {
-            "count_pending": count_pending,
-            "count_completed": count_completed,
-            "inquiries": inquiry_list_final,
-        },
+    inquiry_data = InquiryData(
+        count_pending=count_pending,
+        count_completed=count_completed,
+        inquiries=inquiry_list_final,
     )
-    return PaginatedResponse(
+
+    return PaginatedAnyResponse(
         message=Message(code=status.HTTP_200_OK),
         page=page,
         size=size,
         total=total,
-        data=data,
+        data=inquiry_data,
     )
 
 
@@ -115,7 +136,7 @@ def _apply_inquiry_search_filters(request: InquiryFilterParams, query):
 
 
 def get_inquiry_users_info(inquiry_list, db: Session) -> List[Tuple[str, str, str]]:
-    user_ids = list(set([item.user_id for item in inquiry_list if item.pic]))
+    user_ids = list(set([item.user_id for item in inquiry_list]))
     users = db.execute(select(UserModel).where(UserModel.id.in_(user_ids))).scalars().all()
     results = []
     for item in users:
@@ -144,7 +165,7 @@ def reply_inquiry(inquiry_id: str, request: InquiryReply, current_user: CurrentU
     inquiry_status = inquiry_model.status or ""
 
     if inquiry_status == InquiryStatus.READ and inquiry_state == InquiryState.COMPLETED:
-        raise ValidationException(INQUIRY_ALREADY_READ)
+        raise ValidationException(INQUIRY_ALREADY_READ, ErrorCode.INQUIRY_ALREADY_READ)
 
     current_time = datetime.now(timezone.utc)
     inquiry_model.answer = request.answer
@@ -153,4 +174,7 @@ def reply_inquiry(inquiry_id: str, request: InquiryReply, current_user: CurrentU
     inquiry_model.response_at = current_time
     inquiry_model.update_at = current_time
     inquiry_model.pic = current_user.user_id
+
+    send_inquiry(inquiry_model.user_id, inquiry_model.tenant_id, JobType.INQUIRY.value, request.answer, inquiry_id)
+
     db.commit()

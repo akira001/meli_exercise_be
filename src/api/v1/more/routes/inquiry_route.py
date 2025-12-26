@@ -61,3 +61,16 @@ def update_status(
         data=None,
         success=True,
     )
+
+
+@router.get(INQUIRY_ID, response_model=CommonResponse)
+def get_inquiry_detail(
+    inquiry_id: str = Path(alias="inquiryId"),
+    current_user=Depends(require_permission(Feature.INQUIRY.name, Action.READ.name)),
+    db: Session = Depends(get_db),
+):
+    return CommonResponse(
+        message=Message(code=status.HTTP_200_OK),
+        data=inquiry_service.get_inquiry_detail(inquiry_id, current_user, db),
+        success=True,
+    )

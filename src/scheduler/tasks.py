@@ -274,3 +274,30 @@ def step_job(user_id, tenant_id, title, content):
     db.add(user_noti)
     db.commit()
     db.close()
+
+
+def send_inquiry(user_id, tenant_id, title, content, id_inquiry):
+    db = get_db_session()
+
+    user_devices = (
+        db.execute(
+            select(UserDeviceModel)
+            .where(
+                UserDeviceModel.user_id == user_id,
+                UserDeviceModel.tenant_id == tenant_id,
+                UserDeviceModel.device_token.is_not(None),
+            )
+            .order_by(UserDeviceModel.created_at.desc())
+        )
+        .scalars()
+        .all()
+    )
+
+    job_title = title
+    job_content = content
+    job_type = NoticeType.INQUIRY.name
+
+    for user_device in user_devices:
+        send_fcm_message(user_device.device_token, job_title, job_content, data={"type": job_type, "id": id_inquiry}, db=db)
+
+    db.close()
