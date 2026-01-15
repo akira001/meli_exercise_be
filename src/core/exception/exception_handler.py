@@ -7,6 +7,7 @@ from src.core.commons.error_code import ErrorCode
 from src.core.commons.response_commons import CommonResponse, Message
 from src.core.exception.application_exceptions import (
     AccountDeactivatedException,
+    ApiKeyValidationException,
     ApplicationException,
     AuthenticationException,
     GeneralException,
@@ -73,7 +74,8 @@ async def handle_wrong_otp_exception(request, exc):
 
 async def handle_not_found_exception(request, exc):
     logger.error(exc.message)
-    return _create_json_response(status_code=HTTPStatus.NOT_FOUND, description=exc.message, code=ErrorCode.APPLICATION_EXCEPTION)
+    error_code = getattr(exc, "error_code", None) or ErrorCode.APPLICATION_EXCEPTION
+    return _create_json_response(status_code=HTTPStatus.NOT_FOUND, description=exc.message, code=error_code)
 
 
 async def handle_invalid_refresh_token_exception(request, exc):
@@ -112,6 +114,12 @@ async def handle_invalid_session_exception(request, exc):
     return _create_json_response(status_code=HTTPStatus.UNAUTHORIZED, description=exc.message, code=error_code)
 
 
+async def handle_api_key_validation_exception(request, exc):
+    logger.error(exc.message)
+    error_code = getattr(exc, "error_code", None) or ErrorCode.APPLICATION_EXCEPTION
+    return _create_json_response(status_code=HTTPStatus.UNAUTHORIZED, description=exc.message, code=error_code)
+
+
 def _create_json_response(status_code, description, code):
     return JSONResponse(
         status_code=status_code,
@@ -134,3 +142,4 @@ def register_exception_handlers(app):
     app.add_exception_handler(WRSException, handle_wrs_exception)
     app.add_exception_handler(UnsupportedMediaTypeException, handle_unsupported_media_type_exception)
     app.add_exception_handler(InvalidSessionException, handle_invalid_session_exception)
+    app.add_exception_handler(ApiKeyValidationException, handle_api_key_validation_exception)

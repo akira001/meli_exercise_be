@@ -47,8 +47,9 @@ class WrongOtpException(ApplicationException):
 
 
 class NotFoundException(ApplicationException):
-    def __init__(self, message: str):
+    def __init__(self, message: str, error_code: int = None):
         super().__init__(message, status_code=HTTPStatus.NOT_FOUND)
+        self.error_code = error_code
 
 
 class InvalidRefreshTokenException(ApplicationException):
@@ -72,6 +73,12 @@ class UnsupportedMediaTypeException(ApplicationException):
 
 
 class InvalidSessionException(ApplicationException):
+    def __init__(self, message: str, error_code: int = None):
+        super().__init__(message, status_code=HTTPStatus.UNAUTHORIZED)
+        self.error_code = error_code
+
+
+class ApiKeyValidationException(ApplicationException):
     def __init__(self, message: str, error_code: int = None):
         super().__init__(message, status_code=HTTPStatus.UNAUTHORIZED)
         self.error_code = error_code
