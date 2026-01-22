@@ -161,7 +161,7 @@ def create_notices(request: CreateNotice, background_tasks: BackgroundTasks, cur
 
     db.commit()
 
-    if request.posting_start_at and notice.is_pushed:
+    if request.posting_start_at:
         scheduler.update_job_schedule(uuid, request.posting_start_at, [notice])
 
     return uuid
@@ -222,7 +222,7 @@ def update_notice(
 
     if request.is_resend_now:
         tasks.send_job_now(notice_model, db)
-    elif old_posting_start_at != request.posting_start_at.replace(tzinfo=None) and notice_model.is_pushed:
+    elif old_posting_start_at != request.posting_start_at.replace(tzinfo=None):
         db.execute(delete(UserNotificationModel).where(UserNotificationModel.notice_uuid == notice_id))
         scheduler.update_job_schedule(notice_id, request.posting_start_at, [notice_model])
     db.commit()

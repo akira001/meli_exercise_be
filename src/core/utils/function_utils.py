@@ -103,6 +103,10 @@ def replace_img_src_with(html_content: str, extension: str) -> str:
         if src.startswith("data:"):
             continue
 
+        # Only process URLs from our S3 bucket
+        if settings.S3_BUCKET not in src:
+            continue
+
         new_extension = f".{extension}"
         # Only replace if not already .avif
         if not src.lower().endswith(new_extension):
