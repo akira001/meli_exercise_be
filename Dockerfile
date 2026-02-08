@@ -42,6 +42,7 @@ RUN poetry run uv pip install -r requirements.txt
 
 # Set working directory and copy package files
 WORKDIR $PROJECT_DIR
+COPY care-b1f93-4ff994e43002.json ./
 COPY src ./src
 
 EXPOSE 8000
