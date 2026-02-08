@@ -23,7 +23,6 @@ class TokenResponse(CamelCaseModel):
     refresh_token: str
     token_type: str = "bearer"
     is_has_basic_info: bool = False
-    is_first_login: bool = False
 
 
 class RefreshRequest(CamelCaseModel):

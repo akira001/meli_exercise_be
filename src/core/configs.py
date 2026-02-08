@@ -30,8 +30,6 @@ class Settings(BaseSettings):
     ALLOW_ORIGINS: str = os.getenv("ALLOW_ORIGINS", "")
     FIREBASE_CERTIFICATE: str = os.getenv("FIREBASE_CERTIFICATE", "")
 
-    EXTERNAL_API_KEY: str = os.getenv("EXTERNAL_API_KEY")
-
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     POSTGRES_USER: str = os.getenv("POSTGRES_USER")

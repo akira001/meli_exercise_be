@@ -100,7 +100,7 @@ def get_bmi_chart(
 @router.post(UPDATE_BLOOD_SUGAR, response_model=CommonResponse)
 def update_blood_sugar(
     request: BloodSugarItem,
-    current_user=Depends(require_permission(Feature.SUMMARY.name, Action.READ.name)),
+    current_user=Depends(require_permission(Feature.SUMMARY.name, Action.UPDATE.name)),
     db: Session = Depends(get_db),
 ):
     summary_service.update_blood_sugar(request, current_user, db)
@@ -126,7 +126,7 @@ def get_blood_sugar_chart(
 @router.post(UPDATE_BLOOD_PRESSURE, response_model=CommonResponse)
 def update_blood_pressure(
     request: BloodPressureItem,
-    current_user=Depends(require_permission(Feature.SUMMARY.name, Action.READ.name)),
+    current_user=Depends(require_permission(Feature.SUMMARY.name, Action.UPDATE.name)),
     db: Session = Depends(get_db),
 ):
     summary_service.update_blood_pressure(request, current_user, db)

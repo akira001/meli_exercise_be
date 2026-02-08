@@ -20,7 +20,6 @@ from src.api.v1.cms.service.member.routes import (
 )
 from src.api.v1.cms.service.notices.routes import notices_routes
 from src.api.v1.exercise.routes import exercise_routes
-from src.api.v1.external.routes import channel_route
 from src.api.v1.history.routes import history_route
 from src.api.v1.more.routes import (
     faq_route,
@@ -39,11 +38,10 @@ from src.api.v1.workout.routes import (
     workout_route,
 )
 from src.core.configs import settings
-from src.core.constants.path_constants import API, EXTERNAL, MELI
+from src.core.constants.path_constants import API, MELI
 from src.core.exception.exception_handler import register_exception_handlers
 from src.core.middleware import (
     AgencyValidationMiddleware,
-    ExternalValidationMiddleware,
     ServiceValidationMiddleware,
     UserValidationMiddleware,
 )
@@ -60,7 +58,6 @@ agency_app = FastAPI(docs_url="/docs", openapi_url="/docs/openapi.json", middlew
 
 service_app = FastAPI(docs_url="/docs", openapi_url="/docs/openapi.json", middleware=[Middleware(ServiceValidationMiddleware)])
 
-external_app = FastAPI(docs_url="/docs", openapi_url="/docs/openapi.json", middleware=[Middleware(ExternalValidationMiddleware)])
 
 main_app.add_middleware(
     CORSMiddleware,
@@ -73,7 +70,6 @@ main_app.add_middleware(
 register_exception_handlers(agency_app)
 register_exception_handlers(service_app)
 register_exception_handlers(mobile_app)
-register_exception_handlers(external_app)
 
 MOBILE_ROUTES = [
     user_auth_routes,
@@ -106,7 +102,6 @@ SERVICE_ROUTES = [
     faq_management_routes,
 ]
 
-EXTERNAL_ROUTES = [channel_route]
 
 for route in MOBILE_ROUTES:
     mobile_app.include_router(route.router, prefix=API + MELI)
@@ -117,14 +112,10 @@ for route in AGENCY_ROUTES:
 for route in SERVICE_ROUTES:
     service_app.include_router(route.router)
 
-for route in EXTERNAL_ROUTES:
-    external_app.include_router(route.router)
-
 
 initialize_firebase()
 scheduler.start()
 
 main_app.mount(API + "/agency", agency_app)
 main_app.mount(API + "/service", service_app)
-main_app.mount(API + EXTERNAL, external_app)
 main_app.mount("/", mobile_app)
