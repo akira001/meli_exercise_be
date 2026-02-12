@@ -27,6 +27,7 @@ class Settings(BaseSettings):
     SERVICE_WEB_URL: str = os.getenv("SERVICE_WEB_URL")
     APP_STORE_URL: str = os.getenv("APP_STORE_URL")
     GOOGLE_PLAY_URL: str = os.getenv("GOOGLE_PLAY_URL")
+    NFC_ROOM_EXPIRE_MINUTES: int = os.getenv("NFC_ROOM_EXPIRE_MINUTES", 1)
     ALLOW_ORIGINS: str = os.getenv("ALLOW_ORIGINS", "")
     FIREBASE_CERTIFICATE: str = os.getenv("FIREBASE_CERTIFICATE", "")
 

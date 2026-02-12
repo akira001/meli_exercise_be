@@ -364,3 +364,16 @@ class UserStepDailyModel(AuditTable):
     total_time: Mapped[int] = mapped_column(Integer)
 
     __table_args__ = (UniqueConstraint("user_id", "tenant_id", "start_date"),)
+
+
+class NfcRoomInfoModel(Base):
+    __tablename__ = "nfc_room_info"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    user_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    room_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=utcnow)
+    expires_at: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime, nullable=True)
+    last_read_at: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime, nullable=True)
+
+    __table_args__ = (UniqueConstraint("user_id", "room_id", "created_at"),)

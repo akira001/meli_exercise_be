@@ -27,6 +27,7 @@ from src.api.v1.more.routes import (
     notification_route,
     ongoing_program_route,
 )
+from src.api.v1.nfc.routes import nfc_route
 from src.api.v1.step.routes import step_route
 from src.api.v1.summary.routes import summary_route
 from src.api.v1.workout.routes import (
@@ -105,6 +106,8 @@ SERVICE_ROUTES = [
 
 for route in MOBILE_ROUTES:
     mobile_app.include_router(route.router, prefix=API + MELI)
+
+mobile_app.include_router(nfc_route.router, prefix=API)
 
 for route in AGENCY_ROUTES:
     agency_app.include_router(route.router)
