@@ -1,0 +1,291 @@
+{
+  "timestamp": "2026-02-13T00:59:21.615Z",
+  "reason": "compaction",
+  "status": {
+    "version": "2.0",
+    "lastUpdated": "2026-02-12T10:29:37.126Z",
+    "activeFeatures": [
+      "schemas",
+      "nfc_service.py",
+      "routes",
+      "core"
+    ],
+    "primaryFeature": "schemas",
+    "features": {
+      "schemas": {
+        "phase": "do",
+        "phaseNumber": 3,
+        "matchRate": null,
+        "iterationCount": 0,
+        "requirements": [],
+        "documents": {},
+        "timestamps": {
+          "started": "2026-02-12T04:10:59.418Z",
+          "lastUpdated": "2026-02-12T08:22:59.582Z"
+        },
+        "lastFile": "/Users/shindongmin/DEV/onemedics/meli_exercise/meli_exercise_be/src/api/v1/nfc/schemas/nfc_schema.py"
+      },
+      "nfc_service.py": {
+        "phase": "do",
+        "phaseNumber": 3,
+        "matchRate": null,
+        "iterationCount": 0,
+        "requirements": [],
+        "documents": {},
+        "timestamps": {
+          "started": "2026-02-12T04:11:23.209Z",
+          "lastUpdated": "2026-02-12T10:28:50.538Z"
+        },
+        "lastFile": "/Users/shindongmin/DEV/onemedics/meli_exercise/meli_exercise_be/src/api/v1/nfc/services/nfc_service.py"
+      },
+      "routes": {
+        "phase": "do",
+        "phaseNumber": 3,
+        "matchRate": null,
+        "iterationCount": 0,
+        "requirements": [],
+        "documents": {},
+        "timestamps": {
+          "started": "2026-02-12T04:28:36.203Z",
+          "lastUpdated": "2026-02-12T10:29:37.126Z"
+        },
+        "lastFile": "/Users/shindongmin/DEV/onemedics/meli_exercise/meli_exercise_be/src/api/v1/nfc/routes/nfc_route.py"
+      },
+      "core": {
+        "phase": "do",
+        "phaseNumber": 3,
+        "matchRate": null,
+        "iterationCount": 0,
+        "requirements": [],
+        "documents": {},
+        "timestamps": {
+          "started": "2026-02-12T05:44:21.199Z",
+          "lastUpdated": "2026-02-12T07:40:42.299Z"
+        },
+        "lastFile": "/Users/shindongmin/DEV/onemedics/meli_exercise/meli_exercise_be/src/core/models/models.py"
+      }
+    },
+    "pipeline": {
+      "currentPhase": 1,
+      "level": "Dynamic",
+      "phaseHistory": []
+    },
+    "session": {
+      "startedAt": "2026-02-08T23:39:59.995Z",
+      "onboardingCompleted": false,
+      "lastActivity": "2026-02-12T10:29:37.126Z"
+    },
+    "history": [
+      {
+        "timestamp": "2026-02-12T04:10:59.418Z",
+        "feature": "schemas",
+        "phase": "do",
+        "action": "updated"
+      },
+      {
+        "timestamp": "2026-02-12T04:11:23.209Z",
+        "feature": "nfc_service.py",
+        "phase": "do",
+        "action": "updated"
+      },
+      {
+        "timestamp": "2026-02-12T04:11:27.219Z",
+        "feature": "nfc_service.py",
+        "phase": "do",
+        "action": "updated"
+      },
+      {
+        "timestamp": "2026-02-12T04:11:33.354Z",
+        "feature": "nfc_service.py",
+        "phase": "do",
+        "action": "updated"
+      },
+      {
+        "timestamp": "2026-02-12T04:11:41.855Z",
+        "feature": "nfc_service.py",
+        "phase": "do",
+        "action": "updated"
+      },
+      {
+        "timestamp": "2026-02-12T04:15:16.864Z",
+        "feature": "schemas",
+        "phase": "do",
+        "action": "updated"
+      },
+      {
+        "timestamp": "2026-02-12T04:15:39.805Z",
+        "feature": "nfc_service.py",
+        "phase": "do",
+        "action": "updated"
+      },
+      {
+        "timestamp": "2026-02-12T04:19:12.847Z",
+        "feature": "nfc_service.py",
+        "phase": "do",
+        "action": "updated"
+      },
+      {
+        "timestamp": "2026-02-12T04:20:31.239Z",
+        "feature": "nfc_service.py",
+        "phase": "do",
+        "action": "updated"
+      },
+      {
+        "timestamp": "2026-02-12T04:28:09.154Z",
+        "feature": "schemas",
+        "phase": "do",
+        "action": "updated"
+      },
+      {
+        "timestamp": "2026-02-12T04:28:28.878Z",
+        "feature": "nfc_service.py",
+        "phase": "do",
+        "action": "updated"
+      },
+      {
+        "timestamp": "2026-02-12T04:28:36.203Z",
+        "feature": "routes",
+        "phase": "do",
+        "action": "updated"
+      },
+      {
+        "timestamp": "2026-02-12T05:36:42.330Z",
+        "feature": "schemas",
+        "phase": "do",
+        "action": "updated"
+      },
+      {
+        "timestamp": "2026-02-12T05:36:52.020Z",
+        "feature": "nfc_service.py",
+        "phase": "do",
+        "action": "updated"
+      },
+      {
+        "timestamp": "2026-02-12T05:44:21.199Z",
+        "feature": "core",
+        "phase": "do",
+        "action": "updated"
+      },
+      {
+        "timestamp": "2026-02-12T05:44:32.020Z",
+        "feature": "nfc_service.py",
+        "phase": "do",
+        "action": "updated"
+      },
+      {
+        "timestamp": "2026-02-12T06:01:58.766Z",
+        "feature": "schemas",
+        "phase": "do",
+        "action": "updated"
+      },
+      {
+        "timestamp": "2026-02-12T06:02:05.920Z",
+        "feature": "schemas",
+        "phase": "do",
+        "action": "updated"
+      },
+      {
+        "timestamp": "2026-02-12T06:55:16.475Z",
+        "feature": "schemas",
+        "phase": "do",
+        "action": "updated"
+      },
+      {
+        "timestamp": "2026-02-12T06:55:31.987Z",
+        "feature": "nfc_service.py",
+        "phase": "do",
+        "action": "updated"
+      },
+      {
+        "timestamp": "2026-02-12T07:40:42.299Z",
+        "feature": "core",
+        "phase": "do",
+        "action": "updated"
+      },
+      {
+        "timestamp": "2026-02-12T07:40:52.175Z",
+        "feature": "schemas",
+        "phase": "do",
+        "action": "updated"
+      },
+      {
+        "timestamp": "2026-02-12T07:40:57.041Z",
+        "feature": "nfc_service.py",
+        "phase": "do",
+        "action": "updated"
+      },
+      {
+        "timestamp": "2026-02-12T07:41:03.986Z",
+        "feature": "nfc_service.py",
+        "phase": "do",
+        "action": "updated"
+      },
+      {
+        "timestamp": "2026-02-12T07:41:29.049Z",
+        "feature": "nfc_service.py",
+        "phase": "do",
+        "action": "updated"
+      },
+      {
+        "timestamp": "2026-02-12T07:41:42.648Z",
+        "feature": "nfc_service.py",
+        "phase": "do",
+        "action": "updated"
+      },
+      {
+        "timestamp": "2026-02-12T07:41:54.266Z",
+        "feature": "routes",
+        "phase": "do",
+        "action": "updated"
+      },
+      {
+        "timestamp": "2026-02-12T07:46:33.262Z",
+        "feature": "routes",
+        "phase": "do",
+        "action": "updated"
+      },
+      {
+        "timestamp": "2026-02-12T07:46:40.640Z",
+        "feature": "nfc_service.py",
+        "phase": "do",
+        "action": "updated"
+      },
+      {
+        "timestamp": "2026-02-12T08:17:44.369Z",
+        "feature": "nfc_service.py",
+        "phase": "do",
+        "action": "updated"
+      },
+      {
+        "timestamp": "2026-02-12T08:22:59.582Z",
+        "feature": "schemas",
+        "phase": "do",
+        "action": "updated"
+      },
+      {
+        "timestamp": "2026-02-12T08:23:16.874Z",
+        "feature": "nfc_service.py",
+        "phase": "do",
+        "action": "updated"
+      },
+      {
+        "timestamp": "2026-02-12T08:23:21.857Z",
+        "feature": "nfc_service.py",
+        "phase": "do",
+        "action": "updated"
+      },
+      {
+        "timestamp": "2026-02-12T10:28:50.538Z",
+        "feature": "nfc_service.py",
+        "phase": "do",
+        "action": "updated"
+      },
+      {
+        "timestamp": "2026-02-12T10:29:37.126Z",
+        "feature": "routes",
+        "phase": "do",
+        "action": "updated"
+      }
+    ]
+  }
+}

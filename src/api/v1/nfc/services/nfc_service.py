@@ -58,8 +58,8 @@ def get_nfc_session(room_id: str, db: Session) -> NfcSessionResponse:
         select(NfcRoomInfoModel)
         .where(
             NfcRoomInfoModel.room_id == room_id,
-            NfcRoomInfoModel.last_read_at.is_(None),
-            (NfcRoomInfoModel.expires_at > current_time) | (NfcRoomInfoModel.expires_at.is_(None)),
+            NfcRoomInfoModel.expires_at.is_not(None),
+            NfcRoomInfoModel.expires_at > current_time,
         )
         .order_by(NfcRoomInfoModel.created_at.desc())
         .limit(1)
@@ -134,6 +134,13 @@ def get_nfc_room_data(session_id: str, db: Session) -> NfcRoomResponse:
 
     if not nfc_room:
         raise NotFoundException("NFC session not found")
+
+    if nfc_room.expires_at is not None:
+        expires_at = nfc_room.expires_at
+        if expires_at.tzinfo is None:
+            expires_at = expires_at.replace(tzinfo=timezone.utc)
+        if expires_at <= current_time:
+            raise NotFoundException("NFC session expired")
 
     response = _build_patient_response(nfc_room.user_id, db, nfc_room.expires_at)
 
