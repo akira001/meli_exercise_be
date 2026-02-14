@@ -61,6 +61,27 @@ class NfcSessionResponse(CamelCaseModel):
         return v.strftime("%Y-%m-%dT%H:%M:%S.%f")[:-4] + "Z"
 
 
+class WorkoutSummary(CamelCaseModel):
+    # 수술/진단정보에 무릎인공관절치환술이 있다면 재활 시작 이후 누적 운동
+    cumulative_workout_count_after_last_surgery: Optional[int] = None
+    cumulative_workout_duration_after_last_surgery: Optional[int] = None  # 초
+    # 주 평균 운동
+    average_workout_count_per_week: int = 0
+    average_workout_duration_per_week: int = 0  # 초
+    # 일 평균 운동
+    average_workout_count_per_day: int = 0
+    average_workout_duration_per_day: int = 0  # 초
+    # 일 평균 걸음수
+    average_step_count_per_day: int = 0
+
+
+class HourlyStepData(CamelCaseModel):
+    hour: int  # 0-23
+    step_count: int = 0
+    distance_m: int = 0  # 미터
+    speed_kmh: float = 0.0  # km/h
+
+
 class NfcRoomResponse(CamelCaseModel):
     expires_at: Optional[datetime.datetime] = None
     basic_info: UserInfo
@@ -71,6 +92,8 @@ class NfcRoomResponse(CamelCaseModel):
     body_score: BodyScoreData
     step_count_info: StepCountInfo
     top5_workouts: List[Top5Workout]
+    workout_summary: WorkoutSummary
+    hourly_step_data: List[HourlyStepData]
 
     @field_serializer("expires_at")
     def serialize_expires_at(self, v: Optional[datetime.datetime], _info) -> Optional[str]:
