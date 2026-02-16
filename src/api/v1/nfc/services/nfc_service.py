@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import Date, case, cast, extract, func, select, text
+from sqlalchemy import Date, cast, extract, func, select, text
 from sqlalchemy.orm import Session
 
 from src.api.auth.schemas.auth_schemas import CurrentRole, CurrentTenant, CurrentUser
@@ -115,10 +115,12 @@ def _build_patient_response(user_id: str, db: Session, expires_at: datetime = No
     radar_chart = summary_service.get_radar_data(start_date, end_date, fake_current_user, db, member)
 
     body_score = summary_service.get_body_score(fake_current_user, db, member)
-    step_count_info = get_step_count_info(user_id, current_time, db)
     top5_workouts = get_top5_workouts(user_id, db)
     workout_summary = get_workout_summary(user_id, db)
     hourly_step_data = get_hourly_step_data(user_id, user_tenant.height or 0.0, user_tenant.gender or "", db)
+
+    today_steps = sum(h.step_count for h in hourly_step_data)
+    step_count_info = get_step_count_info(user_id, current_time, today_steps, db)
 
     return NfcRoomResponse(
         expires_at=expires_at,
@@ -143,12 +145,14 @@ def get_nfc_room_data(session_id: str, db: Session) -> NfcRoomResponse:
     if not nfc_room:
         raise NotFoundException("NFC session not found")
 
-    if nfc_room.expires_at is not None:
-        expires_at = nfc_room.expires_at
-        if expires_at.tzinfo is None:
-            expires_at = expires_at.replace(tzinfo=timezone.utc)
-        if expires_at <= current_time:
-            raise NotFoundException("NFC session expired")
+    if nfc_room.expires_at is None:
+        raise NotFoundException("NFC session expired")
+
+    expires_at = nfc_room.expires_at
+    if expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
+    if expires_at <= current_time:
+        raise NotFoundException("NFC session expired")
 
     response = _build_patient_response(nfc_room.user_id, db, nfc_room.expires_at)
 
@@ -163,8 +167,9 @@ def get_patient_data(user_id: str, db: Session) -> NfcRoomResponse:
     return _build_patient_response(user_id, db)
 
 
-def get_step_count_info(user_id: str, current_time: datetime, db: Session) -> StepCountInfo:
-    today = current_time.date()
+def get_step_count_info(user_id: str, current_time: datetime, today_steps: int, db: Session) -> StepCountInfo:
+    # KST 기준 최근 7일 일평균 걸음수
+    today = (current_time + timedelta(hours=9)).date()
     start_date = today - timedelta(days=6)
 
     daily_steps_subq = (
@@ -180,21 +185,11 @@ def get_step_count_info(user_id: str, current_time: datetime, db: Session) -> St
         .subquery()
     )
 
-    result = db.execute(
-        select(
-            func.round(func.avg(daily_steps_subq.c.daily_steps)).label("avg_steps_7_days"),
-            func.max(
-                case(
-                    (daily_steps_subq.c.step_date == today, daily_steps_subq.c.daily_steps),
-                    else_=0,
-                )
-            ).label("today_steps"),
-        )
-    ).one()
+    avg_steps = db.execute(select(func.round(func.avg(daily_steps_subq.c.daily_steps)).label("avg_steps_7_days"))).scalar()
 
     return StepCountInfo(
-        today=int(result.today_steps or 0),
-        average=int(result.avg_steps_7_days or 0),
+        today=today_steps,
+        average=int(avg_steps or 0),
     )
 
 
@@ -361,8 +356,8 @@ def get_workout_summary(user_id: str, db: Session) -> WorkoutSummary:
     )
 
 
-def get_nfc_room_history(room_id: str, db: Session) -> list[NfcRoomHistory]:
-    rows = db.execute(
+def get_nfc_room_history(room_id: str, db: Session, limit: int = 20, cursor: str = None) -> list[NfcRoomHistory]:
+    query = (
         select(
             NfcRoomInfoModel,
             UserModel.user_name,
@@ -372,8 +367,14 @@ def get_nfc_room_history(room_id: str, db: Session) -> list[NfcRoomHistory]:
         .join(UserModel, NfcRoomInfoModel.user_id == UserModel.id)
         .join(UserTenantModel, UserModel.id == UserTenantModel.user_id)
         .where(NfcRoomInfoModel.room_id == room_id)
-        .order_by(NfcRoomInfoModel.created_at.desc())
-    ).all()
+    )
+
+    if cursor:
+        cursor_record = db.execute(select(NfcRoomInfoModel.created_at).where(NfcRoomInfoModel.id == cursor)).scalar_one_or_none()
+        if cursor_record:
+            query = query.where(NfcRoomInfoModel.created_at < cursor_record)
+
+    rows = db.execute(query.order_by(NfcRoomInfoModel.created_at.desc()).limit(limit)).all()
 
     return [
         NfcRoomHistory(

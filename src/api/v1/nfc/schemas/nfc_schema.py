@@ -14,6 +14,14 @@ from src.api.v1.summary.schemas.summary_schema import (
 from src.core.commons.camel_case_model import CamelCaseModel
 
 
+def _serialize_utc_datetime(v: Optional[datetime.datetime]) -> Optional[str]:
+    if v is None:
+        return None
+    if v.tzinfo is None:
+        v = v.replace(tzinfo=datetime.timezone.utc)
+    return v.strftime("%Y-%m-%dT%H:%M:%S.%f")[:-4] + "Z"
+
+
 class StepCountInfo(CamelCaseModel):
     today: int = 0
     average: int = 0
@@ -37,11 +45,7 @@ class NfcRoomHistory(CamelCaseModel):
 
     @field_serializer("created_at", "expires_at", "last_read_at")
     def serialize_datetime(self, v: Optional[datetime.datetime], _info) -> Optional[str]:
-        if v is None:
-            return None
-        if v.tzinfo is None:
-            v = v.replace(tzinfo=datetime.timezone.utc)
-        return v.strftime("%Y-%m-%dT%H:%M:%S.%f")[:-4] + "Z"
+        return _serialize_utc_datetime(v)
 
 
 class NfcSessionResponse(CamelCaseModel):
@@ -54,11 +58,7 @@ class NfcSessionResponse(CamelCaseModel):
 
     @field_serializer("created_at", "expires_at", "last_read_at")
     def serialize_datetime(self, v: Optional[datetime.datetime], _info) -> Optional[str]:
-        if v is None:
-            return None
-        if v.tzinfo is None:
-            v = v.replace(tzinfo=datetime.timezone.utc)
-        return v.strftime("%Y-%m-%dT%H:%M:%S.%f")[:-4] + "Z"
+        return _serialize_utc_datetime(v)
 
 
 class WorkoutSummary(CamelCaseModel):
@@ -97,8 +97,4 @@ class NfcRoomResponse(CamelCaseModel):
 
     @field_serializer("expires_at")
     def serialize_expires_at(self, v: Optional[datetime.datetime], _info) -> Optional[str]:
-        if v is None:
-            return None
-        if v.tzinfo is None:
-            v = v.replace(tzinfo=datetime.timezone.utc)
-        return v.strftime("%Y-%m-%dT%H:%M:%S.%f")[:-4] + "Z"
+        return _serialize_utc_datetime(v)

@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Depends
+from typing import Optional
+
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 from starlette import status
 
@@ -51,8 +53,13 @@ def get_nfc_patient_by_user(user_id: str, db: Session = Depends(get_db)):
 
 
 @router.get("/{room_id}/history", response_model=CommonResponse)
-def get_nfc_room_history(room_id: str, db: Session = Depends(get_db)):
-    data = nfc_service.get_nfc_room_history(room_id, db)
+def get_nfc_room_history(
+    room_id: str,
+    limit: int = Query(default=20, ge=1, le=100),
+    cursor: Optional[str] = Query(default=None),
+    db: Session = Depends(get_db),
+):
+    data = nfc_service.get_nfc_room_history(room_id, db, limit=limit, cursor=cursor)
     return CommonResponse(
         message=Message(code=status.HTTP_200_OK),
         data=data,
