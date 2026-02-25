@@ -1,7 +1,9 @@
+import calendar
 import uuid
 from datetime import datetime, timedelta, timezone
+from typing import List
 
-from sqlalchemy import Date, cast, extract, func, select, text
+from sqlalchemy import Date, cast, desc, extract, func, select, text
 from sqlalchemy.orm import Session
 
 from src.api.auth.schemas.auth_schemas import CurrentRole, CurrentTenant, CurrentUser
@@ -18,10 +20,32 @@ from src.api.v1.nfc.schemas.nfc_schema import (
     Top5Workout,
     WorkoutSummary,
 )
-from src.api.v1.summary.services import summary_service
+from src.api.v1.summary.schemas.summary_schema import (
+    BloodPressureChartData,
+    BloodPressureMonthly,
+    BloodSugarChartData,
+    BloodSugarMonthly,
+    BMIChartData,
+    BMIMonthly,
+)
+from src.api.v1.summary.services import (
+    calculate_bmi,
+    get_blood_pressure_status,
+    get_blood_sugar_status,
+    get_bmi_status,
+    summary_service,
+)
 from src.core.configs import settings
+from src.core.enums.enums import (
+    BloodPressureStatus,
+    BloodSugarStatus,
+    BloodSugarType,
+    BMIStatus,
+    HealthHistoryType,
+)
 from src.core.exception.application_exceptions import NotFoundException
 from src.core.models.models import (
+    HealthHistoryModel,
     NfcRoomInfoModel,
     TenantModel,
     UserModel,
@@ -82,7 +106,224 @@ def get_nfc_session(room_id: str, db: Session) -> NfcSessionResponse:
     )
 
 
-def _build_patient_response(user_id: str, db: Session, expires_at: datetime = None) -> NfcRoomResponse:
+def _generate_rolling_12_months() -> List[dict]:
+    """현재 월부터 과거 12개월을 생성한다. (기존 generate_12_months()는 당해년도 1~12월)"""
+    now = datetime.now(timezone.utc)
+    months = []
+    for i in range(11, -1, -1):
+        # i=11 → 11개월 전, i=0 → 현재 월
+        year = now.year
+        month = now.month - i
+        while month <= 0:
+            month += 12
+            year -= 1
+        db_format = f"{year}-{month:02d}"
+        chart_format = calendar.month_abbr[month]
+        months.append({"db_format": db_format, "chart_format": chart_format})
+    return months
+
+
+def _get_rolling_health_history_by_months(
+    db: Session, user_id: str, tenant_id: str, months: List[str], health_type: HealthHistoryType
+) -> List[HealthHistoryModel]:
+    """롤링 12개월에 대한 건강 이력을 조회한다. 첫 월에 데이터가 없으면 이전 데이터로 보정."""
+    health_history_models = list(
+        db.execute(
+            select(HealthHistoryModel)
+            .where(
+                HealthHistoryModel.user_id == user_id,
+                HealthHistoryModel.tenant_id == tenant_id,
+                HealthHistoryModel.type == health_type.value,
+                HealthHistoryModel.month.in_(months),
+            )
+            .distinct(HealthHistoryModel.month)
+            .order_by(HealthHistoryModel.month, desc(HealthHistoryModel.created_at))
+        )
+        .scalars()
+        .all()
+    )
+
+    first_month = months[0]  # 가장 오래된 월
+    first_month_data = next(filter(lambda item: item.month == first_month, health_history_models), None)
+
+    if first_month_data is None:
+        previous_data = db.execute(
+            select(HealthHistoryModel)
+            .where(
+                HealthHistoryModel.user_id == user_id,
+                HealthHistoryModel.tenant_id == tenant_id,
+                HealthHistoryModel.type == health_type.value,
+                HealthHistoryModel.month < first_month,
+            )
+            .order_by(desc(HealthHistoryModel.month), desc(HealthHistoryModel.created_at))
+            .limit(1)
+        ).scalar_one_or_none()
+
+        if previous_data:
+            replacement = HealthHistoryModel(
+                user_id=previous_data.user_id,
+                tenant_id=previous_data.tenant_id,
+                type=previous_data.type,
+                month=first_month,
+                metric_primary=previous_data.metric_primary,
+                metric_secondary=previous_data.metric_secondary,
+            )
+            health_history_models.append(replacement)
+
+    return health_history_models
+
+
+def _get_current_health_history(db: Session, user_id: str, tenant_id: str, health_type: HealthHistoryType):
+    """가장 최신 건강 이력 한 건 조회."""
+    return db.execute(
+        select(HealthHistoryModel)
+        .where(
+            HealthHistoryModel.user_id == user_id,
+            HealthHistoryModel.tenant_id == tenant_id,
+            HealthHistoryModel.type == health_type.value,
+        )
+        .order_by(desc(HealthHistoryModel.month), desc(HealthHistoryModel.created_at))
+        .limit(1)
+    ).scalar_one_or_none()
+
+
+def get_nfc_bmi_chart(user_id: str, tenant_id: str, db: Session) -> BMIChartData:
+    """NFC용 BMI 차트 — 현재부터 과거 12개월."""
+    current_data = _get_current_health_history(db, user_id, tenant_id, HealthHistoryType.BMI)
+    current_height = None
+    current_weight = None
+    current_bmi = None
+    bmi_category = BMIStatus.NOT_ENTERED
+    if current_data:
+        current_height = current_data.metric_primary
+        current_weight = current_data.metric_secondary
+        current_bmi = calculate_bmi(current_weight, current_height)
+        bmi_category = get_bmi_status(current_weight, current_height)
+
+    months_config = _generate_rolling_12_months()
+    db_months = [m["db_format"] for m in months_config]
+    all_month_data = _get_rolling_health_history_by_months(db, user_id, tenant_id, db_months, HealthHistoryType.BMI)
+
+    chart_data = []
+    for mc in months_config:
+        monthly_data = next(
+            filter(lambda item, dm=mc["db_format"]: item.month == dm, all_month_data),
+            HealthHistoryModel(metric_primary=0, metric_secondary=0),
+        )
+        chart_data.append(
+            BMIMonthly(month=mc["chart_format"], height=monthly_data.metric_primary, weight=monthly_data.metric_secondary)
+        )
+
+    return BMIChartData(
+        current_bmi=current_bmi,
+        current_height=current_height,
+        current_weight=current_weight,
+        bmi_category=bmi_category,
+        chart_data=chart_data,
+    )
+
+
+def get_nfc_blood_sugar_chart(user_id: str, tenant_id: str, db: Session) -> BloodSugarChartData:
+    """NFC용 혈당 차트 — 현재부터 과거 12개월."""
+    current_data = _get_current_health_history(db, user_id, tenant_id, HealthHistoryType.BLOOD_SUGAR)
+    current_blood_sugar = None
+    current_after_meal = None
+    current_fasting = None
+    blood_sugar_category = BloodSugarStatus.NOT_ENTERED
+    if current_data:
+        current_after_meal = (
+            current_data.metric_primary if current_data.metric_primary and current_data.metric_primary > 0 else None
+        )
+        current_fasting = (
+            current_data.metric_secondary if current_data.metric_secondary and current_data.metric_secondary > 0 else None
+        )
+
+        if current_after_meal is None and current_fasting is not None:
+            current_blood_sugar = current_fasting
+            blood_sugar_category = get_blood_sugar_status(current_blood_sugar, BloodSugarType.FASTING)
+        elif current_fasting is None and current_after_meal is not None:
+            current_blood_sugar = current_after_meal
+            blood_sugar_category = get_blood_sugar_status(current_blood_sugar, BloodSugarType.AFTER_MEAL)
+        elif current_after_meal is not None and current_fasting is not None:
+            after_meal_status = get_blood_sugar_status(current_after_meal, BloodSugarType.AFTER_MEAL)
+            fasting_status = get_blood_sugar_status(current_fasting, BloodSugarType.FASTING)
+            priority_order = [
+                BloodSugarStatus.NORMAL,
+                BloodSugarStatus.HYPOGLYCEMIA,
+                BloodSugarStatus.CAUTION,
+                BloodSugarStatus.DIABETES_RISK,
+                BloodSugarStatus.DIABETES,
+            ]
+            if priority_order.index(after_meal_status) >= priority_order.index(fasting_status):
+                current_blood_sugar = current_after_meal
+                blood_sugar_category = after_meal_status
+            else:
+                current_blood_sugar = current_fasting
+                blood_sugar_category = fasting_status
+
+    months_config = _generate_rolling_12_months()
+    db_months = [m["db_format"] for m in months_config]
+    all_month_data = _get_rolling_health_history_by_months(db, user_id, tenant_id, db_months, HealthHistoryType.BLOOD_SUGAR)
+
+    chart_data = []
+    for mc in months_config:
+        monthly_data = next(
+            filter(lambda item, dm=mc["db_format"]: item.month == dm, all_month_data),
+            HealthHistoryModel(metric_primary=0, metric_secondary=0),
+        )
+        after_meal_value = monthly_data.metric_primary if monthly_data.metric_primary is not None else 0
+        fasting_value = monthly_data.metric_secondary if monthly_data.metric_secondary is not None else 0
+        chart_data.append(BloodSugarMonthly(month=mc["chart_format"], after_meal=after_meal_value, fasting=fasting_value))
+
+    return BloodSugarChartData(
+        current_blood_sugar=current_blood_sugar or 0,
+        current_after_meal=current_after_meal or 0,
+        current_fasting=current_fasting or 0,
+        blood_sugar_category=blood_sugar_category,
+        chart_data=chart_data,
+    )
+
+
+def get_nfc_blood_pressure_chart(user_id: str, tenant_id: str, db: Session) -> BloodPressureChartData:
+    """NFC용 혈압 차트 — 현재부터 과거 12개월."""
+    current_data = _get_current_health_history(db, user_id, tenant_id, HealthHistoryType.BLOOD_PRESSURE)
+    current_systolic = None
+    current_diastolic = None
+    blood_pressure_category = BloodPressureStatus.NOT_ENTERED
+    if current_data:
+        current_systolic = current_data.metric_primary
+        current_diastolic = current_data.metric_secondary
+        blood_pressure_category = get_blood_pressure_status(current_systolic, current_diastolic)
+
+    months_config = _generate_rolling_12_months()
+    db_months = [m["db_format"] for m in months_config]
+    all_month_data = _get_rolling_health_history_by_months(db, user_id, tenant_id, db_months, HealthHistoryType.BLOOD_PRESSURE)
+
+    chart_data = []
+    for mc in months_config:
+        monthly_data = next(
+            filter(lambda item, dm=mc["db_format"]: item.month == dm, all_month_data),
+            HealthHistoryModel(metric_primary=0, metric_secondary=0),
+        )
+        chart_data.append(
+            BloodPressureMonthly(
+                month=mc["chart_format"],
+                systolic=int(monthly_data.metric_primary),
+                diastolic=int(monthly_data.metric_secondary),
+            )
+        )
+
+    return BloodPressureChartData(
+        current_systolic=current_systolic or 0,
+        current_diastolic=current_diastolic or 0,
+        blood_pressure_category=blood_pressure_category,
+        chart_data=chart_data,
+    )
+
+
+def _build_patient_response(
+    user_id: str, db: Session, expires_at: datetime = None, use_rolling_months: bool = False
+) -> NfcRoomResponse:
     current_time = datetime.now(timezone.utc)
 
     user_tenant = db.execute(select(UserTenantModel).where(UserTenantModel.user_id == user_id)).scalar_one_or_none()
@@ -106,9 +347,15 @@ def _build_patient_response(user_id: str, db: Session, expires_at: datetime = No
     member = MemberInfoHistory(id=user_id, belong_id=tenant_id)
 
     basic_info = exercise_services.get_basic_information(fake_current_user, db)
-    bmi = summary_service.get_bmi_chart(fake_current_user, db, member)
-    blood_sugar = summary_service.get_blood_sugar_chart(fake_current_user, db, member)
-    blood_pressure = summary_service.get_blood_pressure_chart(fake_current_user, db, member)
+
+    if use_rolling_months:
+        bmi = get_nfc_bmi_chart(user_id, tenant_id, db)
+        blood_sugar = get_nfc_blood_sugar_chart(user_id, tenant_id, db)
+        blood_pressure = get_nfc_blood_pressure_chart(user_id, tenant_id, db)
+    else:
+        bmi = summary_service.get_bmi_chart(fake_current_user, db, member)
+        blood_sugar = summary_service.get_blood_sugar_chart(fake_current_user, db, member)
+        blood_pressure = summary_service.get_blood_pressure_chart(fake_current_user, db, member)
 
     end_date = current_time.date()
     start_date = end_date - timedelta(days=6)
@@ -154,7 +401,7 @@ def get_nfc_room_data(session_id: str, db: Session) -> NfcRoomResponse:
     if expires_at <= current_time:
         raise NotFoundException("NFC session expired")
 
-    response = _build_patient_response(nfc_room.user_id, db, nfc_room.expires_at)
+    response = _build_patient_response(nfc_room.user_id, db, nfc_room.expires_at, use_rolling_months=True)
 
     # 조회 성공 → last_read_at 기록
     nfc_room.last_read_at = current_time
@@ -164,7 +411,7 @@ def get_nfc_room_data(session_id: str, db: Session) -> NfcRoomResponse:
 
 
 def get_patient_data(user_id: str, db: Session) -> NfcRoomResponse:
-    return _build_patient_response(user_id, db)
+    return _build_patient_response(user_id, db, use_rolling_months=True)
 
 
 def get_step_count_info(user_id: str, current_time: datetime, today_steps: int, db: Session) -> StepCountInfo:
