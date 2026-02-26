@@ -1,4 +1,3 @@
-import calendar
 import uuid
 from datetime import datetime, timedelta, timezone
 from typing import List
@@ -118,7 +117,7 @@ def _generate_rolling_12_months() -> List[dict]:
             month += 12
             year -= 1
         db_format = f"{year}-{month:02d}"
-        chart_format = calendar.month_abbr[month]
+        chart_format = db_format
         months.append({"db_format": db_format, "chart_format": chart_format})
     return months
 
