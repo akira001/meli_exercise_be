@@ -1,16 +1,10 @@
 import datetime
+from datetime import date
 from typing import List, Optional
 
 from pydantic import field_serializer
 
-from src.api.v1.exercise.schemas.exercise_schemas import UserInfo
-from src.api.v1.summary.schemas.summary_schema import (
-    BloodPressureChartData,
-    BloodSugarChartData,
-    BMIChartData,
-    BodyScoreData,
-    RadarData,
-)
+from src.api.v1.summary.schemas.summary_schema import BodyScoreData, RadarData
 from src.core.commons.camel_case_model import CamelCaseModel
 
 
@@ -22,14 +16,7 @@ def _serialize_utc_datetime(v: Optional[datetime.datetime]) -> Optional[str]:
     return v.strftime("%Y-%m-%dT%H:%M:%S.%f")[:-4] + "Z"
 
 
-class StepCountInfo(CamelCaseModel):
-    today: int = 0
-    average: int = 0
-
-
-class Top5Workout(CamelCaseModel):
-    body_part: str
-    count: int
+# --- 기존 엔드포인트용 스키마 (create_nfc_room, get_nfc_session, get_nfc_room_history) ---
 
 
 class NfcRoomHistory(CamelCaseModel):
@@ -61,40 +48,182 @@ class NfcSessionResponse(CamelCaseModel):
         return _serialize_utc_datetime(v)
 
 
-class WorkoutSummary(CamelCaseModel):
-    # 수술/진단정보에 무릎인공관절치환술이 있다면 재활 시작 이후 누적 운동
-    cumulative_workout_count_after_last_surgery: Optional[int] = None
-    cumulative_workout_duration_after_last_surgery: Optional[int] = None  # 초
-    # 주 평균 운동
-    average_workout_count_per_week: int = 0
-    average_workout_duration_per_week: int = 0  # 초
-    # 일 평균 운동
-    average_workout_count_per_day: int = 0
-    average_workout_duration_per_day: int = 0  # 초
-    # 일 평균 걸음수
-    average_step_count_per_day: int = 0
+# --- 환자 데이터 응답 스키마 ---
 
 
-class HourlyStepData(CamelCaseModel):
-    hour: int  # 0-23
+class NfcBasicInfo(CamelCaseModel):
+    name: str = ""
+    date_of_birth: Optional[date] = None
+    gender: str = ""
+    previous_visited_at: Optional[str] = None
+    total_visit_count: int = 0
+
+
+class NfcTreatment(CamelCaseModel):
+    id: Optional[str] = None
+    name: str
+    occurrence_date: Optional[date] = None
+    protocol_status: str = ""
+
+
+# --- BMI ---
+
+
+class NfcBMICurrent(CamelCaseModel):
+    bmi: float = 0.0
+    height: float = 0.0
+    weight: float = 0.0
+    status: str = ""
+
+
+class NfcBMIDiff(CamelCaseModel):
+    weight: float = 0.0
+    bmi: float = 0.0
+
+
+class NfcBMILatestEntry(CamelCaseModel):
+    entry_date: str = ""
+    height: float = 0.0
+    weight: float = 0.0
+
+
+class NfcBMIMonthData(CamelCaseModel):
+    month: str
+    input_count: int = 0
+    latest: List[NfcBMILatestEntry]
+
+
+class NfcBMI(CamelCaseModel):
+    current: NfcBMICurrent
+    previous: dict = {}
+    diff: NfcBMIDiff
+    chart_data: List[NfcBMIMonthData]
+
+
+# --- Blood Pressure ---
+
+
+class NfcBloodPressureCurrent(CamelCaseModel):
+    systolic: int = 0
+    diastolic: int = 0
+    status: str = ""
+
+
+class NfcBloodPressureDiff(CamelCaseModel):
+    systolic: int = 0
+    diastolic: int = 0
+
+
+class NfcBloodPressureLatestEntry(CamelCaseModel):
+    entry_date: str = ""
+    systolic: int = 0
+    diastolic: int = 0
+
+
+class NfcBloodPressureMonthData(CamelCaseModel):
+    month: str
+    input_count: int = 0
+    latest: List[NfcBloodPressureLatestEntry]
+
+
+class NfcBloodPressure(CamelCaseModel):
+    current: NfcBloodPressureCurrent
+    previous: dict = {}
+    diff: NfcBloodPressureDiff
+    chart_data: List[NfcBloodPressureMonthData]
+
+
+# --- Blood Sugar ---
+
+
+class NfcBloodSugarCurrent(CamelCaseModel):
+    blood_sugar: int = 0
+    after_meal: int = 0
+    fasting: int = 0
+    status: str = ""
+
+
+class NfcBloodSugarDiff(CamelCaseModel):
+    blood_sugar: int = 0
+    after_meal: int = 0
+    fasting: int = 0
+
+
+class NfcBloodSugarLatestEntry(CamelCaseModel):
+    entry_date: str = ""
+    blood_sugar: int = 0
+    after_meal: int = 0
+    fasting: int = 0
+
+
+class NfcBloodSugarMonthData(CamelCaseModel):
+    month: str
+    input_count: int = 0
+    latest: List[NfcBloodSugarLatestEntry]
+
+
+class NfcBloodSugar(CamelCaseModel):
+    current: NfcBloodSugarCurrent
+    previous: dict = {}
+    diff: NfcBloodSugarDiff
+    chart_data: List[NfcBloodSugarMonthData]
+
+
+# --- Step Count ---
+
+
+class NfcStepCountCurrent(CamelCaseModel):
+    steps: int = 0
+    status: str = ""
+
+
+class NfcStepCountDiff(CamelCaseModel):
+    steps: int = 0
+
+
+class NfcDailyStep(CamelCaseModel):
+    day: str
     step_count: int = 0
-    distance_m: int = 0  # 미터
-    speed_kmh: float = 0.0  # km/h
+
+
+class NfcStepCount(CamelCaseModel):
+    current: NfcStepCountCurrent
+    previous: dict = {}
+    diff: NfcStepCountDiff
+    average_distance: float = 0.0
+    average_velocity: float = 0.0
+    latest: List[NfcDailyStep]
+
+
+# --- Workout Summary ---
+
+
+class NfcTop5Workout(CamelCaseModel):
+    body_part: str
+    count: int
+    diff: Optional[int] = None
+
+
+class NfcWorkoutSummary(CamelCaseModel):
+    top5_workouts: List[NfcTop5Workout]
+    average_workout_day_per_week: int = 0
+    average_workout_duration_per_day: int = 0
+    average_workout_count_per_day: int = 0
+    healthy_group_average: int = 0
+    cohort_average: int = 0
+    my_average: int = 0
+
+
+# --- Main Response ---
 
 
 class NfcRoomResponse(CamelCaseModel):
-    expires_at: Optional[datetime.datetime] = None
-    basic_info: UserInfo
-    bmi: BMIChartData
-    blood_sugar: BloodSugarChartData
-    blood_pressure: BloodPressureChartData
+    basic_info: NfcBasicInfo
+    treatments: List[NfcTreatment]
+    bmi: NfcBMI
+    blood_pressure: NfcBloodPressure
+    blood_sugar: NfcBloodSugar
+    step_count: NfcStepCount
     radar_chart: List[RadarData]
     body_score: BodyScoreData
-    step_count_info: StepCountInfo
-    top5_workouts: List[Top5Workout]
-    workout_summary: WorkoutSummary
-    hourly_step_data: List[HourlyStepData]
-
-    @field_serializer("expires_at")
-    def serialize_expires_at(self, v: Optional[datetime.datetime], _info) -> Optional[str]:
-        return _serialize_utc_datetime(v)
+    workout_summary: NfcWorkoutSummary
