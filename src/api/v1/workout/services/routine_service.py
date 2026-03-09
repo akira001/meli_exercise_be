@@ -61,6 +61,9 @@ def get_workout_routine(current_user: CurrentUser, db: Session) -> List[RoutineI
             equipments=item.equipments,
             workouts=item.workouts,
             division_type=ExerciseDivisionType.RECOMMENDATION.name,
+            routine_type=item.routineType,
+            primary_bodypart=item.primaryBodypart,
+            primary_performance=item.primaryPerformance,
         )
         routine_items.append(routine_item)
 
@@ -192,6 +195,9 @@ def get_workout_routine_more(current_user: CurrentUser, db: Session) -> RoutineI
         equipments=routine_wrs.equipments,
         workouts=routine_wrs.workouts,
         division_type=ExerciseDivisionType.FILL.name,
+        routine_type=routine_wrs.routineType,
+        primary_bodypart=routine_wrs.primaryBodypart,
+        primary_performance=routine_wrs.primaryPerformance,
     )
 
     return routine_item

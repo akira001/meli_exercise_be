@@ -85,6 +85,9 @@ class RoutineItem(CamelCaseModel):
     equipments: Optional[List[str]] = None
     workouts: Optional[List[Workout]] = None
     division_type: Optional[str] = None
+    routine_type: Optional[str] = None
+    primary_bodypart: Optional[str] = None
+    primary_performance: Optional[str] = None
 
 
 class FeedbackOutcome(CamelCaseModel):
@@ -151,3 +154,6 @@ class RoutineItemWrs(CamelCaseModel):
     bodyparts: Optional[List[BodyPartRoutineItemWrs]] = None
     equipments: Optional[List[str]] = None
     workouts: Optional[List[Workout]] = None
+    routineType: Optional[str] = None
+    primaryBodypart: Optional[str] = None
+    primaryPerformance: Optional[str] = None
