@@ -48,3 +48,6 @@ Icon
 ._*
 .Spotlight-V100
 .Trashes
+
+### VSCode Settings ###
+.vscode
