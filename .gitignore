@@ -49,5 +49,12 @@ Icon
 .Spotlight-V100
 .Trashes
 
+
+.bkit/
+.claude
+CLAUDE.md
+WEBSOCKET_ANALYSIS.md
+care-b1f93-4ff994e43002.json
+
 ### VSCode Settings ###
 .vscode
