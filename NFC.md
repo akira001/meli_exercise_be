@@ -101,6 +101,8 @@ class NfcRoomInfoModel(Base):
 라우터 prefix: `/nfc` (mobile_app의 `/api/meli` 하위 → 최종 경로 `/api/meli/nfc/...`)
 **모든 엔드포인트가 인증 미적용** (`require_permission` 의존성 없음).
 
+**Swagger UI**: https://stage.meli-health.onemedics.net/api/docs
+
 ### 4.1 `POST /{room_id}/{user_id}` — NFC 세션 생성
 
 | 항목 | 내용 |
